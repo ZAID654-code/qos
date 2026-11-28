@@ -61,8 +61,8 @@ def espn(lg):
 def main():
     now = datetime.datetime.now(datetime.timezone.utc); D = {'updated': now.isoformat(timespec='minutes'), 'v': 1}
     D['news'] = {
-        'jordan': safe('news jordan', lambda: gnews('https://news.google.com/rss?hl=ar&gl=JO&ceid=JO:ar', 14), []),
-        'jordan_en': safe('news jordan en', lambda: gnews('https://news.google.com/rss/search?q=Jordan+Amman&hl=en&gl=JO&ceid=JO:en', 10), []),
+        'jordan': safe('news jordan', lambda: [dict(i, u=i['u'].replace('http://', 'https://', 1)) for i in rss('https://www.hala.jo/feed/', 14, 'هلا أخبار')], []),
+        'jordan_en': safe('news jordan en', lambda: rss('https://www.jordannews.jo/rss', 14, 'Jordan News'), []),
         'world': safe('news world', lambda: rss('https://feeds.bbci.co.uk/news/world/rss.xml', 12, 'BBC'), []),
         'aje': safe('news aje', lambda: rss('https://www.aljazeera.com/xml/rss/all.xml', 12, 'Al Jazeera'), []),
         'arabic': safe('news arabic', lambda: rss('https://feeds.bbci.co.uk/arabic/rss.xml', 12, 'BBC عربي'), []),
