@@ -301,6 +301,26 @@ textarea{width:100%;resize:vertical}
 .hsr .li{width:100%;text-align:left;border:0;border-bottom:1px solid #000;background:#fff;font:inherit;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:46px}
 .hsr .li:last-child{border-bottom:0}
 .hsr img{width:30px;height:30px;image-rendering:pixelated}
+/* ---- QOS Web 4 ---- */
+.sugg{display:flex;flex-direction:column;border:2px solid #000;border-radius:12px;background:#fff;box-shadow:4px 4px 0 #000;overflow:hidden;align-self:stretch;margin:0 4px 6px;position:relative;z-index:6}
+.bbar+.sugg{position:absolute;left:6px;right:6px;top:52px;margin:0}
+.wb.browser{position:relative}
+.sugg button{display:flex;gap:10px;align-items:center;text-align:left;border:0;border-bottom:1px solid #000;background:#fff;font:inherit;font-size:16px;padding:10px 12px}
+.sugg button:last-child{border-bottom:0}
+.sugg button:active{background:#000;color:#fff}
+.skel{height:58px;margin:10px;border:2px solid #000;border-radius:10px;background:#fff var(--d12);animation:sk 1s steps(2) infinite}
+.skel.big{height:120px}
+@keyframes sk{50%{opacity:.45}}
+.ans img{float:right;width:84px;height:84px;object-fit:cover;filter:grayscale(1) contrast(1.1);border:2px solid #000;margin:0 0 6px 8px}
+.ans small{opacity:.8}
+.feed{align-self:stretch;display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.fcard{border:2px solid #000;border-radius:12px;box-shadow:4px 4px 0 #000;padding:10px 12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.fcard img{width:100%;max-height:160px;object-fit:cover;filter:grayscale(1) contrast(1.1);border:2px solid #000}
+.fcard p{margin:0;font-size:14px;line-height:1.35}
+.fcard:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.fsec{display:flex;flex-direction:column;border-top:2px solid #000;padding-top:6px}
+.fli{text-align:left;border:0;border-bottom:1px solid #000;background:#fff;font:inherit;font-size:15px;padding:9px 2px;line-height:1.3;margin:0}
+.fli:active{background:#000;color:#fff}
 
 </style>
 </head>
@@ -995,7 +1015,7 @@ const histAdd = u => { if (!/^https?:/.test(u)) return; const h0 = Store.get('we
 APP.web = {
   open(w, arg) { BR.w = w; BR.stack = []; BR.at = -1;
     w.body.classList.add('browser');
-    w.body.innerHTML = `<div class="bbar"><button data-b="back" aria-label="Back">◀</button><button data-b="fwd" aria-label="Forward">▶</button><form><input id="burl" type="search" inputmode="url" autocapitalize="off" autocomplete="off" enterkeyhint="go" placeholder="Search Google or type an address" aria-label="Address"></form><button data-b="reload" aria-label="Reload">↻</button><button data-b="start" aria-label="Start page">⌂</button></div><div class="bprog"><i></i></div><div class="bview"></div>`;
+    w.body.innerHTML = `<div class="bbar"><button data-b="back" aria-label="Back">◀</button><button data-b="fwd" aria-label="Forward">▶</button><form><input id="burl" type="search" inputmode="url" autocapitalize="off" autocomplete="off" enterkeyhint="go" placeholder="Search or type a web address" aria-label="Address"></form><button data-b="reload" aria-label="Reload">↻</button><button data-b="start" aria-label="Start page">⌂</button></div><div class="bprog"><i></i></div><div class="bview"></div>`;
     const inp = $('#burl', w.body);
     $('form', w.body).onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.blur(); this.go(w, toURL(v)); };
     inp.onfocus = () => inp.select();
@@ -1611,6 +1631,140 @@ NET.json = async function (url, ms) { try { return await _nj(url, ms); } catch (
   const u = new URL(url), d = await _nj(`https://wttr.in/${u.searchParams.get('latitude')},${u.searchParams.get('longitude')}?format=j1`, 12000), c = d.current_condition[0];
   return { current: { temperature_2m: +c.temp_C, apparent_temperature: +c.FeelsLikeC, weather_code: WWO(c.weatherCode), wind_speed_10m: +c.windspeedKmph, relative_humidity_2m: +c.humidity },
     daily: { time: d.weather.map(x => x.date), weather_code: d.weather.map(x => WWO((x.hourly[4] || x.hourly[0]).weatherCode)), temperature_2m_max: d.weather.map(x => +x.maxtempC), temperature_2m_min: d.weather.map(x => +x.mintempC) } }; } };
+
+// ===================== QOS Web 4 · its own web: instant answers, live suggestions, streamed results, prefetch, home feed =====================
+// © 2026 Zaid. Free sources: Google suggestions (JSONP), Wikipedia + Wikimedia feed, DuckDuckGo answers + results (via r.jina.ai),
+// Hacker News. Where the internet is blocked (inside Claude), QOS Web answers with Claude instead.
+if (!NAT) {
+  const W = APP.web, READER = 'https://r.jina.ai/';
+  const isAR = s => /[؀-ۿ]/.test(s);
+  const tfetch = async (url, ms = 6000, opt = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(url, Object.assign({ signal: c.signal }, opt)); if (!r.ok) throw new Error('HTTP ' + r.status); return r; } finally { clearTimeout(t); } };
+  const jget = (url, ms) => tfetch(url, ms).then(r => r.json());
+  const LS = { get: (k, max) => { const v = Store.get('wc:' + k, null); return v && Date.now() - v.t < max ? v.d : null; }, set: (k, d) => { try { Store.set('wc:' + k, { t: Date.now(), d }); } catch (e) {} } };
+
+  // ---- is the internet reachable from this page? (inside Claude it isn't) ----
+  let NETOK = null;
+  const netOK = async () => { if (NETOK !== null) return NETOK; try { await tfetch('https://api.duckduckgo.com/?q=qos&format=json&no_html=1', 3500); NETOK = true; } catch (e) { NETOK = e.name === 'AbortError' ? navigator.onLine : false; } return NETOK; };
+  let AI = undefined; const ai = async () => { if (AI !== undefined) return AI; try { AI = window.claude && window.claude.use ? await window.claude.use('sample') : null; } catch (e) { AI = null; } return AI; };
+
+  // ---- suggestions while typing (Google, JSONP: ~0.1 s) ----
+  let sugN = 0;
+  const suggest = q => new Promise(res => { const id = 'qsg' + (++sugN), s = document.createElement('script'), done = v => { res(v); delete window[id]; s.remove(); };
+    window[id] = d => { try { done((d[1] || []).map(x => Array.isArray(x) ? x[0] : x).slice(0, 6)); } catch (e) { done([]); } };
+    s.onerror = () => done([]); setTimeout(() => done([]), 2500);
+    s.src = `https://suggestqueries.google.com/complete/search?client=youtube&hl=${isAR(q) ? 'ar' : 'en'}&q=${encodeURIComponent(q)}&callback=${id}`; document.head.appendChild(s); });
+  function wireSuggest(input, go) { let box = null, tm, last = '';
+    const close = () => { if (box) box.remove(); box = null; };
+    input.addEventListener('input', () => { clearTimeout(tm); const q = input.value.trim(); if (!q || isAddr(q) || NETOK === false) return close();
+      tm = setTimeout(async () => { if (q === last) return; last = q; const list = await suggest(q); if (input.value.trim() !== q || document.activeElement !== input) return; close(); if (!list.length) return;
+        box = h(`<div class="sugg">${list.map(s => `<button type="button" data-s="${esc(s)}"><span>⌕</span>${esc(s)}</button>`).join('')}</div>`);
+        (input.closest('form') || input).after(box); box.onpointerdown = e => e.preventDefault();
+        box.onclick = e => { const b = e.target.closest('[data-s]'); if (!b) return; input.value = ''; close(); input.blur(); go(b.dataset.s); }; }, 120); });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(tm); close(); } });
+    input.addEventListener('blur', () => { clearTimeout(tm); setTimeout(close, 150); }); }
+
+  // ---- instant answer: Wikipedia summary and DuckDuckGo answer, whichever arrives first ----
+  async function wikiCard(q) { const lang = isAR(q) ? 'ar' : 'en', k = 'wk:' + lang + q.toLowerCase(), c = LS.get(k, 864e5); if (c) return c;
+    const s = await jget(`https://${lang}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=1`, 4000); const p = s.pages && s.pages[0]; if (!p) throw new Error('none');
+    const d = await jget(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(p.key)}`, 4000);
+    const r = { t: d.title, s: d.extract, u: d.content_urls.mobile.page, img: d.thumbnail && d.thumbnail.source, src: 'Wikipedia', d: d.description }; LS.set(k, r); return r; }
+  async function ddgCard(q) { const d = await jget(`https://api.duckduckgo.com/?q=${encodeURIComponent(q)}&format=json&no_html=1&skip_disambig=1`, 4000);
+    if (d.Answer) return { t: q, s: String(d.Answer), src: 'Answer' }; if (d.AbstractText) return { t: d.Heading, s: d.AbstractText, u: d.AbstractURL, img: d.Image ? 'https://duckduckgo.com' + d.Image : null, src: d.AbstractSource };
+    if (d.Definition) return { t: q, s: d.Definition, u: d.DefinitionURL, src: d.DefinitionSource }; throw new Error('none'); }
+  const firstOk = ps => new Promise((res, rej) => { let n = ps.length; ps.forEach(p => p.then(res, () => { if (--n === 0) rej(new Error('none')); })); });
+  const cardHTML = c => `<div class="ans">${c.img ? `<img src="${esc(c.img)}" alt="" loading="lazy">` : ''}<b>${esc(c.t)}</b>${c.d ? `<small>${esc(c.d)}</small>` : ''}<p dir="auto">${esc(c.s.slice(0, 480))}</p>${c.u ? `<button class="lnk" data-u="${esc(c.u)}">More on ${esc(c.src || 'the web')} ›</button>` : `<small>${esc(c.src || '')}</small>`}</div>`;
+
+  // ---- web results (DuckDuckGo through r.jina.ai), cached; first results prefetched so they open instantly ----
+  const RES = q => READER + 'https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q) + (isAR(q) ? '&kl=xa-ar' : '&kl=wt-wt');
+  const parse = md => { const out = []; ((md.split('Markdown Content:')[1] || md).split(/\n## \[/).slice(1)).forEach(b => { const m = b.match(/^([^\]]+)\]\(([^)\s]+)/); if (!m) return; let u = m[2]; try { u = new URL(u, 'https://duckduckgo.com').searchParams.get('uddg') || u; } catch (e) {} if (/duckduckgo\.com\/y\.js/.test(u)) return;
+    const ps = b.split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !x.startsWith('[![') && !x.startsWith('!['));
+    out.push({ t: m[1].replace(/\*\*/g, ''), u, s: ps.length > 1 ? ps[ps.length - 1].replace(/\*\*|__/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 240) : '' }); }); return out; };
+  const pre = new Map();
+  const reader = u => { if (!pre.has(u)) { const wiki = /wikipedia\.org\/wiki\//.test(u); const p = tfetch(READER + u, 20000, { headers: wiki ? { 'X-Return-Format': 'markdown', 'X-Target-Selector': '#mw-content-text', 'X-Remove-Selector': '.navbox, .mw-editsection, .reflist, .refbegin, .hatnote, .metadata, .ambox, #toc, .infobox' } : { 'X-Return-Format': 'markdown', 'X-Remove-Selector': 'nav, footer, aside, [role=navigation], #siteNotice, #centralNotice, .cookie-banner, .vector-dropdown, .vector-menu' } }).then(r => r.text()); pre.set(u, p); p.catch(() => pre.delete(u)); if (pre.size > 20) pre.delete(pre.keys().next().value); } return pre.get(u); };
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+
+  // ---- AI mode (inside Claude, where sites can't load): Claude writes the page ----
+  async function aiPage(w, q, view, tok) {
+    const S0 = await ai(); if (!S0) { view.innerHTML = `<div class="pad"><b>No internet here</b><p>This copy of QOS can’t reach websites. Open QOS from its own address or the Android app to browse the web.</p></div>`; return; }
+    view.innerHTML = `<div class="bmode"><b>QOS Web · answer by Claude</b></div><article class="art" dir="auto"><p class="mono" style="font-size:20px">Thinking…</p></article>`;
+    const art = $('.art', view);
+    const prompt = `You are QOS Web, the built-in search engine of a retro phone OS. The user searched: "${q}".
+Write a short, accurate answer page in ${isAR(q) ? 'Arabic' : 'the language of the query'} using markdown: start with "# " and a title, then a 2–3 sentence direct answer, then 2–4 "## " sections with short bullet points of key facts. End with "## Related" and 4 bullet links written exactly like [topic](q:topic). Under 260 words. If it depends on news or prices after your knowledge, say plainly that it may be out of date. No preamble.`;
+    try { await S0(prompt, { modelTier: 'quick', onText: ({ text }) => { if (w.tok === tok) art.innerHTML = mdHTML(text); } }); }
+    catch (e) { if (w.tok === tok) art.innerHTML = `<p>${e.code === 'not_granted' ? 'QOS Web needs permission to ask Claude. Tap Search again and allow it.' : e.code === 'rate_limited' ? 'Too many searches. Wait a moment.' : 'Couldn’t get an answer. Try again.'}</p>`; } }
+
+  // ---- the search page: answer card in ~0.2 s, results stream in ~1.5 s, top pages preloaded ----
+  async function searchPage(w, q, view, tok) {
+    histAdd(GOOGLE(q)); const k = 'r:' + q.toLowerCase(), cached = LS.get(k, 6 * 36e5);
+    view.innerHTML = `<div class="sres"><div class="bmode"><b>${esc(q)}</b><button class="chip" data-g>Google</button><button class="chip" data-img>Images</button><button class="chip" data-news>News</button></div><div class="cardslot"><div class="skel"></div></div><div class="rlist2">${cached ? '' : '<div class="skel"></div><div class="skel"></div><div class="skel"></div>'}</div></div>`;
+    $('[data-g]', view).onclick = () => W.push(w, 'g:' + q);
+    $('[data-img]', view).onclick = () => W.push(w, 'l:https://duckduckgo.com/?ia=images&iax=images&q=' + encodeURIComponent(q));
+    $('[data-news]', view).onclick = () => W.push(w, 'q:' + q + ' news ' + new Date().getFullYear());
+    if (!(await netOK())) return aiPage(w, q, view, tok);
+    firstOk([wikiCard(q), ddgCard(q)]).then(c => { if (w.tok === tok) $('.cardslot', view).innerHTML = cardHTML(c); }, () => { if (w.tok === tok) $('.cardslot', view).innerHTML = ''; });
+    const paint = list => { if (w.tok !== tok) return; $('.rlist2', view).innerHTML = list.length ? list.map(i => `<button class="res" data-u="${esc(i.u)}"><small>${esc(host(i.u))}</small><b dir="auto">${esc(i.t)}</b>${i.s ? `<span dir="auto">${esc(i.s)}</span>` : ''}</button>`).join('') : '<div class="pad"><p>No web results. Try other words or tap Google.</p></div>'; };
+    if (cached) paint(cached);
+    try { const md = await (await tfetch(RES(q), 15000, { headers: { 'X-Return-Format': 'markdown' } })).text(), list = parse(md); LS.set(k, list); paint(list);
+      list.slice(0, 2).forEach(i => { if (!OUTSIDE.test(host(i.u))) reader(i.u); }); prog(w, false);
+    } catch (e) { if (!cached && w.tok === tok) $('.rlist2', view).innerHTML = `<div class="pad"><p>${e.message === 'HTTP 429' ? 'Too many searches in a minute. Wait a few seconds.' : 'Web results are slow right now.'}</p><button class="btn def" data-r>Try again</button><button class="btn" data-g2>Search on Google</button></div>`; const r = $('[data-r]', view); if (r) { r.onclick = () => W.frame(w, 'q:' + q); $('[data-g2]', view).onclick = () => W.push(w, 'g:' + q); } }
+  }
+  async function readPage(w, u, view, tok) {
+    view.innerHTML = `<div class="rd"><div class="bmode"><small>${esc(host(u))}</small><button class="chip" data-live>Live</button><a class="chip" data-out target="_blank" rel="noopener noreferrer" href="${esc(u)}">↗</a></div><div class="skel big"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
+    $('[data-live]', view).onclick = () => W.push(w, 'l:' + u);
+    if (!(await netOK())) return aiPage(w, host(u) + ' ' + u.split('/').pop().replace(/[-_]/g, ' '), view, tok);
+    try { const md = await reader(u); if (w.tok !== tok) return; const tt = (md.match(/^Title:\s*(.*)$/m) || [])[1] || host(u); w.title(tt.slice(0, 28)); histAdd(u);
+      $('.rd', view).innerHTML = `<div class="bmode"><small>${esc(host(u))}</small><button class="chip" data-live>Live</button><a class="chip" data-out target="_blank" rel="noopener noreferrer" href="${esc(u)}">↗</a></div><article class="art" dir="auto"><h1>${esc(tt)}</h1>${mdHTML(md)}</article>`;
+      $('[data-live]', view).onclick = () => W.push(w, 'l:' + u); view.scrollTop = 0;
+      $$('.art a[data-u]', view).slice(0, 40).forEach(a => a.addEventListener('pointerdown', () => reader(a.dataset.u), { once: true }));   // start loading on touch
+    } catch (e) { if (w.tok !== tok) return; pre.delete(u); $('.rd', view).innerHTML = `<div class="pad"><b>${esc(host(u))} didn’t load in QOS</b><p>Some sites block readers. Try the live page or open it outside.</p><button class="btn def" data-l>Live page</button><a class="btn" data-out target="_blank" rel="noopener noreferrer" href="${esc(u)}" style="text-decoration:none;color:inherit">Open outside ↗</a><button class="btn" data-r>Try again</button></div>`; $('[data-l]', view).onclick = () => W.push(w, 'l:' + u); $('[data-r]', view).onclick = () => W.frame(w, 'r:' + u); }
+  }
+  const prog = (w, on) => { const p = $('.bprog', w.body); if (!p) return; const i = $('i', p); p.style.opacity = on ? 1 : 0; i.style.transition = on ? 'width 6s cubic-bezier(.1,.7,.2,1)' : 'width .2s'; i.style.width = on ? '85%' : '100%'; if (!on) setTimeout(() => { i.style.width = '0'; }, 250); };
+
+  const _frame = W.frame;
+  W.frame = async function (w, entry) {
+    if (!/^[qrlg]:/.test(entry)) entry = 'r:' + entry;
+    const kind = entry[0], v = entry.slice(2), view = $('.bview', w.body), tok = w.tok = Math.random(); BR.page = true;
+    const inp = $('#burl', w.body); if (inp && document.activeElement !== inp) inp.value = kind === 'q' ? v : pretty(v);
+    if (kind === 'q') { w.title('Search'); prog(w, true); await searchPage(w, v, view, tok); prog(w, false); return; }
+    if (kind === 'r') { w.title(host(v)); prog(w, true); await readPage(w, v, view, tok); prog(w, false); return; }
+    return _frame.call(this, w, entry);
+  };
+
+  // ---- QOS Web home: search with suggestions + today’s feed ----
+  W.start = async function (w) {
+    BR.page = false; w.title('Web'); const inp0 = $('#burl', w.body); inp0.value = ''; $('.bprog', w.body).style.opacity = 0; w.tok = Math.random();
+    const marks = Store.get('marks2', MARKS0), v = $('.bview', w.body);
+    v.innerHTML = `<div class="bstart"><img src="${ICON('google')}" alt="" class="glogo"><b class="gword">QOS Web</b>
+      <form class="gbar inbr"><input type="search" placeholder="Search the web" enterkeyhint="search" aria-label="Search the web" autocomplete="off">${MICBTN()}</form>
+      <div class="marks">${marks.map(([n, u], i) => `<button class="mk" data-u="${esc(u)}" data-i="${i}"><span class="ic"><img src="${ICON(/google/.test(u) ? 'google' : /wikipedia/.test(u) ? 'wiki' : /news/.test(u) ? 'news' : 'web')}" alt=""></span><span>${esc(n)}</span></button>`).join('')}<button class="mk" data-add><span class="ic" style="font-size:28px">+</span><span>Add</span></button></div>
+      <div class="feed"></div></div>`;
+    const f = $('form', v); bindSearch(f, q => this.go(w, toURL(q))); wireSuggest($('input', f), q => this.go(w, toURL(q))); wireSuggest(inp0, q => this.go(w, toURL(q)));
+    $$('.mk[data-u]', v).forEach(b => press(b, () => this.go(w, b.dataset.u), async () => { if (await ask('Remove ' + marks[b.dataset.i][0] + '?', { ok: 'Remove' })) { marks.splice(+b.dataset.i, 1); Store.set('marks2', marks); this.start(w); } }));
+    press($('[data-add]', v), async () => { const u = await ask('Add a site', { input: '', text: 'Web address, like aljazeera.net', ok: 'Next' }); if (!u) return; const n = await ask('Name', { input: pretty(toURL(u)).split(/[/.]/)[0], ok: 'Add' }); if (n) { marks.push([n, toURL(u)]); Store.set('marks2', marks); this.start(w); } });
+    const feed = $('.feed', v), tok = w.tok;
+    const paintFeed = d => { if (w.tok !== tok || !d) return; feed.innerHTML = `${d.tfa ? `<div class="fcard" data-u="${esc(d.tfa.u)}"><small>TODAY’S ARTICLE</small>${d.tfa.img ? `<img src="${esc(d.tfa.img)}" alt="" loading="lazy">` : ''}<b>${esc(d.tfa.t)}</b><p>${esc(d.tfa.s)}</p></div>` : ''}
+      ${d.news && d.news.length ? `<div class="fsec"><small>IN THE NEWS</small>${d.news.map(n => `<button class="fli" data-u="${esc(n.u)}">${esc(n.t)}</button>`).join('')}</div>` : ''}
+      ${d.hn && d.hn.length ? `<div class="fsec"><small>TECH · HACKER NEWS</small>${d.hn.map(n => `<button class="fli" data-u="${esc(n.u)}">${esc(n.t)}</button>`).join('')}</div>` : ''}
+      ${d.otd ? `<div class="fsec"><small>ON THIS DAY</small><p class="fli" style="cursor:default">${esc(d.otd)}</p></div>` : ''}`; };
+    const c = LS.get('feed', 3 * 36e5); paintFeed(c);
+    if (!(await netOK())) { if (!c) feed.innerHTML = `<div class="fsec"><small>QOS WEB</small><p class="fli" style="cursor:default">Type anything and Claude answers here. To open real websites, use QOS from its own address or the Android app.</p></div>`; return; }
+    if (c) return;
+    const dt = new Date(), p2 = n => String(n).padStart(2, '0');
+    const [fd, hn] = await Promise.allSettled([jget(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${dt.getFullYear()}/${p2(dt.getMonth() + 1)}/${p2(dt.getDate())}`, 6000), jget('https://hacker-news.firebaseio.com/v0/topstories.json', 5000).then(ids => Promise.all(ids.slice(0, 5).map(id => jget(`https://hacker-news.firebaseio.com/v0/item/${id}.json`, 5000))))]);
+    const d = {};
+    if (fd.status === 'fulfilled') { const x = fd.value; if (x.tfa) d.tfa = { t: x.tfa.titles.normalized, s: (x.tfa.extract || '').slice(0, 220) + '…', u: x.tfa.content_urls.mobile.page, img: x.tfa.thumbnail && x.tfa.thumbnail.source };
+      if (x.news) d.news = x.news.slice(0, 4).map(n => ({ t: n.story.replace(/<[^>]+>/g, ''), u: (n.links[0] && n.links[0].content_urls.mobile.page) || '' })).filter(n => n.u);
+      if (x.onthisday && x.onthisday[0]) d.otd = x.onthisday[0].year + ': ' + x.onthisday[0].text; }
+    if (hn.status === 'fulfilled') d.hn = hn.value.filter(Boolean).map(i => ({ t: i.title, u: i.url || `https://news.ycombinator.com/item?id=${i.id}` }));
+    if (d.tfa || d.hn) { LS.set('feed', d); paintFeed(d); }
+  };
+  document.addEventListener('click', e => { const a = e.target.closest('.bview [data-q], .feed [data-u]'); if (!a || !BR.w) return; e.preventDefault(); e.stopPropagation(); HW.click();
+    if (a.dataset.q) return W.go(BR.w, GOOGLE(a.dataset.q)); W.go(BR.w, a.dataset.u); }, true);
+  // q: links from AI pages
+  const _mdHTML = mdHTML; mdHTML = s => _mdHTML(s.replace(/\[([^\]]+)\]\(q:([^)]+)\)/g, (m, t, q) => `[${t}](https://qos.search/${encodeURIComponent(q)})`)).replace(/<a href="https:\/\/qos\.search\/([^"]+)" data-u="[^"]+">/g, (m, q) => `<a href="#" data-q="${esc(decodeURIComponent(q))}">`);
+  // also warm up the connection check early
+  setTimeout(netOK, 1500);
+}
 
 // ===================== start =====================
 document.addEventListener('DOMContentLoaded', () => { $('#sbar').onclick = () => { HW.click(); toggleCP(); }; applyS(); boot(); });
