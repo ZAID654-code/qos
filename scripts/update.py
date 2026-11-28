@@ -15,7 +15,8 @@ def safe(name, f, default=None):
     except Exception as e: print('FAIL', name, e, file=sys.stderr); return default
 
 def rss(url, n=12, src=None):
-    root = ET.fromstring(get(url)); out = []
+    raw = get(url); end = raw.find(b'</rss>'); raw = raw[:end + 6] if end > 0 else raw
+    root = ET.fromstring(raw.strip()); out = []
     for it in root.iter('item'):
         t = clean(it.findtext('title'), 200); link = (it.findtext('link') or '').strip()
         if not t or not link: continue
