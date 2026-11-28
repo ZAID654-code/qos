@@ -321,6 +321,154 @@ textarea{width:100%;resize:vertical}
 .fsec{display:flex;flex-direction:column;border-top:2px solid #000;padding-top:6px}
 .fli{text-align:left;border:0;border-bottom:1px solid #000;background:#fff;font:inherit;font-size:15px;padding:9px 2px;line-height:1.3;margin:0}
 .fli:active{background:#000;color:#fff}
+/* ===== QOS 5 ===== */
+.tabs.scroll{overflow-x:auto;scrollbar-width:none;flex:none}
+.tabs.scroll::-webkit-scrollbar{display:none}
+.tabs.scroll button{flex:none;padding:0 14px;white-space:nowrap}
+.nitem{align-items:flex-start;gap:10px;padding:10px 12px;text-align:start}
+.nitem .nm{display:flex;flex-direction:column;gap:3px}
+.nitem b{font-size:15px;line-height:1.3}
+.nitem small{font-size:12px;line-height:1.3}
+.nitem .meta,.srow .meta{opacity:.75;font-size:11px}
+.nimg{width:72px;height:54px;object-fit:cover;filter:grayscale(1) contrast(1.1);border:2px solid #000;flex:none}
+/* Today */
+.today{display:flex;flex-direction:column;gap:12px;padding:12px}
+.thero{display:flex;flex-direction:column;gap:2px}
+.thero b{font-size:26px;line-height:1.1}
+.thero .mono{font-size:20px}
+.tcard{border:2px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:10px 12px;display:flex;flex-direction:column;gap:4px;background:#fff;text-align:left;font:inherit;color:#000}
+.tcard p{margin:0;font-size:15px;line-height:1.4}
+.tcard img{width:100%;max-height:150px;object-fit:cover;filter:grayscale(1) contrast(1.1);border:2px solid #000}
+.tsec{display:flex;flex-direction:column}
+.tsh{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #000;padding-bottom:4px;margin-bottom:2px}
+.tsh b{font-size:18px}
+.tli{text-align:start;border:0;border-bottom:1px solid #000;background:#fff;font:inherit;padding:8px 0;display:flex;flex-direction:column;gap:2px;margin:0;color:#000;line-height:1.3}
+.tli small{font-size:11px;opacity:.75}
+.hscroll{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}
+.hscroll::-webkit-scrollbar{display:none}
+.vcard{flex:none;width:168px;display:flex;flex-direction:column;gap:4px;text-align:start;border:0;background:none;font:inherit;padding:0;color:#000}
+.vcard img{width:168px;height:94px;object-fit:cover;border:2px solid #000;border-radius:8px}
+.vcard b{font-size:13px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.vcard small{font-size:11px;opacity:.75}
+.score{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #000;font-size:14px}
+.score span:last-of-type{text-align:right}
+.score small{grid-column:1/-1;text-align:center;font-size:11px;opacity:.75;margin-top:-4px}
+.ntop{display:flex;flex-direction:column;line-height:1.2;overflow:hidden}
+.ntop b{font-size:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* YouTube */
+.wb.yt{display:flex;flex-direction:column;overflow:hidden}
+.ytbar{display:flex;gap:6px;padding:6px;border-bottom:2px solid #000;flex:none}
+.ytbar input{flex:1;min-width:0;border-radius:20px;min-height:40px;padding:0 14px}
+.ytbar .btn{min-width:46px;font-size:20px}
+.ytmain{flex:1;overflow:auto;min-height:0}
+.vgrid{display:flex;flex-direction:column}
+.vrow{display:flex;gap:10px;padding:8px 10px;border:0;border-bottom:1px solid #000;background:#fff;text-align:start;font:inherit;color:#000}
+.vrow:active{background:#000;color:#fff}
+.vth{position:relative;flex:none;width:150px;height:84px;border:2px solid #000;border-radius:8px;overflow:hidden;background:#000}
+.vth img{width:100%;height:100%;object-fit:cover}
+.vth i{position:absolute;right:4px;bottom:4px;background:#000;color:#fff;font-style:normal;font-size:11px;padding:0 4px;border-radius:3px}
+.vtx{display:flex;flex-direction:column;gap:4px;min-width:0}
+.vtx b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.vtx small{font-size:11px;opacity:.8}
+.player{flex:none;aspect-ratio:16/9;background:#000;border-bottom:2px solid #000}
+.player iframe{width:100%;height:100%;border:0;display:block}
+.wb.yt>.pad{flex:none}
+.upnext{flex:1;overflow:auto;min-height:0;border-top:2px solid #000}
+/* Sports */
+.sbox{overflow:auto}
+.match{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #000}
+.match .tm.r{text-align:right}
+.match .sc{font-size:24px;text-align:center;min-width:70px}
+.match small{grid-column:1/-1;text-align:center;font-size:11px;margin-top:-6px}
+.match.in{background:#fff var(--d12)}
+.match.in .sc{background:#000;color:#fff;border-radius:6px;padding:0 6px}
+/* Store */
+.ssearch{padding:8px;border-bottom:2px solid #000}
+.ssearch input{width:100%;border-radius:20px;min-height:40px;padding:0 14px}
+.sbody{display:flex;flex-direction:column;gap:6px;padding-bottom:12px}
+.sic{width:52px;height:52px;flex:none;border:2px solid #000;border-radius:14px;display:grid;place-items:center;background:#fff;box-shadow:3px 3px 0 #000}
+.sic img{width:36px;height:36px;image-rendering:pixelated}
+.srow{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid #000}
+.srow .nm{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.srow .nm small{font-size:12px;line-height:1.25}
+.get{position:relative;min-width:64px;height:34px;border:2px solid #000;border-radius:999px;background:#000;color:#fff;font:inherit;font-weight:700;overflow:hidden;flex:none}
+.get.open{background:#fff;color:#000}
+.get.rm{min-width:34px;background:#fff;color:#000;margin-left:4px}
+.get.big{min-width:110px;height:40px;font-size:16px}
+.get.ing{background:#fff;color:#000}
+.get.ing i{position:absolute;left:0;top:0;bottom:0;background:#000;transition:width .05s}
+.get.ing span{position:relative;mix-blend-mode:difference;color:#fff}
+.get:active{transform:scale(.96)}
+.shero{margin:10px 12px 4px;border:3px solid #000;border-radius:18px;box-shadow:6px 6px 0 #000;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;background:#fff var(--d12)}
+.shero b,.shero p,.shero small{background:#fff;padding:0 4px}
+.shero b{font-size:26px}
+.shero p{margin:0}
+.shero .sic{width:72px;height:72px}
+.shero .sic img{width:52px;height:52px}
+.scard{flex:none;width:86px;display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;font:inherit;color:#000;text-align:center}
+.scard b{font-size:13px}
+.scard small{font-size:11px;opacity:.75}
+.sdet{display:flex;flex-direction:column;gap:12px;padding:14px}
+.sdh{display:flex;align-items:center;gap:12px}
+.sdh .sic{width:84px;height:84px}
+.sdh .sic img{width:60px;height:60px}
+.sdh span{display:flex;flex-direction:column}
+.sdh b{font-size:26px}
+.sfacts{display:flex;border:2px solid #000;border-radius:12px}
+.sfacts span{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px;border-right:2px solid #000}
+.sfacts span:last-child{border-right:0}
+/* Games */
+.wb.game{display:flex;flex-direction:column;align-items:center;overflow:hidden}
+.gtop{align-self:stretch;display:flex;justify-content:space-between;align-items:center;padding:6px 14px;border-bottom:2px solid #000}
+.gtop>b{font-size:28px}
+.gwrap{flex:1;min-height:0;display:grid;place-items:center;padding:8px;width:100%}
+.gwrap canvas{image-rendering:pixelated;border:3px solid #000;border-radius:6px;touch-action:none;display:block}
+.gctl{display:flex;gap:8px;padding:0 10px 10px;align-self:stretch;justify-content:center}
+.gctl:empty{display:none}
+.gctl button{flex:1;max-width:72px;height:56px;border:2px solid #000;border-radius:12px;background:#fff;font:inherit;font-size:22px;box-shadow:3px 3px 0 #000}
+.gctl button:active,.gctl button.press{background:#000;color:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.sgrid{display:grid;grid-template-columns:repeat(9,1fr);width:min(342px,94vw);border:3px solid #000}
+.sgrid button{aspect-ratio:1;border:0;border-right:1px solid #000;border-bottom:1px solid #000;background:#fff;font-family:VT323,monospace;font-size:24px;padding:0;color:#000}
+.sgrid button.g{font-weight:700;background:#fff var(--d12)}
+.sgrid button.br{border-right:3px solid #000}
+.sgrid button.bb{border-bottom:3px solid #000}
+.sgrid button.same{text-decoration:underline}
+.sgrid button.sel{background:#000;color:#fff}
+.sgrid button.bad{background:#fff var(--d50);text-decoration:line-through}
+.npad{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;width:min(342px,94vw)}
+.npad button{height:48px;border:2px solid #000;border-radius:10px;background:#fff;font-family:VT323,monospace;font-size:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:.9;box-shadow:2px 2px 0 #000}
+.npad button small{font-size:10px;font-family:inherit;opacity:.6}
+.tttb{display:grid;grid-template-columns:repeat(3,88px);gap:6px}
+.tttb button{height:88px;border:3px solid #000;border-radius:12px;background:#fff;font-family:VT323,monospace;font-size:64px;box-shadow:3px 3px 0 #000}
+.tttb button.win{background:#000;color:#fff}
+.memb{display:grid;grid-template-columns:repeat(4,72px);gap:8px}
+.memb button{height:72px;border:2px solid #000;border-radius:12px;background:#fff var(--d25);box-shadow:3px 3px 0 #000;display:grid;place-items:center}
+.memb button.up{background:#fff}
+.memb button.done{opacity:.35;box-shadow:none}
+.memb img{width:44px;height:44px;image-rendering:pixelated}
+.wgrid{display:grid;grid-template-columns:repeat(5,52px);gap:6px}
+.wgrid span{height:52px;border:2px solid #000;display:grid;place-items:center;font-family:VT323,monospace;font-size:34px;background:#fff}
+.wgrid span.on{border-width:3px}
+.wgrid span.g{background:#000;color:#fff}
+.wgrid span.y{background:#fff var(--d50);color:#000;-webkit-text-stroke:3px #fff;paint-order:stroke fill}
+.wgrid span.x{background:#fff;color:#000;opacity:.55}
+.kb{display:flex;flex-direction:column;gap:6px;align-self:stretch;padding:0 4px}
+.kb div{display:flex;gap:4px;justify-content:center}
+.kb button{flex:1;max-width:36px;height:48px;border:2px solid #000;border-radius:6px;background:#fff;font:inherit;font-weight:700;font-size:15px;padding:0}
+.kb button.wide{max-width:56px;flex:1.5}
+.kb button.g{background:#000;color:#fff}
+.kb button.y{background:#fff var(--d50)}
+.kb button.x{opacity:.35}
+.simon{display:grid;grid-template-columns:repeat(2,130px);gap:10px}
+.simon button{height:130px;border:3px solid #000;background:#fff;box-shadow:4px 4px 0 #000}
+.simon button:nth-child(1){border-radius:100% 12px 12px 12px;background:#fff var(--d25)}
+.simon button:nth-child(2){border-radius:12px 100% 12px 12px;background:#fff var(--d12)}
+.simon button:nth-child(3){border-radius:12px 12px 12px 100%;background:#fff var(--d50)}
+.simon button:nth-child(4){border-radius:12px 12px 100% 12px}
+.simon button.lit{background:#000!important;transform:translate(3px,3px);box-shadow:1px 1px 0 #000}
+.cbar{margin:8px 14px 0;border:2px solid #000;border-radius:12px;padding:8px 34px 8px 10px;position:relative;background:#fff var(--d12);display:flex;flex-direction:column;gap:2px;font-size:12px;line-height:1.3}
+.cbar b,.cbar span{background:#fff;padding:0 3px;align-self:flex-start}
+.cbar button{position:absolute;right:6px;top:6px;width:24px;height:24px;border:2px solid #000;border-radius:50%;background:#fff;font:inherit}
 
 </style>
 </head>
@@ -1680,7 +1828,21 @@ if (!NAT) {
     const ps = b.split(/\n\s*\n/).map(x => x.trim()).filter(x => x && !x.startsWith('[![') && !x.startsWith('!['));
     out.push({ t: m[1].replace(/\*\*/g, ''), u, s: ps.length > 1 ? ps[ps.length - 1].replace(/\*\*|__/g, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 240) : '' }); }); return out; };
   const pre = new Map();
-  const reader = u => { if (!pre.has(u)) { const wiki = /wikipedia\.org\/wiki\//.test(u); const p = tfetch(READER + u, 20000, { headers: wiki ? { 'X-Return-Format': 'markdown', 'X-Target-Selector': '#mw-content-text', 'X-Remove-Selector': '.navbox, .mw-editsection, .reflist, .refbegin, .hatnote, .metadata, .ambox, #toc, .infobox' } : { 'X-Return-Format': 'markdown', 'X-Remove-Selector': 'nav, footer, aside, [role=navigation], #siteNotice, #centralNotice, .cookie-banner, .vector-dropdown, .vector-menu' } }).then(r => r.text()); pre.set(u, p); p.catch(() => pre.delete(u)); if (pre.size > 20) pre.delete(pre.keys().next().value); } return pre.get(u); };
+  // Wikipedia pages come straight from Wikipedia (fast, no reader needed)
+  async function wikiMD(u) { const m = u.match(/^https?:\/\/([a-z-]+)(?:\.m)?\.wikipedia\.org\/wiki\/([^#?]+)/); if (!m) throw new Error('not wiki');
+    const html = await (await tfetch(`https://${m[1]}.wikipedia.org/api/rest_v1/page/html/${m[2]}`, 8000)).text(), doc = new DOMParser().parseFromString(html, 'text/html');
+    doc.querySelectorAll('style,script,link,meta,sup.reference,.mw-ref,.navbox,.reflist,.mw-references-wrap,.hatnote,.metadata,.ambox,table.infobox,table.sidebar,.mw-editsection,.noprint,figure figcaption').forEach(e => e.remove());
+    const out = []; const abs = h => /^\.\//.test(h) ? `https://${m[1]}.m.wikipedia.org/wiki/` + h.slice(2) : /^\/\//.test(h) ? 'https:' + h : h;
+    const inl = el => [...el.childNodes].map(n => n.nodeType === 3 ? n.textContent.replace(/[\[\]]/g, '') : n.nodeName === 'A' && n.getAttribute('href') && /^\.\//.test(n.getAttribute('href')) ? `[${n.textContent.replace(/[\[\]]/g, '')}](${abs(n.getAttribute('href'))})` : n.nodeName === 'B' ? `**${n.textContent}**` : n.textContent).join('').replace(/\s+/g, ' ').trim();
+    let imgs = 0; doc.body.querySelectorAll('h2,h3,p,li,figure img,span[typeof="mw:File"] img').forEach(el => { const t = el.nodeName;
+      if (t === 'IMG') { if (imgs < 6 && +(el.getAttribute('width') || 0) > 120) { imgs++; out.push(`![](${abs(el.getAttribute('src'))})`); } return; }
+      if (t === 'LI' && el.closest('.reflist, .navbox, ol.references')) return; const x = inl(el); if (!x) return;
+      if (/^(References|See also|Notes|External links|Further reading|Bibliography|Citations|Sources|المراجع|وصلات خارجية|انظر أيضًا)$/.test(x) && /H2|H3/.test(t)) { out.push('\n#STOP'); return; }
+      out.push(t === 'H2' ? '\n## ' + x : t === 'H3' ? '\n### ' + x : t === 'LI' ? '- ' + x : '\n' + x); });
+    const body = out.join('\n').split('\n#STOP')[0]; const title = decodeURIComponent(m[2]).replace(/_/g, ' ');
+    return `Title: ${title}\n\nMarkdown Content:\n${body}`; }
+  const reader = u => { if (!pre.has(u) && /wikipedia\.org\/wiki\//.test(u)) { const p = wikiMD(u).catch(() => jinaRead(u)); pre.set(u, p); p.catch(() => pre.delete(u)); } return pre.has(u) ? pre.get(u) : jinaRead(u); };
+  const jinaRead = u => { if (!pre.has(u)) { const wiki = /wikipedia\.org\/wiki\//.test(u); const p = tfetch(READER + u, 20000, { headers: wiki ? { 'X-Return-Format': 'markdown', 'X-Target-Selector': '#mw-content-text', 'X-Remove-Selector': '.navbox, .mw-editsection, .reflist, .refbegin, .hatnote, .metadata, .ambox, #toc, .infobox' } : { 'X-Return-Format': 'markdown', 'X-Remove-Selector': 'nav, footer, aside, [role=navigation], #siteNotice, #centralNotice, .cookie-banner, .vector-dropdown, .vector-menu' } }).then(r => r.text()).catch(async e => { if (!/429|AbortError/.test(e.message + e.name)) throw e; await sleep(2500); return (await tfetch(READER + u, 20000, { headers: { 'X-Return-Format': 'markdown' } })).text(); }); pre.set(u, p); p.catch(() => pre.delete(u)); if (pre.size > 20) pre.delete(pre.keys().next().value); } return pre.get(u); };
   const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
 
   // ---- AI mode (inside Claude, where sites can't load): Claude writes the page ----
@@ -1712,7 +1874,8 @@ Write a short, accurate answer page in ${isAR(q) ? 'Arabic' : 'the language of t
     view.innerHTML = `<div class="rd"><div class="bmode"><small>${esc(host(u))}</small><button class="chip" data-live>Live</button><a class="chip" data-out target="_blank" rel="noopener noreferrer" href="${esc(u)}">↗</a></div><div class="skel big"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>`;
     $('[data-live]', view).onclick = () => W.push(w, 'l:' + u);
     if (!(await netOK())) return aiPage(w, host(u) + ' ' + u.split('/').pop().replace(/[-_]/g, ' '), view, tok);
-    try { const md = await reader(u); if (w.tok !== tok) return; const tt = (md.match(/^Title:\s*(.*)$/m) || [])[1] || host(u); w.title(tt.slice(0, 28)); histAdd(u);
+    try { const md = await reader(u); if (w.tok !== tok) return; const tt = (md.match(/^Title:\s*(.*)$/m) || [])[1] || host(u);
+      if (/^(just a moment|attention required|access denied|please wait|verifying|are you a robot|403|404|captcha)/i.test(tt.trim()) || (md.split('Markdown Content:')[1] || '').trim().length < 120) throw new Error('blocked'); w.title(tt.slice(0, 28)); histAdd(u);
       $('.rd', view).innerHTML = `<div class="bmode"><small>${esc(host(u))}</small><button class="chip" data-live>Live</button><a class="chip" data-out target="_blank" rel="noopener noreferrer" href="${esc(u)}">↗</a></div><article class="art" dir="auto"><h1>${esc(tt)}</h1>${mdHTML(md)}</article>`;
       $('[data-live]', view).onclick = () => W.push(w, 'l:' + u); view.scrollTop = 0;
       $$('.art a[data-u]', view).slice(0, 40).forEach(a => a.addEventListener('pointerdown', () => reader(a.dataset.u), { once: true }));   // start loading on touch
@@ -1765,6 +1928,418 @@ Write a short, accurate answer page in ${isAR(q) ? 'Arabic' : 'the language of t
   // also warm up the connection check early
   setTimeout(netOK, 1500);
 }
+
+// ===================== QOS Daily · one feed refreshed every 3 hours by GitHub Actions (free) =====================
+// © 2026 Zaid. Today, News, YouTube and Sports read data/daily.json: news (Jordan, Arabic, world, tech, sport), videos,
+// scores, prices, Wikipedia, quote and verse of the day. Live sources are used on top when reachable.
+const DAILY = (() => {
+  const SRC = ['https://raw.githubusercontent.com/ZAID654-code/qos/main/data/daily.json', 'https://cdn.jsdelivr.net/gh/ZAID654-code/qos@main/data/daily.json'];
+  let mem = Store.get('daily', null), busy = null;
+  const fetchOne = async (u, ms) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); try { const r = await fetch(u + '?t=' + Math.floor(Date.now() / 6e5), { signal: c.signal, cache: 'no-cache' }); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); } finally { clearTimeout(t); } };
+  async function load(force) {
+    if (mem && !force && Date.now() - (mem._got || 0) < 30 * 60000) return mem;
+    if (busy) return busy;
+    busy = (async () => { for (const u of SRC) { try { const d = await fetchOne(u, 6000); d._got = Date.now(); mem = d; try { Store.set('daily', d); } catch (e) {} return d; } catch (e) {} } return mem; })();
+    try { return await busy; } finally { busy = null; } }
+  const ago = iso => { const m = Math.round((Date.now() - new Date(iso)) / 60000); return isNaN(m) ? '' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  return { load, get now() { return mem; }, ago };
+})();
+setTimeout(() => DAILY.load(), 800);
+const ytThumb = id => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
+const isAR2 = s => /[؀-ۿ]/.test(s || '');
+// open a news link inside QOS Web
+const readURL = u => { if (/youtube\.com\/watch|youtu\.be\//.test(u)) { const id = (u.match(/[?&]v=([\w-]{11})/) || u.match(/youtu\.be\/([\w-]{11})/) || [])[1]; if (id) return launch('youtube', { play: id }); } if (!S.installed.includes('web')) { S.installed.push('web'); saveS(); } launch('web', u); };
+
+// ---------- News ----------
+const NEWS_TABS = [['jordan', 'الأردن'], ['jordan_en', 'Jordan'], ['world', 'World'], ['aje', 'Al Jazeera'], ['arabic', 'عربي'], ['tech', 'Tech'], ['sport', 'Sport']];
+APP.news = { open(w) { w.tab = w.tab || 'jordan'; w.action('↻', () => this.draw(w, true)); this.draw(w); },
+  async draw(w, force) { const d0 = DAILY.now; if (!d0) NET.loading(w.body, 'Getting today’s news');
+    const d = (force || !d0) ? await DAILY.load(force) : d0; if (!d) return NET.fail(w.body, new Error('offline'), () => this.draw(w, true));
+    const list = (d.news && d.news[w.tab]) || [];
+    w.body.innerHTML = `<div class="tabs scroll">${NEWS_TABS.map(([k, n]) => `<button data-t="${k}" class="${k === w.tab ? 'on' : ''}">${n}</button>`).join('')}</div>
+      <div class="list nlist">${list.map((n, i) => `<button class="li nitem" data-i="${i}" dir="auto">${n.img ? `<img src="${esc(n.img)}" alt="" loading="lazy" class="nimg">` : ''}<span class="nm"><b>${esc(n.t)}</b>${n.s ? `<small>${esc(n.s)}</small>` : ''}<small class="meta">${esc(n.src || '')}${n.at ? ' · ' + DAILY.ago(n.at) : ''}</small></span></button>`).join('') || '<div class="pad"><p>No stories here right now.</p></div>'}</div>
+      <div class="pad"><small>Updated ${DAILY.ago(d.updated)} · refreshed every 3 hours</small></div>`;
+    $$('[data-t]', w.body).forEach(b => b.onclick = () => { HW.click(); w.tab = b.dataset.t; this.draw(w); });
+    $$('[data-i]', w.body).forEach(b => b.onclick = () => { HW.click(); readURL(list[b.dataset.i].u); });
+    if (!force && Date.now() - (d._got || 0) > 30 * 60000) DAILY.load(true).then(n => { if (n && n.updated !== d.updated && WM.cur === 'news') this.draw(w); }); } };
+
+// ---------- Today ----------
+APP.today = { open(w) { w.action('↻', () => this.draw(w, true)); this.draw(w); }, show(w) { this.draw(w); },
+  async draw(w, force) { const d = force || !DAILY.now ? await DAILY.load(force) : DAILY.now; if (!d) return NET.fail(w.body, new Error('offline'), () => this.draw(w, true));
+    const now = new Date(), wx = d.weather && d.weather.current, top = [...(d.news.jordan || []).slice(0, 3), ...(d.news.world || []).slice(0, 3)], vids = (d.videos || []).slice(0, 6);
+    const games = Object.values(d.sports || {}).filter(Boolean).flatMap(l => l.games.map(g => Object.assign({ lg: l.name }, g))).filter(g => g.state !== 'pre').slice(0, 4);
+    w.body.innerHTML = `<div class="today">
+      <div class="thero"><small>${now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</small><b>Good ${now.getHours() < 12 ? 'morning' : now.getHours() < 18 ? 'afternoon' : 'evening'}${S.user ? ', ' + esc(S.user) : ''}</b>
+        ${wx ? `<span class="mono">${WX(wx.weather_code)[1]} ${Math.round(wx.temperature_2m)}° Amman · ${WX(wx.weather_code)[0]}</span>` : ''}</div>
+      ${d.quote ? `<div class="tcard"><small>QUOTE OF THE DAY</small><p>“${esc(d.quote.q)}”</p><small>— ${esc(d.quote.a)}</small></div>` : ''}
+      <div class="tsec"><div class="tsh"><b>Top stories</b><button class="lnk" data-go="news">All news ›</button></div>${top.map((n, i) => `<button class="tli" data-n="${i}" dir="auto"><b>${esc(n.t)}</b><small>${esc(n.src || '')} · ${DAILY.ago(n.at)}</small></button>`).join('')}</div>
+      ${vids.length ? `<div class="tsec"><div class="tsh"><b>New videos</b><button class="lnk" data-go="youtube">YouTube ›</button></div><div class="hscroll">${vids.map(v => `<button class="vcard" data-v="${v.id}"><img src="${ytThumb(v.id)}" alt="" loading="lazy"><b dir="auto">${esc(v.t)}</b><small>${esc(v.ch)}</small></button>`).join('')}</div></div>` : ''}
+      ${games.length ? `<div class="tsec"><div class="tsh"><b>Scores</b><button class="lnk" data-go="sports">Sports ›</button></div>${games.map(g => `<div class="score"><span>${esc(g.h)}</span><b class="mono">${g.hs ?? ''} – ${g.as ?? ''}</b><span>${esc(g.a)}</span><small>${esc(g.st)}</small></div>`).join('')}</div>` : ''}
+      ${d.wiki && d.wiki.tfa ? `<button class="tcard" data-u="${esc(d.wiki.tfa.u)}">${d.wiki.tfa.img ? `<img src="${esc(d.wiki.tfa.img)}" alt="" loading="lazy">` : ''}<small>WIKIPEDIA · ARTICLE OF THE DAY</small><b>${esc(d.wiki.tfa.t)}</b><p>${esc(d.wiki.tfa.s)}</p></button>` : ''}
+      ${d.ayah && S.installed.includes('quran') ? `<div class="tcard"><small>VERSE OF THE DAY · ${esc(d.ayah.ref)}</small><p class="ar" dir="rtl" style="font-size:22px;line-height:1.8">${esc(d.ayah.ar)}</p><small>${esc(d.ayah.en)}</small></div>` : ''}
+      ${d.wiki && d.wiki.otd && d.wiki.otd.length ? `<div class="tsec"><div class="tsh"><b>On this day</b></div>${d.wiki.otd.slice(0, 3).map(o => `<p class="tli" style="cursor:default"><b class="mono">${o.y}</b> ${esc(o.t)}</p>`).join('')}</div>` : ''}
+      <small style="text-align:center;padding:10px">Updated ${DAILY.ago(d.updated)}</small></div>`;
+    $$('[data-go]', w.body).forEach(b => b.onclick = () => { const id = b.dataset.go; if (!S.installed.includes(id) && EXTRA.some(x => x[0] === id)) { S.installed.push(id); saveS(); buildHome(); } launch(id); });
+    $$('[data-n]', w.body).forEach(b => b.onclick = () => readURL(top[b.dataset.n].u));
+    $$('[data-v]', w.body).forEach(b => b.onclick = () => launch('youtube', { play: b.dataset.v }));
+    $$('[data-u]', w.body).forEach(b => b.onclick = () => readURL(b.dataset.u)); } };
+
+// ---------- YouTube (watch inside QOS) ----------
+const PIPED = ['https://api.piped.private.coffee', 'https://pipedapi.kavin.rocks', 'https://pipedapi.adminforge.de'];
+async function ytSearch(q) {
+  for (const base of PIPED) { try { const r = await NET.json(`${base}/search?q=${encodeURIComponent(q)}&filter=videos`, 5000);
+    const items = (r.items || []).filter(i => i.url && i.type === 'stream').map(i => ({ id: i.url.split('v=')[1], t: i.title, ch: i.uploaderName, dur: i.duration, views: i.views })); if (items.length) return items; } catch (e) {} }
+  // backup: find YouTube pages with DuckDuckGo
+  const md = await (await fetch('https://r.jina.ai/https://html.duckduckgo.com/html/?q=' + encodeURIComponent(q + ' site:youtube.com'), { headers: { 'X-Return-Format': 'markdown' } })).text();
+  const out = [], seen = new Set(); (md.split(/\n## \[/).slice(1)).forEach(b => { const m = b.match(/^([^\]]+)\]\(([^)\s]+)/); if (!m) return; const u = decodeURIComponent(m[2]); const id = (u.match(/[?&]v=([\w-]{11})/) || [])[1]; if (id && !seen.has(id)) { seen.add(id); out.push({ id, t: m[1].replace(/ - YouTube$/, ''), ch: 'YouTube' }); } });
+  return out; }
+const fmtDur = s => s > 0 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : '';
+const fmtViews = n => n == null ? '' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M views' : n >= 1e3 ? Math.round(n / 1e3) + 'K views' : n + ' views';
+const YT_CATS = [['all', 'All'], ['news', 'News'], ['tech', 'Tech'], ['science', 'Science'], ['sport', 'Sport'], ['fun', 'Fun'], ['music', 'Music']];
+APP.youtube = { open(w, arg) { w.cat = 'all'; this.home(w); if (arg && arg.play) this.play(w, arg.play); else if (typeof arg === 'string') this.search(w, arg); },
+  reopen(w, arg) { if (arg && arg.play) this.play(w, arg.play); else if (typeof arg === 'string') this.search(w, arg); },
+  shell(w, body) { w.body.classList.add('yt'); w.body.innerHTML = `<form class="ytbar"><input type="search" placeholder="Search YouTube" enterkeyhint="search" aria-label="Search YouTube" value="${esc(w.q || '')}"><button class="btn def" aria-label="Search">⌕</button></form><div class="ytmain">${body}</div>`;
+    const f = $('form', w.body); f.onsubmit = e => { e.preventDefault(); const q = $('input', f).value.trim(); if (q) { $('input', f).blur(); this.search(w, q); } }; },
+  grid(list) { return `<div class="vgrid">${list.map(v => `<button class="vrow" data-v="${esc(v.id)}"><span class="vth"><img src="${ytThumb(v.id)}" alt="" loading="lazy">${v.dur ? `<i>${fmtDur(v.dur)}</i>` : ''}</span><span class="vtx" dir="auto"><b>${esc(v.t)}</b><small>${esc(v.ch || '')}${v.views ? ' · ' + fmtViews(v.views) : ''}${v.at ? ' · ' + DAILY.ago(v.at) : ''}</small></span></button>`).join('')}</div>`; },
+  bind(w, list) { $$('[data-v]', w.body).forEach(b => b.onclick = () => this.play(w, b.dataset.v, list.find(v => v.id === b.dataset.v))); },
+  async home(w) { w.title('YouTube'); w.back = null; w.q = ''; const tk = w.vt = Math.random(); this.shell(w, '<div class="skel"></div><div class="skel"></div><div class="skel"></div>');
+    const d = await DAILY.load(); if (w.vt !== tk || !$('.ytmain', w.body)) return; const all = (d && d.videos) || [], list = w.cat === 'all' ? all.slice(0, 30) : all.filter(v => v.cat === w.cat);
+    $('.ytmain', w.body).innerHTML = `<div class="tabs scroll">${YT_CATS.map(([k, n]) => `<button data-c="${k}" class="${k === w.cat ? 'on' : ''}">${n}</button>`).join('')}</div>${list.length ? this.grid(list) : '<div class="pad"><p>Search for any video above.</p></div>'}`;
+    $$('[data-c]', w.body).forEach(b => b.onclick = () => { HW.click(); w.cat = b.dataset.c; this.home(w); }); this.bind(w, list); },
+  async search(w, q) { HW.click(); w.q = q; w.vt = Math.random(); w.title(q.slice(0, 24)); w.back = () => { this.home(w); return true; }; this.shell(w, '<div class="skel"></div><div class="skel"></div><div class="skel"></div><div class="skel"></div>');
+    try { const list = await ytSearch(q); if (w.q !== q || !$('.ytmain', w.body)) return; $('.ytmain', w.body).innerHTML = list.length ? this.grid(list) : '<div class="pad"><p>No videos found.</p></div>'; this.bind(w, list); }
+    catch (e) { if (!$('.ytmain', w.body)) return; $('.ytmain', w.body).innerHTML = `<div class="pad"><p>YouTube search is busy right now.</p><button class="btn def" data-r>Try again</button></div>`; $('[data-r]', w.body).onclick = () => this.search(w, q); } },
+  async play(w, id, info) { HW.click(); const prevQ = w.q; w.vt = Math.random();
+    w.back = () => { if (prevQ) this.search(w, prevQ); else this.home(w); return true; };
+    w.body.classList.add('yt'); w.body.innerHTML = `<div class="player"><iframe src="https://www.youtube-nocookie.com/embed/${esc(id)}?autoplay=1&playsinline=1&rel=0&modestbranding=1" title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+      <div class="pad" style="gap:6px"><b dir="auto" class="vtitle">${esc(info ? info.t : 'Video')}</b><small>${esc(info && info.ch || '')}</small><div class="drow" style="justify-content:flex-start"><a class="btn" data-out target="_blank" rel="noopener" href="https://www.youtube.com/watch?v=${esc(id)}" style="text-decoration:none;color:inherit">Open in YouTube ↗</a><button class="btn" data-share>Share</button></div></div><div class="upnext"><small class="pad" style="padding-bottom:0">UP NEXT</small><div class="skel"></div></div>`;
+    w.title('Watching');
+    $('[data-share]', w.body).onclick = () => { const u = 'https://youtu.be/' + id; if (navigator.share) navigator.share({ url: u, title: info ? info.t : 'Video' }).catch(() => {}); else navigator.clipboard && navigator.clipboard.writeText(u).then(() => notify('youtube', 'Link copied', u)); };
+    const showUp = rel => { const up = $('.upnext', w.body); if (up && rel.length) { up.innerHTML = `<small class="pad" style="padding-bottom:0;display:block">UP NEXT</small>${this.grid(rel)}`; this.bind(w, rel); } };
+    const d = DAILY.now; showUp(((d && d.videos) || []).filter(v => v.id !== id).sort(() => Math.random() - .5).slice(0, 10));
+    try { const r = await NET.json(`${PIPED[0]}/streams/${id}`, 4000); const vt = $('.vtitle', w.body); if (!info && r.title && vt) vt.textContent = r.title;
+      const rel = (r.relatedStreams || []).filter(i => i.type === 'stream').slice(0, 12).map(i => ({ id: i.url.split('v=')[1], t: i.title, ch: i.uploaderName, dur: i.duration, views: i.views })); if (rel.length && WM.cur === 'youtube') showUp(rel); } catch (e) {} },
+  hide(w) { const f = $('.player iframe', w.body); if (f) f.src = 'about:blank'; } };
+
+// ---------- Sports (live from ESPN, backup from the daily feed) ----------
+const LEAGUES = [['eng.1', 'Premier League'], ['esp.1', 'La Liga'], ['uefa.champions', 'Champions League'], ['ksa.1', 'Saudi Pro League'], ['ita.1', 'Serie A'], ['ger.1', 'Bundesliga'], ['fra.1', 'Ligue 1'], ['jor.1', 'Jordan League']];
+APP.sports = { open(w) { w.lg = w.lg || 'eng.1'; w.action('↻', () => this.draw(w)); this.draw(w); w.iv = setInterval(() => { if (WM.cur === 'sports' && w.live) this.draw(w, true); }, 30000); }, close(w) { clearInterval(w.iv); },
+  async draw(w, quiet) { if (!quiet) w.body.innerHTML = `<div class="tabs scroll">${LEAGUES.map(([k, n]) => `<button data-l="${k}" class="${k === w.lg ? 'on' : ''}">${n}</button>`).join('')}</div><div class="sbox"><div class="skel"></div><div class="skel"></div></div>`;
+    $$('[data-l]', w.body).forEach(b => b.onclick = () => { HW.click(); w.lg = b.dataset.l; this.draw(w); });
+    let games = null, name = '';
+    try { const d = await NET.json(`https://site.api.espn.com/apis/site/v2/sports/soccer/${w.lg}/scoreboard`, 8000); name = d.leagues && d.leagues[0] && d.leagues[0].name;
+      games = (d.events || []).map(ev => { const c = ev.competitions[0], t = c.competitors, h = t.find(x => x.homeAway === 'home'), a = t.find(x => x.homeAway === 'away');
+        return { h: h.team.shortDisplayName, a: a.team.shortDisplayName, hl: h.team.logo, al: a.team.logo, hs: h.score, as: a.score, st: ev.status.type.shortDetail, state: ev.status.type.state, at: ev.date }; });
+    } catch (e) { const d = DAILY.now; const l = d && d.sports && d.sports[w.lg]; if (l) { games = l.games; name = l.name + ' (saved)'; } }
+    const box = $('.sbox', w.body); if (!box) return;
+    if (!games) { box.innerHTML = '<div class="pad"><p>Scores aren’t loading. Check your connection.</p></div>'; return; }
+    w.live = games.some(g => g.state === 'in');
+    box.innerHTML = games.length ? `<small class="pad" style="padding-bottom:0;display:block">${esc(name || '')}${w.live ? ' · LIVE, updates every 30 s' : ''}</small>${games.map(g => `<div class="match ${g.state}"><span class="tm"><b>${esc(g.h)}</b></span><span class="sc mono">${g.state === 'pre' ? new Date(g.at).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : `${g.hs ?? 0} – ${g.as ?? 0}`}</span><span class="tm r"><b>${esc(g.a)}</b></span><small>${g.state === 'in' ? '● ' : ''}${esc(g.st)}</small></div>`).join('')}` : '<div class="pad"><p>No matches this week.</p></div>'; } };
+
+// ---------- web home feed + bookmarks use QOS apps ----------
+MARKS0.splice(0, MARKS0.length, ['Google', 'app:search'], ['YouTube', 'app:youtube'], ['News', 'app:news'], ['Today', 'app:today'], ['Wikipedia', 'https://en.m.wikipedia.org'], ['Maps', 'app:maps'], ['Sports', 'app:sports'], ['Weather', 'app:weather']);
+if (!S.v6m) { Store.set('marks2', MARKS0.slice()); S.v6m = true; saveS(); }
+document.addEventListener('click', e => { const b = e.target.closest('.mk[data-u^="app:"]'); if (!b) return; e.preventDefault(); e.stopImmediatePropagation(); HW.click(); const id = b.dataset.u.slice(4);
+  if (id === 'search') { const i = $('.bstart .gbar input'); if (i) i.focus(); return; } if (!S.installed.includes(id) && EXTRA.some(x => x[0] === id)) { S.installed.push(id); saveS(); buildHome(); } launch(id); }, true);
+document.addEventListener('pointerdown', e => { if (e.target.closest('.mk[data-u^="app:"]')) e.stopImmediatePropagation(); }, true);
+
+// ===================== QOS Games · 11 games in 1-bit =====================
+// © 2026 Zaid. Blocks, Flappy, Bricks, Pong, Runner, Invaders, Sudoku, Tic-tac-toe, Memory, Word, Simon.
+EXTRA.push(['blocks', 'Blocks', 'Falling blocks: clear lines, chase the high score', ''], ['flappy', 'Flappy', 'Tap to fly between the pipes', ''], ['bricks', 'Bricks', 'Break every brick with the ball', ''],
+  ['pong', 'Pong', 'Beat the computer to 7', ''], ['runner', 'Runner', 'Jump the cacti, duck the birds', ''], ['invaders', 'Invaders', 'Defend Earth from pixel aliens', ''],
+  ['sudoku', 'Sudoku', 'Easy to hard, a new puzzle every time', ''], ['ttt', 'Tic-tac-toe', 'Play a friend or the computer', ''], ['memory', 'Memory', 'Find the pairs', ''],
+  ['word', 'Word', 'Guess the 5-letter word in 6 tries', ''], ['simon', 'Simon', 'Repeat the pattern of lights and sounds', '']);
+EXTRA.forEach(([i, n]) => { if (!APPS.some(a => a[0] === i)) APPS.push([i, n]); NAME[i] = n; });
+
+// ---------- pixel icons for the new apps and games ----------
+const ICON3 = {
+  today: (R, O) => { O(1, 2, 14, 13); R(1, 2, 14, 3); R(4, 0, 2, 4); R(10, 0, 2, 4); R(4, 8, 3, 3); R(9, 8, 3, 1); R(9, 10, 3, 1); },
+  youtube: (R, O) => { for (let y = 3; y < 13; y++) R(y === 3 || y === 12 ? 2 : 1, y, y === 3 || y === 12 ? 12 : 14, 1); for (let i = 0; i < 5; i++) { R(6, 5 + i, 1 + i, 1); R(6, 10 - i + 0, 1 + i, 1); } },
+  sports: (R, O) => { for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { const d = Math.hypot(a - 7.5, b - 7.5); if (d < 7.2 && d > 6) R(a, b, 1, 1); } R(6, 5, 4, 4); R(3, 9, 2, 2); R(11, 9, 2, 2); R(7, 2, 2, 2); R(5, 12, 2, 2); R(9, 12, 2, 2); },
+  blocks: (R) => { R(1, 9, 4, 4); R(5, 9, 4, 4); R(9, 9, 4, 4); R(5, 5, 4, 4); R(9, 1, 4, 4); R(9, 5, 4, 4); R(1, 13, 14, 2); },
+  flappy: (R) => { R(4, 5, 7, 6); R(3, 7, 1, 2); R(11, 7, 3, 2); R(8, 6, 2, 2); R(5, 9, 3, 1); R(0, 0, 2, 4); R(0, 12, 2, 4); R(14, 0, 2, 3); R(14, 13, 2, 3); },
+  bricks: (R) => { for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) R(c * 4, r * 3, 3, 2); R(5, 14, 6, 2); R(7, 10, 2, 2); },
+  pong: (R) => { R(1, 3, 2, 6); R(13, 7, 2, 6); R(7, 7, 2, 2); for (let y = 0; y < 16; y += 3) R(8, y, 1, 1); },
+  runner: (R) => { R(8, 2, 6, 4); R(12, 3, 1, 1); R(6, 6, 6, 5); R(4, 7, 2, 2); R(7, 11, 2, 3); R(10, 11, 2, 3); R(0, 14, 16, 1); R(1, 9, 2, 5); R(0, 10, 1, 2); },
+  invaders: (R) => { R(3, 2, 2, 2); R(11, 2, 2, 2); R(4, 4, 8, 2); R(2, 6, 12, 3); R(4, 6, 2, 1); R(10, 6, 2, 1); x0(5, 7); x0(10, 7); R(2, 9, 2, 3); R(12, 9, 2, 3); R(5, 11, 2, 2); R(9, 11, 2, 2); },
+  sudoku: (R, O) => { O(0, 0, 16, 16); R(5, 0, 1, 16); R(10, 0, 1, 16); R(0, 5, 16, 1); R(0, 10, 16, 1); R(2, 2, 1, 2); R(7, 12, 2, 2); R(12, 7, 2, 1); },
+  ttt: (R) => { R(5, 0, 1, 16); R(10, 0, 1, 16); R(0, 5, 16, 1); R(0, 10, 16, 1); for (let i = 0; i < 4; i++) { R(i, i, 1, 1); R(3 - i, i, 1, 1); } R(12, 12, 3, 1); R(12, 14, 3, 1); R(11, 13, 1, 1); R(15, 13, 1, 1); },
+  memory: (R, O) => { O(0, 2, 7, 10); O(9, 2, 7, 10); R(2, 5, 3, 4); R(11, 4, 3, 1); R(11, 6, 3, 1); R(11, 8, 3, 1); R(3, 13, 10, 1); },
+  word: (R, O) => { O(0, 4, 5, 6); O(5, 4, 6, 6); O(11, 4, 5, 6); R(6, 5, 4, 4); R(2, 6, 1, 3); R(13, 6, 1, 2); },
+  simon: (R) => { for (let a = 0; a < 16; a++) for (let b = 0; b < 16; b++) { const d = Math.hypot(a - 7.5, b - 7.5); if (d < 7.5 && d > 2.5 && Math.abs(a - 7.5) > 0.9 && Math.abs(b - 7.5) > 0.9 && (a < 8) === (b < 8)) R(a, b, 1, 1); if (d < 7.5 && d > 6.3) R(a, b, 1, 1); } },
+};
+let x0 = () => {};
+const _ICON3 = ICON; ICON = (() => { const memo = {}; return id => { if (!ICON3[id]) return _ICON3(id); if (memo[id]) return memo[id];
+  const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.fillStyle = '#000';
+  const R = (a, b, w, h) => x.fillRect(a, b, w, h), O = (a, b, w, h) => { R(a, b, w, 1); R(a, b + h - 1, w, 1); R(a, b, 1, h); R(a + w - 1, b, 1, h); };
+  x0 = (a, b) => x.clearRect(a, b, 1, 1); ICON3[id](R, O); return memo[id] = c.toDataURL(); }; })();
+
+// ---------- tiny 1-bit canvas engine ----------
+const best = (id, v) => { const k = 'best:' + id, b = Store.get(k, 0); if (v != null && v > b) { Store.set(k, v); return v; } return b; };
+function gameBox(w, id, W, H, ctlHTML = '') {
+  w.body.classList.add('game'); w.body.innerHTML = `<div class="gtop"><b class="mono" data-sc>0</b><small>BEST <b class="mono" data-best>${best(id)}</b></small></div><div class="gwrap"><canvas width="${W}" height="${H}"></canvas></div><div class="gctl">${ctlHTML}</div>`;
+  const c = $('canvas', w.body), x = c.getContext('2d'), wrap = $('.gwrap', w.body);
+  const fit = () => { const r = wrap.getBoundingClientRect(), k = Math.max(1, Math.min((r.width - 22) / W, (r.height - 22) / H)); c.style.width = Math.floor(W * k) + 'px'; c.style.height = Math.floor(H * k) + 'px'; }; new ResizeObserver(fit).observe(wrap); requestAnimationFrame(fit); x.imageSmoothingEnabled = false; x.font = '10px VT323, monospace'; x.textBaseline = 'top';
+  const G = { c, x, W, H, sc: 0, score(v) { G.sc = v; $('[data-sc]', w.body).textContent = v; }, over() { const b = best(id, G.sc); $('[data-best]', w.body).textContent = b; HW.buzz([60, 40, 60]); },
+    cls() { x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.fillStyle = '#000'; }, R: (a, b, ww, hh) => x.fillRect(Math.round(a), Math.round(b), ww, hh),
+    text(t, a, b, size = 10, center) { x.font = size + 'px VT323, monospace'; x.textAlign = center ? 'center' : 'left'; x.fillText(t, a, b); },
+    dither(a, b, ww, hh) { for (let yy = 0; yy < hh; yy++) for (let xx = (yy % 2); xx < ww; xx += 2) x.fillRect(a + xx, b + yy, 1, 1); },
+    pos(e) { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; } };
+  let raf = 0, last = 0; G.loop = fn => { cancelAnimationFrame(raf); const step = t => { if (!w.el.isConnected) return; if (WM.cur === id && !w.el.hidden) { const dt = Math.min(50, t - (last || t)); fn(dt / 16.67); } last = t; raf = requestAnimationFrame(step); }; raf = requestAnimationFrame(step); };
+  G.stop = () => cancelAnimationFrame(raf); w.stopGame = G.stop; return G; }
+const banner = (G, a, b) => { G.x.fillStyle = '#fff'; G.R(G.W / 2 - 56, G.H / 2 - 18, 112, 36); G.x.fillStyle = '#000'; G.x.strokeStyle = '#000'; G.x.lineWidth = 2; G.x.strokeRect(G.W / 2 - 56, G.H / 2 - 18, 112, 36); G.text(a, G.W / 2, G.H / 2 - 14, 14, true); G.text(b, G.W / 2, G.H / 2 + 2, 10, true); };
+const gameClose = { close(w) { w.stopGame && w.stopGame(); } };
+
+// ---------- Blocks ----------
+const PIECES = [[[1, 1, 1, 1]], [[1, 1], [1, 1]], [[0, 1, 0], [1, 1, 1]], [[1, 0, 0], [1, 1, 1]], [[0, 0, 1], [1, 1, 1]], [[1, 1, 0], [0, 1, 1]], [[0, 1, 1], [1, 1, 0]]];
+APP.blocks = Object.assign({ open(w) { this.start(w); },
+  start(w) { const G = gameBox(w, 'blocks', 120, 168, `<button data-k="L">◀</button><button data-k="T">⟳</button><button data-k="R">▶</button><button data-k="D">▼</button><button data-k="X">⤓</button>`);
+    const B = Array.from({ length: 21 }, () => Array(10).fill(0)); let cur, nx = PIECES[Math.floor(Math.random() * 7)], px, py, t = 0, lines = 0, dead = false;
+    const rot = p => p[0].map((_, i) => p.map(r => r[i]).reverse()), fits = (p, a, b) => p.every((r, i) => r.every((v, j) => !v || (b + i < 21 && a + j >= 0 && a + j < 10 && (b + i < 0 || !B[b + i][a + j]))));
+    const spawn = () => { cur = nx; nx = PIECES[Math.floor(Math.random() * 7)]; px = 5 - Math.ceil(cur[0].length / 2); py = -1; if (!fits(cur, px, py + 1)) { dead = true; G.over(); } };
+    const lock = () => { cur.forEach((r, i) => r.forEach((v, j) => { if (v && py + i >= 0) B[py + i][px + j] = 1; })); let n = 0; for (let y = 20; y >= 0; y--) if (B[y].every(Boolean)) { B.splice(y, 1); B.unshift(Array(10).fill(0)); n++; y++; }
+      if (n) { lines += n; G.score(G.sc + [0, 100, 300, 500, 800][n] * (1 + Math.floor(lines / 10))); HW.beep(520 + n * 120, .08, .1); } else HW.click(); spawn(); };
+    const act = k => { if (dead) { if (k === 'T' || k === 'X') this.start(w); return; } if (k === 'L' && fits(cur, px - 1, py)) px--; if (k === 'R' && fits(cur, px + 1, py)) px++;
+      if (k === 'T') { const r = rot(cur); for (const dx of [0, -1, 1, -2, 2]) if (fits(r, px + dx, py)) { cur = r; px += dx; break; } }
+      if (k === 'D') { if (fits(cur, px, py + 1)) { py++; G.score(G.sc + 1); } else lock(); } if (k === 'X') { while (fits(cur, px, py + 1)) { py++; G.score(G.sc + 2); } lock(); } };
+    $$('.gctl [data-k]', w.body).forEach(b => press(b, () => act(b.dataset.k)));
+    let s0 = null; G.c.onpointerdown = e => s0 = [e.clientX, e.clientY, Date.now()]; G.c.onpointerup = e => { if (!s0) return; const dx = e.clientX - s0[0], dy = e.clientY - s0[1]; s0 = null; if (Math.abs(dx) < 15 && Math.abs(dy) < 15) act('T'); else if (Math.abs(dx) > Math.abs(dy)) for (let i = 0; i < Math.min(5, Math.round(Math.abs(dx) / 24) || 1); i++) act(dx > 0 ? 'R' : 'L'); else if (dy > 0) act('X'); };
+    w.key = e => { const k = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'T', ArrowDown: 'D', ' ': 'X' }[e.key]; if (k) { e.preventDefault(); act(k); } };
+    spawn(); G.score(0);
+    G.loop(dt => { if (!dead) { t += dt; if (t > Math.max(6, 40 - Math.floor(lines / 10) * 4)) { t = 0; if (fits(cur, px, py + 1)) py++; else lock(); } }
+      G.cls(); G.R(80, 0, 1, 168); for (let y = 1; y < 21; y++) for (let x = 0; x < 10; x++) if (B[y][x]) { G.R(x * 8, (y - 1) * 8, 7, 7); }
+      if (cur && !dead) { let gy = py; while (fits(cur, px, gy + 1)) gy++; cur.forEach((r, i) => r.forEach((v, j) => { if (v && gy + i > 0) G.dither(( px + j) * 8, (gy + i - 1) * 8, 7, 7); if (v && py + i > 0) G.R((px + j) * 8, (py + i - 1) * 8, 7, 7); })); }
+      G.text('NEXT', 86, 2, 10); nx.forEach((r, i) => r.forEach((v, j) => v && G.R(88 + j * 6, 16 + i * 6, 5, 5)));
+      G.text('LINES', 86, 44, 10); G.text(String(lines), 86, 54, 14); G.text('LEVEL', 86, 76, 10); G.text(String(1 + Math.floor(lines / 10)), 86, 86, 14);
+      if (dead) banner(G, 'GAME OVER', 'tap ⟳ to restart'); }); } }, gameClose);
+
+// ---------- Flappy ----------
+APP.flappy = Object.assign({ open(w) { this.start(w); }, start(w) { const G = gameBox(w, 'flappy', 144, 220);
+  let y = 100, v = 0, pipes = [], t = 0, state = 'ready';
+  const flap = () => { if (state === 'dead') { if (Date.now() - G.deadAt > 500) this.start(w); return; } if (state === 'ready') state = 'play'; v = -3.4; HW.beep(700, .04, .05); };
+  G.c.onpointerdown = e => { e.preventDefault(); flap(); }; w.key = e => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); flap(); } }; G.score(0);
+  G.loop(dt => { G.cls(); if (state === 'play') { v += .2 * dt; y += v * dt; t += dt; if (t > 85) { t = 0; pipes.push({ x: 144, g: 40 + Math.random() * 110, s: false }); }
+      pipes.forEach(p => { p.x -= 1.3 * dt; if (!p.s && p.x < 30) { p.s = true; G.score(G.sc + 1); HW.beep(900, .05, .06); } }); pipes = pipes.filter(p => p.x > -24);
+      if (y > 206 || y < 0 || pipes.some(p => p.x < 38 && p.x + 22 > 28 && (y < p.g - 26 || y + 8 > p.g + 26))) { state = 'dead'; G.deadAt = Date.now(); G.over(); } }
+    else if (state === 'ready') y = 100 + Math.sin(Date.now() / 200) * 4;
+    pipes.forEach(p => { G.R(p.x, 0, 22, p.g - 26); G.R(p.x - 2, p.g - 32, 26, 6); G.R(p.x, p.g + 26, 22, 220); G.R(p.x - 2, p.g + 26, 26, 6); });
+    G.dither(0, 210, 144, 10); G.R(0, 210, 144, 1);
+    G.R(28, y, 10, 8); G.x.fillStyle = '#fff'; G.R(34, y + 1, 2, 2); G.R(29, y + (v < 0 ? 3 : 5), 4, 2); G.x.fillStyle = '#000'; G.R(38, y + 4, 3, 2);
+    G.text(String(G.sc), 72, 10, 20, true); if (state === 'ready') banner(G, 'FLAPPY', 'tap to fly'); if (state === 'dead') banner(G, 'GAME OVER', 'tap to play again'); }); } }, gameClose);
+
+// ---------- Bricks ----------
+APP.bricks = Object.assign({ open(w) { this.start(w); }, start(w) { const G = gameBox(w, 'bricks', 160, 220);
+  let px = 60, bx = 80, by = 180, vx = 1.4, vy = -1.8, lives = 3, br = [], stuck = true, lvl = 1;
+  const build = () => { br = []; for (let r = 0; r < 5 + Math.min(lvl, 3); r++) for (let c = 0; c < 8; c++) br.push({ x: c * 20 + 1, y: 20 + r * 8, a: 1 }); }; build();
+  const mv = e => { px = Math.max(0, Math.min(124, G.pos(e)[0] - 18)); if (stuck) bx = px + 18; };
+  G.c.onpointermove = mv; G.c.onpointerdown = e => { mv(e); if (stuck) { stuck = false; } if (lives <= 0) this.start(w); }; G.score(0);
+  w.key = e => { if (e.key === 'ArrowLeft') px = Math.max(0, px - 10); if (e.key === 'ArrowRight') px = Math.min(124, px + 10); if (e.key === ' ') stuck = false; };
+  G.loop(dt => { G.cls(); if (lives > 0) { if (stuck) { bx = px + 18; by = 200; } else { bx += vx * dt; by += vy * dt;
+      if (bx < 2 || bx > 156) { vx = -vx; bx = Math.max(2, Math.min(156, bx)); HW.click(); } if (by < 2) { vy = Math.abs(vy); HW.click(); }
+      if (by > 202 && by < 208 && bx > px - 2 && bx < px + 38) { vy = -Math.abs(vy); vx = (bx - px - 18) / 9; HW.beep(440, .03, .05); }
+      if (by > 222) { lives--; stuck = true; vx = 1.4; vy = -1.8 - lvl * .2; HW.buzz(120); if (lives <= 0) G.over(); }
+      for (const b of br) if (b.a && bx > b.x && bx < b.x + 18 && by > b.y && by < b.y + 6) { b.a = 0; vy = -vy; G.score(G.sc + 10); HW.beep(660 + (b.y % 40) * 5, .03, .05); break; }
+      if (br.every(b => !b.a)) { lvl++; build(); stuck = true; } } }
+    br.forEach((b, i) => { if (b.a) (Math.floor(i / 8) % 2 ? G.dither(b.x, b.y, 18, 6) : G.R(b.x, b.y, 18, 6)); });
+    G.R(px, 206, 36, 4); G.R(bx - 2, by - 2, 4, 4); for (let i = 0; i < lives; i++) G.R(150 - i * 8, 4, 5, 5); G.text('L' + lvl, 4, 2, 10);
+    if (stuck && lives > 0) G.text('tap to launch', 80, 150, 10, true); if (lives <= 0) banner(G, 'GAME OVER', 'tap to play again'); }); } }, gameClose);
+
+// ---------- Pong ----------
+APP.pong = Object.assign({ open(w) { this.start(w); }, start(w) { const G = gameBox(w, 'pong', 160, 220);
+  let px = 60, cx = 60, bx = 80, by = 110, vx = 1.2, vy = 1.8, me = 0, cpu = 0, wait = 60;
+  G.c.onpointermove = e => px = Math.max(0, Math.min(124, G.pos(e)[0] - 18)); G.c.onpointerdown = e => { G.c.onpointermove(e); if (me >= 7 || cpu >= 7) this.start(w); };
+  w.key = e => { if (e.key === 'ArrowLeft') px = Math.max(0, px - 12); if (e.key === 'ArrowRight') px = Math.min(124, px + 12); };
+  const serve = d => { bx = 80; by = 110; vx = (Math.random() - .5) * 2.4; vy = d * (1.8 + (me + cpu) * .08); wait = 50; };
+  G.loop(dt => { G.cls(); for (let x = 0; x < 160; x += 8) G.R(x, 110, 4, 1);
+    if (me < 7 && cpu < 7) { cx += Math.sign(bx - 18 - cx) * Math.min(Math.abs(bx - 18 - cx), 1.35 * dt);
+      if (wait > 0) wait -= dt; else { bx += vx * dt; by += vy * dt; if (bx < 2 || bx > 158) { vx = -vx; HW.click(); }
+        if (vy > 0 && by > 202 && by < 210 && bx > px - 2 && bx < px + 38) { vy = -Math.abs(vy) * 1.04; vx = (bx - px - 18) / 8; HW.beep(500, .03, .05); }
+        if (vy < 0 && by < 18 && by > 10 && bx > cx - 2 && bx < cx + 38) { vy = Math.abs(vy) * 1.04; vx = (bx - cx - 18) / 8; HW.beep(380, .03, .05); }
+        if (by > 224) { cpu++; HW.buzz(80); serve(-1); } if (by < -4) { me++; G.score(me); HW.beep(880, .08, .08); serve(1); } } }
+    G.R(px, 206, 36, 4); G.R(cx, 10, 36, 4); G.R(bx - 2, by - 2, 4, 4); G.text(String(cpu), 6, 92, 16); G.text(String(me), 6, 114, 16);
+    if (me >= 7 || cpu >= 7) { if (!G.done) { G.done = 1; G.sc = me; G.over(); } banner(G, me >= 7 ? 'YOU WIN' : 'CPU WINS', 'tap to play again'); } }); } }, gameClose);
+
+// ---------- Runner ----------
+APP.runner = Object.assign({ open(w) { this.start(w); }, start(w) { const G = gameBox(w, 'runner', 220, 110);
+  let y = 0, v = 0, obs = [], t = 0, sp = 2.2, dist = 0, state = 'ready', duck = false;
+  const jump = () => { if (state === 'dead') { if (Date.now() - G.deadAt > 400) this.start(w); return; } state = 'play'; if (y === 0) { v = 4.4; HW.beep(620, .04, .05); } };
+  G.c.onpointerdown = e => { e.preventDefault(); const [, py] = G.pos(e); if (py > 80 && state === 'play') duck = true; else jump(); }; G.c.onpointerup = () => duck = false;
+  w.key = e => { if (e.key === ' ' || e.key === 'ArrowUp') { e.preventDefault(); jump(); } if (e.key === 'ArrowDown') duck = e.type === 'keydown'; };
+  G.loop(dt => { G.cls(); if (state === 'play') { v -= .25 * dt; y = Math.max(0, y + v * dt); if (y === 0) v = 0; dist += sp * dt; sp = 2.2 + dist / 1500; G.score(Math.floor(dist / 10));
+      t -= sp * dt; if (t <= 0) { const bird = dist > 800 && Math.random() < .3; obs.push({ x: 230, b: bird, h: bird ? 0 : 10 + Math.random() * 10, w: bird ? 12 : 6 + Math.random() * 8 }); t = 90 + Math.random() * 120; }
+      obs.forEach(o => o.x -= sp * dt); obs = obs.filter(o => o.x > -20);
+      const dh = duck && y === 0 ? 8 : 16; if (obs.some(o => o.x < 34 && o.x + o.w > 22 && (o.b ? (y + dh > 18 && y < 30) : y < o.h))) { state = 'dead'; G.deadAt = Date.now(); G.over(); } }
+    G.R(0, 96, 220, 1); for (let i = 0; i < 220; i += 9) G.R((i - dist) % 220 + (((i - dist) % 220) < 0 ? 220 : 0), 99 + (i % 3), 2, 1);
+    obs.forEach(o => { if (o.b) { G.R(o.x, 96 - 26, o.w, 4); G.R(o.x + 2, 96 - 30 + (Math.floor(dist / 20) % 2) * 6, 6, 3); } else { G.R(o.x, 96 - o.h, o.w, o.h); G.R(o.x - 2, 96 - o.h + 4, 2, 4); G.R(o.x + o.w, 96 - o.h + 2, 2, 4); } });
+    const dk = duck && y === 0, py = 96 - y - (dk ? 8 : 16); G.R(22, py, dk ? 16 : 10, dk ? 8 : 12); G.R(dk ? 34 : 28, py - (dk ? 0 : 4), 6, 5); const leg = Math.floor(dist / 8) % 2; if (y === 0) { G.R(24 + leg * 4, 96 - 4, 2, 4); } else G.R(24, py + (dk ? 8 : 12), 2, 3);
+    G.x.fillStyle = '#fff'; G.R(dk ? 37 : 31, py - (dk ? -1 : 3), 1, 1); G.x.fillStyle = '#000';
+    if (state === 'ready') banner(G, 'RUNNER', 'tap to jump · tap low to duck'); if (state === 'dead') banner(G, 'GAME OVER', 'tap to run again'); }); } }, gameClose);
+
+// ---------- Invaders ----------
+APP.invaders = Object.assign({ open(w) { this.start(w); }, start(w) { const G = gameBox(w, 'invaders', 160, 220, '<button data-k="F" style="flex:1">FIRE</button>');
+  let px = 74, shots = [], bombs = [], al = [], dir = 1, t = 0, lives = 3, wave = 1, cool = 0;
+  const build = () => { al = []; for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) al.push({ x: 14 + c * 16, y: 24 + r * 14, a: 1 }); }; build();
+  const fire = () => { if (lives <= 0) return this.start(w); if (cool <= 0) { shots.push({ x: px + 6, y: 196 }); cool = 14; HW.beep(980, .03, .04); } };
+  G.c.onpointermove = e => px = Math.max(0, Math.min(147, G.pos(e)[0] - 6)); G.c.onpointerdown = e => { G.c.onpointermove(e); fire(); };
+  press($('[data-k="F"]', w.body), fire); w.key = e => { if (e.key === 'ArrowLeft') px = Math.max(0, px - 8); if (e.key === 'ArrowRight') px = Math.min(147, px + 8); if (e.key === ' ') { e.preventDefault(); fire(); } };
+  G.loop(dt => { G.cls(); if (lives > 0) { cool -= dt; t += dt; const live = al.filter(a => a.a), speed = Math.max(4, 30 - (32 - live.length) - wave * 3);
+      if (t > speed) { t = 0; const edge = live.some(a => (dir > 0 && a.x > 146) || (dir < 0 && a.x < 4)); live.forEach(a => { if (edge) a.y += 6; else a.x += dir * 3; }); if (edge) dir = -dir; HW.beep(120, .02, .03);
+        if (live.length && Math.random() < .5 + wave * .1) { const s = live[Math.floor(Math.random() * live.length)]; bombs.push({ x: s.x + 5, y: s.y + 8 }); } }
+      shots.forEach(s => s.y -= 4 * dt); bombs.forEach(b => b.y += 1.8 * dt);
+      shots = shots.filter(s => { if (s.y < 0) return false; const h = al.find(a => a.a && s.x > a.x - 1 && s.x < a.x + 12 && s.y > a.y && s.y < a.y + 9); if (h) { h.a = 0; G.score(G.sc + 10 * wave); HW.beep(300, .05, .06); return false; } return true; });
+      bombs = bombs.filter(b => { if (b.y > 220) return false; if (b.y > 200 && b.y < 210 && b.x > px && b.x < px + 13) { lives--; HW.buzz(150); if (lives <= 0) G.over(); return false; } return true; });
+      if (al.some(a => a.a && a.y > 186)) { lives = 0; G.over(); } if (!al.some(a => a.a)) { wave++; build(); } }
+    const fr = Math.floor(Date.now() / 400) % 2; al.forEach(a => { if (!a.a) return; G.R(a.x + 2, a.y, 8, 2); G.R(a.x, a.y + 2, 12, 4); G.R(a.x + (fr ? 0 : 2), a.y + 6, 2, 2); G.R(a.x + (fr ? 10 : 8), a.y + 6, 2, 2); G.x.fillStyle = '#fff'; G.R(a.x + 3, a.y + 3, 2, 1); G.R(a.x + 7, a.y + 3, 2, 1); G.x.fillStyle = '#000'; });
+    shots.forEach(s => G.R(s.x, s.y, 1, 4)); bombs.forEach(b => { G.R(b.x, b.y, 2, 2); G.R(b.x + 1, b.y + 2, 1, 2); });
+    G.R(px, 204, 13, 4); G.R(px + 5, 201, 3, 3); G.R(0, 212, 160, 1); for (let i = 0; i < lives; i++) G.R(4 + i * 10, 215, 7, 3); G.text('W' + wave, 140, 2, 10);
+    if (lives <= 0) banner(G, 'GAME OVER', 'tap to play again'); }); } }, gameClose);
+
+// ---------- Sudoku ----------
+APP.sudoku = { open(w) { const s = Store.get('sudoku', null); if (s && !s.done) { Object.assign(w, s); this.draw(w); } else this.pick(w); },
+  async pick(w) { const r = await sheet('New Sudoku', ['Easy', 'Medium', 'Hard']); if (r == null || r < 0) { if (!w.p) return closeApp('sudoku'); return; } this.gen(w, [40, 32, 26][r]); this.draw(w); },
+  gen(w, givens) { const g = Array(81).fill(0), ok = (i, n) => { const r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3; for (let k = 0; k < 9; k++) if (g[r * 9 + k] === n || g[k * 9 + c] === n || g[(br + Math.floor(k / 3)) * 9 + bc + k % 3] === n) return false; return true; };
+    const fill = i => { if (i === 81) return true; const ns = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - .5); for (const n of ns) if (ok(i, n)) { g[i] = n; if (fill(i + 1)) return true; g[i] = 0; } return false; }; fill(0);
+    const sol = g.slice(), keep = new Set(); const idx = [...Array(81).keys()].sort(() => Math.random() - .5); idx.slice(0, givens).forEach(i => keep.add(i));
+    Object.assign(w, { sol, p: g.map((v, i) => keep.has(i) ? v : 0), giv: g.map((v, i) => keep.has(i)), sel: -1, err: 0, done: false, t0: Date.now() }); this.save(w); },
+  save(w) { Store.set('sudoku', { sol: w.sol, p: w.p, giv: w.giv, err: w.err, done: w.done, t0: w.t0 }); },
+  draw(w) { w.action('New', () => this.pick(w));
+    w.body.innerHTML = `<div class="pad" style="align-items:center;gap:8px"><small>Mistakes ${w.err}/3</small><div class="sgrid">${w.p.map((v, i) => { const r = Math.floor(i / 9), c = i % 9, sameN = w.sel >= 0 && v && v === w.p[w.sel];
+      return `<button data-i="${i}" class="${w.giv[i] ? 'g' : ''} ${i === w.sel ? 'sel' : ''} ${sameN ? 'same' : ''} ${c % 3 === 2 && c < 8 ? 'br' : ''} ${r % 3 === 2 && r < 8 ? 'bb' : ''} ${v && !w.giv[i] && v !== w.sol[i] ? 'bad' : ''}">${v || ''}</button>`; }).join('')}</div>
+      <div class="npad">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-n="${n}">${n}<small>${9 - w.p.filter(v => v === n).length || ''}</small></button>`).join('')}<button data-n="0">⌫</button></div></div>`;
+    $$('.sgrid [data-i]', w.body).forEach(b => b.onclick = () => { w.sel = +b.dataset.i; HW.click(); this.draw(w); });
+    $$('.npad [data-n]', w.body).forEach(b => press(b, () => { const i = w.sel, n = +b.dataset.n; if (i < 0 || w.giv[i] || w.done) return; w.p[i] = n; HW.click();
+      if (n && n !== w.sol[i]) { w.err++; HW.buzz(80); if (w.err >= 3) { w.done = true; this.save(w); this.draw(w); return alertBox('Too many mistakes', 'Tap New for another puzzle.'); } }
+      this.save(w); this.draw(w); if (w.p.every((v, k) => v === w.sol[k])) { w.done = true; this.save(w); const s = Math.round((Date.now() - w.t0) / 1000); HW.chime && HW.chime(); alertBox('Solved!', `Done in ${Math.floor(s / 60)} min ${s % 60} s.`); } })); } };
+
+// ---------- Tic-tac-toe ----------
+APP.ttt = { open(w) { w.mode = 'cpu'; w.score = { x: 0, o: 0, d: 0 }; this.reset(w); },
+  reset(w) { w.b = Array(9).fill(''); w.turn = 'X'; w.over = false; this.draw(w); },
+  win(b) { for (const [a, c, d] of [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]) if (b[a] && b[a] === b[c] && b[a] === b[d]) return [b[a], [a, c, d]]; return b.every(Boolean) ? ['D', []] : null; },
+  mm(b, me) { const r = this.win(b); if (r) return { s: r[0] === 'O' ? 1 : r[0] === 'X' ? -1 : 0 }; let bestM = { s: me === 'O' ? -2 : 2 };
+    b.forEach((v, i) => { if (v) return; b[i] = me; const s = this.mm(b, me === 'O' ? 'X' : 'O').s; b[i] = ''; if (me === 'O' ? s > bestM.s : s < bestM.s) bestM = { s, i }; }); return bestM; },
+  move(w, i) { if (w.over || w.b[i]) return; w.b[i] = w.turn; HW.click(); const r = this.win(w.b);
+    if (r) return this.end(w, r); w.turn = w.turn === 'X' ? 'O' : 'X'; this.draw(w);
+    if (w.mode === 'cpu' && w.turn === 'O') setTimeout(() => { const free = w.b.map((v, k) => v ? -1 : k).filter(k => k >= 0); const pick = Math.random() < .15 ? free[Math.floor(Math.random() * free.length)] : this.mm(w.b.slice(), 'O').i; this.move(w, pick); }, 350); },
+  end(w, r) { w.over = true; w.line = r[1]; w.score[r[0] === 'D' ? 'd' : r[0].toLowerCase()]++; HW.beep(r[0] === 'X' ? 880 : 300, .1, .1); this.draw(w); },
+  draw(w) { const r = this.win(w.b); w.body.innerHTML = `<div class="pad" style="align-items:center;gap:10px"><div class="tabs" style="align-self:stretch"><button data-m="cpu" class="${w.mode === 'cpu' ? 'on' : ''}">vs Computer</button><button data-m="2p" class="${w.mode === '2p' ? 'on' : ''}">2 players</button></div>
+      <b class="mono" style="font-size:22px">X ${w.score.x} · O ${w.score.o} · Draw ${w.score.d}</b><div class="tttb">${w.b.map((v, i) => `<button data-i="${i}" class="${r && r[1].includes(i) ? 'win' : ''}">${v}</button>`).join('')}</div>
+      <b>${r ? (r[0] === 'D' ? 'Draw!' : r[0] + ' wins!') : w.turn + '’s turn'}</b>${w.over ? '<button class="btn def" data-again>Play again</button>' : ''}</div>`;
+    $$('[data-i]', w.body).forEach(b => b.onclick = () => { if (w.mode === 'cpu' && w.turn === 'O') return; this.move(w, +b.dataset.i); });
+    $$('[data-m]', w.body).forEach(b => b.onclick = () => { w.mode = b.dataset.m; this.reset(w); }); const a = $('[data-again]', w.body); if (a) a.onclick = () => this.reset(w); } };
+
+// ---------- Memory ----------
+APP.memory = { open(w) { this.reset(w); }, reset(w) { const pics = ['blocks', 'flappy', 'runner', 'invaders', 'weather', 'music', 'camera', 'clock'];
+    w.cards = [...pics, ...pics].sort(() => Math.random() - .5).map(p => ({ p, up: false, done: false })); w.flips = 0; w.pick = []; w.t0 = Date.now(); this.draw(w); },
+  draw(w) { w.body.innerHTML = `<div class="pad" style="align-items:center;gap:10px"><b class="mono" style="font-size:22px">Moves ${w.flips} · Best ${best('memory') ? 99 - best('memory') : '–'}</b><div class="memb">${w.cards.map((c, i) => `<button data-i="${i}" class="${c.up || c.done ? 'up' : ''} ${c.done ? 'done' : ''}">${c.up || c.done ? `<img src="${ICON(c.p)}" alt="">` : ''}</button>`).join('')}</div><button class="btn" data-n>New game</button></div>`;
+    $('[data-n]', w.body).onclick = () => this.reset(w);
+    $$('[data-i]', w.body).forEach(b => b.onclick = () => { const c = w.cards[b.dataset.i]; if (c.up || c.done || w.pick.length === 2) return; c.up = true; w.pick.push(c); HW.click(); this.draw(w);
+      if (w.pick.length === 2) { w.flips++; const [a, d] = w.pick; setTimeout(() => { if (a.p === d.p) { a.done = d.done = true; HW.beep(880, .06, .08); } a.up = d.up = false; w.pick = []; this.draw(w);
+        if (w.cards.every(x => x.done)) { best('memory', 99 - w.flips); alertBox('All pairs found!', `${w.flips} moves.`); } }, a.p === d.p ? 250 : 700); } }); } };
+
+// ---------- Word ----------
+const WORDS = 'about above actor adapt admit adult after again agent agree ahead alarm album alert alive allow alone along alter amber angel anger angle angry apart apple apply arena argue arise armor array arrow aside asset audio audit avoid award aware badge baker basic beach beard beast begin being below bench berry birth black blade blame blank blast blend bless blind block blood bloom board boost bound brain brand brave bread break brick bride brief bring broad brown brush build bunch burst buyer cabin cable camel candy cargo carry catch cause chain chair chalk charm chart chase cheap check cheek chess chest chief child chill civil claim class clean clear clerk click cliff climb clock close cloud coach coast color couch could count court cover craft crane crash cream crime crisp cross crowd crown crush curve cycle daily dance dealt death debut delay depth diary dirty doubt dough draft drain drama dream dress drink drive eager eagle early earth eight elbow elite empty enemy enjoy enter entry equal error event every exact exist extra faith false fancy feast fence fever field fifth fight final flame flash fleet flesh float flood floor flour fluid focus force forge forth found frame fresh front frost fruit funny ghost giant given glass globe glory glove grace grade grain grand grant grape graph grass great green greet grief group guard guess guest guide habit happy harsh heart heavy hello hobby honey honor horse hotel house human humor ideal image index inner input issue jelly jewel joint judge juice knife knock known label large laser later laugh layer learn lemon level light limit linen lions local logic loose lucky lunch magic major maker march match maybe mayor medal media melon metal meter might minor model money month moral motor mount mouse mouth movie music nerve never night noble noise north novel nurse ocean offer often olive onion opera orbit order organ other ought outer owner paint panel paper party pasta patch peace peach pearl phase phone photo piano piece pilot pitch pixel pizza place plain plane plant plate point polar pound power press price pride prime print prize proof proud queen quick quiet quite radio raise rally range rapid ratio reach ready realm relax reply rider ridge right river roast robot rocky round route royal rural salad sauce scale scene scope score scout sense serve seven shade shake shape share shark sharp sheep shelf shell shift shine shirt shock shore short shout sight skill skirt sleep slice smart smile smoke snake solar solid solve sound south space spare spark speak speed spend spice spine sport staff stage stamp stand start state steam steel stick still stone store storm story strip study style sugar suite sunny super sweet swift sword table taste teach thank theme thick thing think third throw tiger title toast today topic total touch tough tower track trade train treat trend trial tribe truck trust truth twice uncle under union unity upper urban usual valid value video virus visit vital vivid vocal voice waste watch water whale wheat wheel where white whole woman world worry worth would write wrong yield young youth zebra'.split(' ');
+APP.word = { open(w) { const day = Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5), s = Store.get('word', null);
+    if (s && s.day === day) Object.assign(w, s); else Object.assign(w, { day, ans: WORDS[(day * 7919) % WORDS.length], rows: [], cur: '', done: false, practice: false }); this.draw(w);
+    w.key = e => { if (e.ctrlKey || e.metaKey) return; if (/^[a-z]$/i.test(e.key)) this.k(w, e.key.toLowerCase()); if (e.key === 'Backspace') this.k(w, '⌫'); if (e.key === 'Enter') this.k(w, '↵'); }; },
+  save(w) { if (!w.practice) Store.set('word', { day: w.day, ans: w.ans, rows: w.rows, cur: '', done: w.done }); },
+  marks(g, a) { const r = Array(5).fill('x'), left = a.split(''); g.split('').forEach((c, i) => { if (c === a[i]) { r[i] = 'g'; left[i] = null; } }); g.split('').forEach((c, i) => { if (r[i] === 'g') return; const j = left.indexOf(c); if (j >= 0) { r[i] = 'y'; left[j] = null; } }); return r; },
+  k(w, c) { if (w.done) return; HW.click(); if (c === '⌫') w.cur = w.cur.slice(0, -1); else if (c === '↵') { if (w.cur.length < 5) return HW.buzz(40); w.rows.push(w.cur); const won = w.cur === w.ans; w.cur = '';
+      if (won || w.rows.length === 6) { w.done = true; setTimeout(() => alertBox(won ? 'You got it!' : 'Out of tries', won ? `In ${w.rows.length} of 6.${w.practice ? '' : ' New word tomorrow.'}` : `The word was ${w.ans.toUpperCase()}.`), 400); if (won) best('word', (best('word') || 0) + 1); } this.save(w); }
+    else if (w.cur.length < 5) w.cur += c; this.draw(w); },
+  draw(w) { w.action(w.practice ? 'Daily' : 'Practice', () => { if (w.practice) { w.key = null; this.open(w); } else { Object.assign(w, { practice: true, ans: WORDS[Math.floor(Math.random() * WORDS.length)], rows: [], cur: '', done: false }); this.draw(w); } });
+    const st = {}; w.rows.forEach(g => this.marks(g, w.ans).forEach((m, i) => { const c = g[i]; if (st[c] !== 'g') st[c] = m === 'g' ? 'g' : (st[c] === 'y' ? 'y' : m); }));
+    const rows = [...w.rows.map(g => [g, this.marks(g, w.ans)]), ...(w.done ? [] : [[w.cur.padEnd(5), null]])]; while (rows.length < 6) rows.push(['     ', null]);
+    w.body.innerHTML = `<div class="pad" style="align-items:center;gap:8px;padding-top:6px"><small>${w.practice ? 'PRACTICE' : 'WORD OF THE DAY'} · wins ${best('word')}</small><div class="wgrid">${rows.map(([g, m]) => g.split('').map((c, i) => `<span class="${m ? m[i] : (c.trim() ? 'on' : '')}">${c.trim().toUpperCase()}</span>`).join('')).join('')}</div>
+      <div class="kb">${['qwertyuiop', 'asdfghjkl', '↵zxcvbnm⌫'].map(r => `<div>${[...r].map(c => `<button data-c="${c}" class="${st[c] || ''} ${c.length > 0 && '↵⌫'.includes(c) ? 'wide' : ''}">${c.toUpperCase()}</button>`).join('')}</div>`).join('')}</div>
+      <small>■ right place · ▧ in the word · □ not in it</small></div>`;
+    $$('[data-c]', w.body).forEach(b => press(b, () => this.k(w, b.dataset.c))); } };
+
+// ---------- Simon ----------
+APP.simon = { open(w) { w.seq = []; w.i = 0; w.busy = false; this.draw(w); },
+  draw(w) { w.body.innerHTML = `<div class="pad" style="align-items:center;gap:12px"><b class="mono" style="font-size:24px" data-s>Score ${Math.max(0, w.seq.length - 1)} · Best ${best('simon')}</b><div class="simon">${[0, 1, 2, 3].map(i => `<button data-p="${i}" aria-label="Pad ${i + 1}"></button>`).join('')}</div><button class="btn def" data-start>${w.seq.length ? 'Restart' : 'Start'}</button></div>`;
+    $('[data-start]', w.body).onclick = () => { w.seq = []; this.next(w); };
+    $$('[data-p]', w.body).forEach(b => b.onpointerdown = e => { e.preventDefault(); if (w.busy || !w.seq.length) return; const p = +b.dataset.p; this.flash(w, p);
+      if (p !== w.seq[w.i]) { HW.buzz([100, 50, 200]); best('simon', w.seq.length - 1); $('[data-s]', w.body).textContent = 'Wrong! Score ' + (w.seq.length - 1); w.seq = []; return; }
+      if (++w.i === w.seq.length) { w.busy = true; setTimeout(() => this.next(w), 700); } }); },
+  flash(w, p) { const b = $(`[data-p="${p}"]`, w.body); if (!b) return; b.classList.add('lit'); HW.beep([330, 440, 554, 659][p], .25, .12); setTimeout(() => b.classList.remove('lit'), 260); },
+  async next(w) { w.seq.push(Math.floor(Math.random() * 4)); w.i = 0; w.busy = true; const s = $('[data-s]', w.body); if (s) s.textContent = `Score ${w.seq.length - 1} · Best ${best('simon')}`;
+    await sleep(500); for (const p of w.seq) { this.flash(w, p); await sleep(Math.max(220, 520 - w.seq.length * 20)); } w.busy = false; } };
+
+// keyboard for games
+addEventListener('keydown', e => { const w = WM.cur && WM.wins[WM.cur]; if (w && w.key && !/input|textarea/i.test(document.activeElement.tagName)) w.key(e); });
+addEventListener('keyup', e => { const w = WM.cur && WM.wins[WM.cur]; if (w && w.key && e.key === 'ArrowDown' && WM.cur === 'runner') w.key(e); });
+
+// ===================== QOS App Store · everything extra is optional =====================
+// © 2026 Zaid. Install / open / remove apps and games. Google Play tab links to the real Play Store.
+EXTRA.push(['today', 'Today', 'Your daily brief: news, videos, scores, quote', 'net'], ['youtube', 'YouTube', 'Search and watch videos inside QOS', 'net'], ['sports', 'Sports', 'Live football scores, Premier League to Jordan', 'net']);
+EXTRA.forEach(([i, n]) => { if (!APPS.some(a => a[0] === i)) APPS.push([i, n]); NAME[i] = n; });
+const META = {
+  today: ['Apps', 'Daily', '24 KB'], youtube: ['Apps', 'Video', '31 KB'], news: ['Apps', 'News', '18 KB'], web: ['Apps', 'Internet', '42 KB'], weather: ['Apps', 'Weather', '12 KB'], sports: ['Apps', 'Sports', '16 KB'],
+  maps: ['Apps', 'Travel', '14 KB'], radio: ['Apps', 'Music', '15 KB'], translate: ['Apps', 'Tools', '13 KB'], dict: ['Apps', 'Learn', '11 KB'], market: ['Apps', 'Finance', '12 KB'], wiki: ['Apps', 'Learn', '9 KB'],
+  ask: ['Apps', 'AI', '8 KB'], phone: ['Apps', 'Social', '17 KB'], photos: ['Apps', 'Photo', '10 KB'], rec: ['Apps', 'Tools', '11 KB'], quran: ['Apps', 'Faith', '14 KB'], prayer: ['Apps', 'Faith', '9 KB'],
+  dice: ['Games', 'Party', '4 KB'], counter: ['Apps', 'Tools', '3 KB'], convert: ['Apps', 'Tools', '8 KB'],
+  g2048: ['Games', 'Puzzle', '6 KB'], mines: ['Games', 'Puzzle', '7 KB'], blocks: ['Games', 'Arcade', '9 KB'], flappy: ['Games', 'Arcade', '6 KB'], bricks: ['Games', 'Arcade', '7 KB'], pong: ['Games', 'Arcade', '5 KB'],
+  runner: ['Games', 'Arcade', '6 KB'], sudoku: ['Games', 'Puzzle', '9 KB'], ttt: ['Games', 'Board', '5 KB'], memory: ['Games', 'Puzzle', '6 KB'], word: ['Games', 'Word', '12 KB'], simon: ['Games', 'Party', '5 KB'], invaders: ['Games', 'Arcade', '8 KB'] };
+const FEATURED = ['youtube', 'blocks', 'today', 'word', 'sports', 'sudoku', 'radio', 'flappy'];
+// first run of this version: only the essentials are installed; everything else is in the Store
+if (!S.v6) { S.installed = ['web', 'youtube', 'news', 'today', 'weather']; S.v6 = true; saveS(); }
+const isIn = id => S.installed.includes(id);
+const storeIcon = id => `<span class="sic"><img src="${ICON(id)}" alt=""></span>`;
+async function installApp(id, btn) {
+  if (isIn(id)) return launch(id);
+  if (btn) { btn.disabled = true; btn.classList.add('ing'); btn.innerHTML = '<i></i><span>0%</span>'; const i = $('i', btn), s = $('span', btn);
+    for (let p = 0; p <= 100; p += 10) { i.style.width = p + '%'; s.textContent = p + '%'; HW.beep(300 + p * 6, .02, .03); await sleep(45 + Math.random() * 40); } }
+  S.installed.push(id); saveS(); buildHome(); HW.chime && HW.chime(); notify(id, NAME[id] + ' installed', 'It’s on your home screen.', id);
+  if (btn) { btn.disabled = false; btn.classList.remove('ing'); btn.textContent = 'Open'; }
+}
+async function removeApp(id) { if (!(await ask('Remove ' + NAME[id] + '?', { text: 'You can install it again from the Store any time.', ok: 'Remove' }))) return false;
+  S.installed = S.installed.filter(x => x !== id); saveS(); if (WM.wins[id]) closeApp(id); buildHome(); return true; }
+APP.store = { open(w, arg) { w.tab = arg === 'play' ? 'play' : 'feat'; w.q = ''; this.draw(w); }, show(w) { this.draw(w); },
+  row(id) { const [cat, sub, size] = META[id] || ['Apps', '', '']; const x = EXTRA.find(e => e[0] === id) || [id, NAME[id], '']; return `<div class="srow">${storeIcon(id)}<span class="nm"><b>${esc(x[1])}</b><small>${esc(x[2])}</small><small class="meta">${sub} · ${size}${x[3] === 'net' ? ' · online' : ''}</small></span><button class="get ${isIn(id) ? 'open' : ''}" data-get="${id}">${isIn(id) ? 'Open' : 'Get'}</button></div>`; },
+  draw(w) { const T = [['feat', 'Featured'], ['games', 'Games'], ['apps', 'Apps'], ['mine', 'Installed'], ['play', 'Google Play']];
+    const ids = EXTRA.map(e => e[0]).filter(id => APP[id]), q = (w.q || '').toLowerCase();
+    let body = '';
+    if (q) { const hit = ids.filter(id => (NAME[id] + ' ' + (EXTRA.find(e => e[0] === id) || [])[2] + ' ' + (META[id] || []).join(' ')).toLowerCase().includes(q)); body = hit.length ? hit.map(id => this.row(id)).join('') : `<div class="pad"><p>No QOS app called “${esc(w.q)}”.</p><a class="btn" target="_blank" rel="noopener" data-out href="https://play.google.com/store/search?q=${encodeURIComponent(w.q)}&c=apps" style="text-decoration:none;color:inherit">Search Google Play ↗</a></div>`; }
+    else if (w.tab === 'feat') { const day = Math.floor(Date.now() / 864e5), f = FEATURED.filter(id => APP[id]), hero = f[day % f.length], hx = EXTRA.find(e => e[0] === hero);
+      const strip = (title, list) => `<div class="tsh" style="padding:0 12px"><b>${title}</b></div><div class="hscroll" style="padding:0 12px 6px">${list.map(id => `<button class="scard" data-open="${id}">${storeIcon(id)}<b>${esc(NAME[id])}</b><small>${(META[id] || [])[1] || ''}</small></button>`).join('')}</div>`;
+      body = `<div class="shero"><small>APP OF THE DAY</small>${storeIcon(hero)}<b>${esc(hx[1])}</b><p>${esc(hx[2])}</p><button class="get ${isIn(hero) ? 'open' : ''}" data-get="${hero}">${isIn(hero) ? 'Open' : 'Get'}</button></div>
+        ${strip('New games', ['blocks', 'word', 'sudoku', 'flappy', 'invaders', 'runner', 'bricks', 'simon'].filter(id => APP[id]))}
+        ${strip('Live every day', ['today', 'youtube', 'news', 'sports', 'radio', 'market', 'weather'].filter(id => APP[id]))}
+        ${strip('Tools', ['translate', 'maps', 'phone', 'rec', 'photos', 'dict', 'convert'].filter(id => APP[id]))}
+        ${strip('Faith', ['prayer', 'quran'].filter(id => APP[id]))}`; }
+    else if (w.tab === 'games' || w.tab === 'apps') { const want = w.tab === 'games' ? 'Games' : 'Apps'; const list = ids.filter(id => (META[id] || ['Apps'])[0] === want); body = list.map(id => this.row(id)).join(''); }
+    else if (w.tab === 'mine') { const list = S.installed.filter(id => APP[id] && EXTRA.some(e => e[0] === id)); body = list.length ? list.map(id => this.row(id).replace(/<button class="get[^"]*" data-get="([^"]+)">Open<\/button>/, '<button class="get open" data-get="$1">Open</button><button class="get rm" data-rm="$1" aria-label="Remove">✕</button>')).join('') : '<div class="pad"><p>Nothing installed yet.</p></div>'; }
+    else if (w.tab === 'play') body = `<div class="pad" style="padding-bottom:0"><p>These open the real Google Play. On Android it goes straight to the Play Store app.</p></div><div class="list">${PLAY.map(([n, id, d]) => `<a class="li" target="_blank" rel="noopener" href="https://play.google.com/store/apps/details?id=${id}" style="text-decoration:none;color:inherit"><img src="${ICON('store')}" alt=""><span class="nm">${esc(n)}<br><small>${esc(d)}</small></span><small>Play ↗</small></a>`).join('')}</div>`;
+    w.body.innerHTML = `<div class="ssearch"><input type="search" placeholder="Search apps and games" value="${esc(w.q || '')}" aria-label="Search the Store" enterkeyhint="search"></div>${q ? '' : `<div class="tabs scroll">${T.map(([k, n]) => `<button data-t="${k}" class="${k === w.tab ? 'on' : ''}">${n}</button>`).join('')}</div>`}<div class="sbody">${body}</div>`;
+    const inp = $('.ssearch input', w.body); inp.oninput = () => { w.q = inp.value; const p = inp.selectionStart; this.draw(w); const n = $('.ssearch input', w.body); n.focus(); n.setSelectionRange(p, p); };
+    $$('[data-t]', w.body).forEach(b => b.onclick = () => { HW.click(); w.tab = b.dataset.t; this.draw(w); });
+    $$('[data-get]', w.body).forEach(b => b.onclick = () => { HW.click(); installApp(b.dataset.get, b); });
+    $$('[data-open]', w.body).forEach(b => b.onclick = () => { HW.click(); this.detail(w, b.dataset.open); });
+    $$('[data-rm]', w.body).forEach(b => b.onclick = async () => { if (await removeApp(b.dataset.rm)) this.draw(w); }); },
+  detail(w, id) { const x = EXTRA.find(e => e[0] === id), [cat, sub, size] = META[id] || ['Apps', '', ''];
+    w.back = () => { w.back = null; this.draw(w); return true; };
+    w.body.innerHTML = `<div class="sdet"><div class="sdh">${storeIcon(id)}<span><b>${esc(x[1])}</b><small>${sub} · ${cat}</small></span></div><div class="drow" style="justify-content:flex-start"><button class="get big ${isIn(id) ? 'open' : ''}" data-get="${id}">${isIn(id) ? 'Open' : 'Get'}</button>${isIn(id) ? `<button class="get rm big" data-rm="${id}">Remove</button>` : ''}</div>
+      <div class="sfacts"><span><small>SIZE</small><b>${size}</b></span><span><small>NEEDS</small><b>${x[3] === 'net' ? 'Internet' : x[3] === 'ai' ? 'Claude' : 'Nothing'}</b></span><span><small>PRICE</small><b>Free</b></span></div>
+      <p>${esc(x[2])}.</p><small>Made for QOS · © 2026 Zaid</small></div>`;
+    $('[data-get]', w.body).onclick = e => installApp(id, e.currentTarget);
+    const r = $('[data-rm]', w.body); if (r) r.onclick = async () => { if (await removeApp(id)) this.detail(w, id); }; } };
+// long-press on a home icon offers Remove for optional apps
+document.addEventListener('contextmenu', e => { if (e.target.closest('#home .app')) e.preventDefault(); });
+
+// ---------- home "Now" card: weather + next prayer (if Prayer is installed) or the top headline ----------
+paintNow = function () { const el = $('#nowc'); if (!el) return; const c = Store.get('nowc', null), d = DAILY.now;
+  let right = '';
+  if (isIn('prayer')) { const loc = Store.get('wxloc', null) || { lat: 31.95, lon: 35.93 }, [nk, nv] = nextPrayer(loc); right = `<span class="nw" data-go="prayer"><span class="mono" style="font-size:30px">☾</span><span><b class="mono" style="font-size:22px">${nk} ${fmtT(nv)}</b><br><small>in ${dur(nv - new Date())}</small></span></span>`; }
+  else if (d && d.news && (d.news.jordan || [])[0]) { const n = d.news.jordan[0]; right = `<span class="nw" data-go="today" dir="auto"><span class="ntop"><small>TODAY</small><b>${esc(n.t.slice(0, 70))}</b></span></span>`; }
+  else right = `<span class="nw" data-go="today"><span class="mono" style="font-size:30px">☀</span><span><b>Today</b><br><small>News, videos, scores</small></span></span>`;
+  el.innerHTML = `<span class="nw" data-go="weather"><span class="mono" style="font-size:34px">${c ? c.sym : '☁'}</span><span><b class="mono" style="font-size:26px">${c ? c.t + '°' : '--°'}</b><br><small>${c ? `${esc(c.txt)} · ${c.hi}°/${c.lo}°` : 'Weather'}</small></span></span>${right}`;
+  $$('[data-go]', el).forEach(b => b.onclick = () => { HW.click(); const id = b.dataset.go; if (!isIn(id)) { S.installed.push(id); saveS(); buildHome(); } launch(id); }); };
+DAILY.load().then(() => paintNow());
+
+// ---------- inside Claude the internet is blocked: say so once, and where the full QOS lives ----------
+if (IN_CLAUDE) { const _bh6 = buildHome; buildHome = function () { _bh6(); if ($('#home .cbar') || Store.get('cbarX', 0) > Date.now()) return;
+  const b = h(`<div class="cbar"><b>Preview mode</b><span>Live apps (YouTube, News, Today, Web) need the full QOS. Open <u>raw.githack.com/ZAID654-code/qos/main</u> or install QOS.apk.</span><button aria-label="Hide">✕</button></div>`);
+  $('button', b).onclick = () => { Store.set('cbarX', Date.now() + 864e5); b.remove(); }; const g = $('#home .gbar'); if (g) g.before(b); }; }
 
 // ===================== start =====================
 document.addEventListener('DOMContentLoaded', () => { $('#sbar').onclick = () => { HW.click(); toggleCP(); }; applyS(); boot(); });
