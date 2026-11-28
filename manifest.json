@@ -1,22 +1,25 @@
 {
- "name": "QOS Mobile",
+ "id": "qos-mobile",
+ "name": "QOS",
  "short_name": "QOS",
- "start_url": "./",
- "display": "standalone",
+ "description": "QOS, a 1-bit pocket operating system. © 2026 Zaid.",
+ "start_url": "index.html",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": ["fullscreen", "standalone"],
  "orientation": "portrait",
  "background_color": "#ffffff",
  "theme_color": "#ffffff",
+ "categories": ["utilities", "productivity"],
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png",
-   "purpose": "any maskable"
-  }
+  {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"},
+  {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+ ],
+ "shortcuts": [
+  {"name": "Search Google", "url": "index.html?app=web", "icons": [{"src": "icon.svg", "sizes": "any"}]},
+  {"name": "Radio", "url": "index.html?app=radio", "icons": [{"src": "icon.svg", "sizes": "any"}]},
+  {"name": "Prayer times", "url": "index.html?app=prayer", "icons": [{"src": "icon.svg", "sizes": "any"}]},
+  {"name": "Notes", "url": "index.html?app=notes", "icons": [{"src": "icon.svg", "sizes": "any"}]}
  ]
 }

@@ -207,6 +207,26 @@ img,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
 .mk:active .ic img,.mk.press .ic img{filter:invert(1)}
 .bstart .list{align-self:stretch}
 .bnote{opacity:.8;text-align:center;font-size:11px}
+/* ---- QOS Live ---- */
+.nowc{margin:10px 14px 0;display:flex;gap:8px}
+.nw{flex:1;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;padding:8px 10px;min-height:60px;cursor:pointer;line-height:1.1}
+.nw small{font-size:11px}
+.nw:active{transform:translate(2px,2px);box-shadow:2px 2px 0 #000}
+.mapbox{flex:1;display:flex}
+.mapbox iframe{flex:1;border:0;width:100%;filter:grayscale(1) contrast(1.15)}
+.mres{max-height:40%;overflow:auto;background:#fff}
+.mres:empty{display:none}
+.mres .li{width:100%;text-align:left;border-top:1px solid #000}
+.bbar button[data-z],.bbar button[data-me]{font-size:20px}
+.rlist{flex:1;overflow:auto;min-height:0}
+.rbar{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:2px solid #000;background:#fff var(--d12)}
+.rbar:empty{display:none}
+.rbar b,.rbar span{background:#fff}
+.wb:has(.rlist){display:flex;flex-direction:column;overflow:hidden}
+select,textarea{font:inherit;font-size:16px;border:2px solid #000;border-radius:8px;background:#fff;color:#000;padding:8px;min-height:40px}
+select{flex:1;min-width:0;appearance:none;-webkit-appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0h12L6 8z'/%3E%3C/svg%3E") no-repeat right 10px center}
+textarea{width:100%;resize:vertical}
+.lnk{background:none;border:0;text-decoration:underline;font:inherit;padding:0;color:inherit}
 
 </style>
 </head>
@@ -312,6 +332,12 @@ const ICON = (() => {
     dice: P => { P.o(2, 2, 12, 12); P.r(4, 4, 2, 2); P.r(10, 4, 2, 2); P.r(7, 7, 2, 2); P.r(4, 10, 2, 2); P.r(10, 10, 2, 2); },
     counter: P => { P.o(2, 3, 12, 10); P.r(5, 6, 1, 4); P.r(7, 6, 1, 4); P.r(9, 6, 1, 4); P.l(4, 10, 11, 5); },
     convert: P => { P.l(2, 5, 13, 5); P.l(10, 2, 13, 5); P.l(10, 8, 13, 5); P.l(2, 11, 13, 11); P.l(5, 8, 2, 11); P.l(5, 14, 2, 11); },
+    maps: P => { P.o(1, 3, 14, 11); P.l(5, 3, 5, 13); P.l(10, 3, 10, 13); P.dither(6, 4, 4, 9); P.c(11, 1, 5, 7); P.ci(13, 4, 2); P.r(13, 4, 1, 1); P.l(13, 6, 13, 8); },
+    radio: P => { P.o(1, 6, 14, 9); P.l(3, 5, 12, 1); P.ci(5, 10, 2); P.r(9, 8, 4, 1); P.r(9, 10, 4, 1); P.r(9, 12, 4, 1); },
+    prayer: P => { for (let x = 0; x < 16; x++) for (let y = 0; y < 16; y++) if (Math.hypot(x - 7, y - 8) < 6.4 && Math.hypot(x - 10, y - 6) > 5.2) P.p(x, y); P.r(13, 11, 1, 3); P.r(12, 12, 3, 1); },
+    translate: P => { P.o(1, 1, 9, 9); P.l(3, 8, 5, 3); P.l(5, 3, 7, 8); P.r(4, 6, 3, 1); P.c(7, 7, 8, 8); P.o(7, 7, 8, 8); P.dither(8, 8, 6, 6); P.c(9, 9, 4, 4); P.r(10, 10, 2, 2); },
+    dict: P => { P.o(1, 2, 14, 12); P.l(8, 2, 8, 13); P.l(3, 5, 6, 5); P.l(3, 7, 6, 7); P.l(3, 9, 6, 9); P.l(10, 5, 13, 5); P.l(10, 7, 13, 7); P.l(10, 9, 12, 9); },
+    market: P => { P.l(1, 1, 1, 14); P.l(1, 14, 15, 14); P.l(3, 11, 6, 7); P.l(6, 7, 9, 9); P.l(9, 9, 14, 3); P.r(11, 3, 4, 1); P.r(14, 3, 1, 4); },
     apps: P => { P.o(1, 1, 6, 6); P.o(9, 1, 6, 6); P.o(1, 9, 6, 6); P.r(9, 9, 6, 6); P.dither(2, 2, 4, 4); },
     google: P => { P.ci(8, 8, 6); P.ci(8, 8, 5); P.c(10, 2, 6, 6); P.r(8, 7, 7, 2); P.r(13, 7, 2, 5); },
     logo: P => { P.o(2, 2, 12, 12); P.r(3, 3, 10, 10); P.c(4, 4, 8, 8); P.r(5, 6, 1, 2); P.r(10, 6, 1, 2); P.r(6, 10, 4, 1); P.p(5, 9); P.p(10, 9); },
@@ -1027,11 +1053,11 @@ const _storeDraw = APP.store.draw;
 APP.store.draw = function (w) {
   _storeDraw.call(this, w);
   if (w.tab === 'play') {
-    const p = $('.pad p', w.body); if (p) p.textContent = 'Google Play opens inside QOS Browser.' + (usePhone() ? ' Apps already on this phone say Open.' : '');
+    const p = $('.pad p', w.body); if (p) p.textContent = (NAT ? 'Google Play opens inside QOS Browser.' : 'Tap an app and the real Google Play opens. On Android it goes straight to the Play Store app, ready to install.') + (usePhone() ? ' Apps already on this phone say Open.' : '');
     if (usePhone()) $$('.list a.li', w.body).forEach(a => { const id = new URL(a.href).searchParams.get('id'); if (id && NAT.has(id)) { a.dataset.pkg = id; a.lastElementChild.textContent = 'Open'; } });
-    $$('.list a.li small:last-child', w.body).forEach(s => { if (s.textContent.includes('↗')) s.textContent = 'View ›'; });
+    if (NAT) $$('.list a.li small:last-child', w.body).forEach(s => { if (s.textContent.includes('↗')) s.textContent = 'View ›'; });
   }
-  if (w.tab === 'help') { const pad = $('.pad', w.body); if (pad) pad.innerHTML = `<b>QOS runs on its own</b><p>Search, websites, Google, Wikipedia, news and weather all open inside QOS. Nothing jumps out to other apps.</p><b>Google</b><p>Type in the search bar on the home screen${NAT || SR ? ', or tap the mic and talk' : ''}. Results open in the Web app.</p>${NAT ? `<b>Phone apps (optional)</b><p>Want WhatsApp, Phone and the rest inside QOS too? Settings → Show phone apps.</p><b>Use QOS as your home screen</b><p>Settings → Home screen → pick QOS. Pick your old one there to switch back.</p>` : `<b>Get the full version</b><p>QOS.apk on Android loads every site inside QOS, with nothing blocked.</p>${/^https:$/.test(location.protocol) && !/claude/.test(location.hostname) ? '<a class="btn def" href="QOS.apk" download data-out style="text-decoration:none;color:inherit">Download QOS.apk</a>' : ''}`}<small id="copy">${COPY}</small>`; }
+  if (w.tab === 'help') { const pad = $('.pad', w.body); if (pad) pad.innerHTML = `<b>QOS runs on its own</b><p>Search, websites, Google, Wikipedia, news and weather all open inside QOS. Nothing jumps out to other apps.</p><b>Google</b><p>Type in the search bar on the home screen${NAT || SR ? ', or tap the mic and talk' : ''}. Results open in the Web app.</p>${NAT ? `<b>Phone apps (optional)</b><p>Want WhatsApp, Phone and the rest inside QOS too? Settings → Show phone apps.</p><b>Use QOS as your home screen</b><p>Settings → Home screen → pick QOS. Pick your old one there to switch back.</p>` : `<b>QOS on the web</b><p>Address: raw.githack.com/ZAID654-code/qos/main/<br>Settings → Install on home screen puts QOS on your phone as a full-screen app with its own icon. It keeps working offline; live apps update when you’re online.</p><b>Live apps</b><p>Web, Maps, Radio, Translate, Dictionary, Weather, News, Wiki and Markets all use the internet. Prayer times are calculated on the phone.</p><b>Google Play</b><p>Store → Google Play opens the real Play Store to install apps.</p><b>Android app</b><p>QOS.apk loads every site inside QOS, with nothing blocked.</p>${/^https:$/.test(location.protocol) && !/claude/.test(location.hostname) ? '<a class="btn def" href="QOS.apk" download data-out style="text-decoration:none;color:inherit">Download QOS.apk</a>' : ''}`}<small id="copy">${COPY}</small>`; }
 };
 
 // ---------- Settings ----------
@@ -1071,6 +1097,181 @@ if (NAT) {
   window.QOS_resume = () => { drawStatus(); syncWeb(); if (WM.cur === 'settings') APP.settings.draw(WM.wins.settings); };
   window.QOS_appsChanged = () => { PHONE_APPS = null; if (!usePhone()) return; buildHome(); if (WM.wins.apps) APP.apps.draw(WM.wins.apps); };
 }
+
+// ===================== QOS Live · Maps, Radio, Translate, Dictionary, Prayer, Markets, home widget, install =====================
+// © 2026 Zaid. All rights reserved.
+EXTRA.push(['maps', 'Maps', 'Live map, search any place', 'net'], ['radio', 'Radio', 'Live radio from Jordan and the world', 'net'],
+  ['prayer', 'Prayer', 'Prayer times for where you are, works offline', ''], ['translate', 'Translate', 'Arabic ⇄ English and 100+ languages', 'net'],
+  ['dict', 'Dictionary', 'Meanings, examples, pronunciation', 'net'], ['market', 'Markets', 'Bitcoin, gold, JOD and currencies live', 'net']);
+EXTRA.forEach(([i, n]) => { if (!APPS.some(a => a[0] === i)) APPS.push([i, n]); NAME[i] = n; });
+if (!S.v4) { ['maps', 'radio', 'prayer', 'translate'].forEach(i => { if (!S.installed.includes(i)) S.installed.push(i); }); S.v4 = true; saveS(); }
+const IN_CLAUDE = /claude|anthropic/.test(location.hostname);
+const fmtN = (n, d = 2) => Number(n).toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: n < 10 ? Math.min(d, 2) : 0 });
+const myLoc = (fresh) => new Promise(r => { const c = Store.get('wxloc', null); if (c && !fresh) return r(c);
+  if (!navigator.geolocation) return r(c || { lat: 31.95, lon: 35.93, name: 'Amman' });
+  navigator.geolocation.getCurrentPosition(p => { const l = { lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3), name: 'Here' }; Store.set('wxloc', l); r(l); }, () => r(c || { lat: 31.95, lon: 35.93, name: 'Amman' }), { timeout: 7000, maximumAge: 9e5 }); });
+
+// ---------- Prayer times: calculated on the phone (astronomy), no internet needed ----------
+const PRAY = (() => {
+  const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI, fix = (a, b) => ((a % b) + b) % b;
+  function sun(jd) { const D = jd - 2451545, g = fix(357.529 + .98560028 * D, 360), q = fix(280.459 + .98564736 * D, 360), L = fix(q + 1.915 * Math.sin(rad(g)) + .02 * Math.sin(rad(2 * g)), 360), e = 23.439 - .00000036 * D;
+    const RA = deg(Math.atan2(Math.cos(rad(e)) * Math.sin(rad(L)), Math.cos(rad(L)))) / 15; return { decl: deg(Math.asin(Math.sin(rad(e)) * Math.sin(rad(L)))), eqt: q / 15 - fix(RA, 24) }; }
+  return (date, lat, lon, fajr = 18, isha = 18) => {
+    const y = date.getFullYear(), m = date.getMonth() + 1, d = date.getDate(), tz = -date.getTimezoneOffset() / 60;
+    const jd = 367 * y - Math.floor(7 * (y + Math.floor((m + 9) / 12)) / 4) + Math.floor(275 * m / 9) + d + 1721013.5 - lon / 360;
+    const { decl, eqt } = sun(jd + .5), noon = 12 + tz - lon / 15 - (eqt > 12 ? eqt - 24 : eqt < -12 ? eqt + 24 : eqt);
+    const T = a => deg(Math.acos((-Math.sin(rad(a)) - Math.sin(rad(decl)) * Math.sin(rad(lat))) / (Math.cos(rad(decl)) * Math.cos(rad(lat))))) / 15;
+    const asrA = -deg(Math.atan(1 / (1 + Math.tan(rad(Math.abs(lat - decl))))));
+    const t = { Fajr: noon - T(fajr), Sunrise: noon - T(.833), Dhuhr: noon + 1 / 60, Asr: noon + T(asrA), Maghrib: noon + T(.833), Isha: noon + T(isha) };
+    const out = {}; for (const k in t) { const h0 = fix(t[k], 24), dt = new Date(date); dt.setHours(0, 0, 0, 0); dt.setMinutes(Math.round(h0 * 60)); out[k] = dt; } return out;
+  };
+})();
+const nextPrayer = (loc) => { const now = new Date(); let t = PRAY(now, loc.lat, loc.lon); let nx = Object.entries(t).find(([k, v]) => k !== 'Sunrise' && v > now);
+  if (!nx) { const tm = new Date(now); tm.setDate(tm.getDate() + 1); nx = ['Fajr', PRAY(tm, loc.lat, loc.lon).Fajr]; } return nx; };
+const dur = ms => { const m = Math.max(0, Math.round(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`; };
+APP.prayer = { async open(w) { w.action('⌖', () => this.draw(w, true)); this.draw(w); w.iv = setInterval(() => !w.el.hidden && this.draw(w), 30000); }, close(w) { clearInterval(w.iv); },
+  async draw(w, fresh) { const loc = await myLoc(fresh), now = new Date(), t = PRAY(now, loc.lat, loc.lon), [nk, nv] = nextPrayer(loc);
+    const hij = (() => { try { return now.toLocaleDateString('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }); } catch (e) { return ''; } })();
+    w.body.innerHTML = `<div class="pad" style="align-items:center;text-align:center;gap:4px"><small>${esc(loc.name)} · ${loc.lat}°, ${loc.lon}°</small><small>${esc(hij)}</small>
+      <div class="hero" style="margin:8px 0;align-self:stretch;display:block;text-align:center"><small>NEXT</small><div class="big" style="font-size:40px">${nk}</div><b class="mono" style="font-size:24px">${fmtT(nv)} · in ${dur(nv - now)}</b></div></div>
+      <div class="list">${Object.entries(t).map(([k, v]) => `<div class="li" style="${k === nk ? 'background:#000;color:#fff' : ''}"><span class="nm">${k}</span><b class="mono" style="font-size:22px">${fmtT(v)}</b></div>`).join('')}</div>
+      <div class="pad"><small>Calculated on this phone from your location (Fajr and Isha at 18°, Asr standard). It can differ from your mosque by a minute or two. Tap ⌖ to use where you are now.</small></div>`;
+  } };
+
+// ---------- Maps: OpenStreetMap, live ----------
+APP.maps = { async open(w) { const loc = await myLoc(); w.m = { lat: loc.lat, lon: loc.lon, z: 13, label: loc.name };
+    w.body.classList.add('browser');
+    w.body.innerHTML = `<div class="bbar"><form style="flex:1"><input type="search" placeholder="Search a place, like Petra" aria-label="Search places" enterkeyhint="search"></form><button data-z="1" aria-label="Zoom in">+</button><button data-z="-1" aria-label="Zoom out">−</button><button data-me aria-label="Where am I">⌖</button></div><div class="bview"><div class="mapbox"></div></div><div class="mres"></div><div class="bout"><span class="mlab"></span><a class="btn" data-out target="_blank" rel="noopener" href="#">Directions ↗</a></div>`;
+    $('form', w.body).onsubmit = async e => { e.preventDefault(); const q = $('input', w.body).value.trim(); if (!q) return; $('input', w.body).blur(); const box = $('.mres', w.body); box.innerHTML = '<div class="li">Searching…</div>';
+      try { const r = await NET.json('https://nominatim.openstreetmap.org/search?format=json&limit=6&q=' + encodeURIComponent(q));
+        box.innerHTML = r.length ? r.map((p, i) => `<button class="li" data-i="${i}"><span class="nm" style="font-size:14px">${esc(p.display_name)}</span></button>`).join('') : '<div class="li">Nothing found.</div>';
+        $$('[data-i]', box).forEach(b => b.onclick = () => { const p = r[b.dataset.i]; HW.click(); Object.assign(w.m, { lat: +p.lat, lon: +p.lon, z: 15, label: p.display_name.split(',')[0] }); box.innerHTML = ''; this.draw(w); });
+      } catch (err) { box.innerHTML = `<div class="li">${esc(NET.why(err))}</div>`; } };
+    $$('[data-z]', w.body).forEach(b => press(b, () => { w.m.z = Math.max(3, Math.min(18, w.m.z + +b.dataset.z)); this.draw(w); }));
+    press($('[data-me]', w.body), async () => { const l = await myLoc(true); Object.assign(w.m, { lat: l.lat, lon: l.lon, z: 15, label: 'You are here' }); this.draw(w); });
+    this.draw(w); },
+  draw(w) { const { lat, lon, z } = w.m, s = 360 / Math.pow(2, z) * 1.2, bb = [lon - s, lat - s * .75, lon + s, lat + s * .75].map(v => v.toFixed(5)).join(',');
+    $('.mapbox', w.body).innerHTML = `<iframe title="Map" src="https://www.openstreetmap.org/export/embed.html?bbox=${bb}&layer=mapnik&marker=${lat},${lon}"></iframe>`;
+    $('.mlab', w.body).textContent = `${w.m.label || ''} · ${lat.toFixed(3)}, ${lon.toFixed(3)}`;
+    $('[data-out]', w.body).href = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`; } };
+
+// ---------- Radio: live stations (radio-browser.info) ----------
+const RADIO = { a: new Audio(), st: null };
+RADIO.a.preload = 'none';
+APP.radio = { open(w) { w.tab = w.tab || 'jo'; this.draw(w); }, show(w) { this.bar(w); },
+  async draw(w) {
+    w.body.innerHTML = `<div class="tabs"><button data-t="jo" class="${w.tab === 'jo' ? 'on' : ''}">Jordan</button><button data-t="ar" class="${w.tab === 'ar' ? 'on' : ''}">Arabic</button><button data-t="top" class="${w.tab === 'top' ? 'on' : ''}">World</button><button data-t="q" class="${w.tab === 'q' ? 'on' : ''}">Search</button></div>${w.tab === 'q' ? `<div class="pad" style="padding-bottom:0"><form><input type="search" placeholder="Station, city or style" value="${esc(w.q || '')}" enterkeyhint="search" aria-label="Search stations"></form></div>` : ''}<div class="rlist"></div><div class="rbar"></div>`;
+    $$('[data-t]', w.body).forEach(b => b.onclick = () => { HW.click(); w.tab = b.dataset.t; this.draw(w); });
+    const f = $('form', w.body); if (f) f.onsubmit = e => { e.preventDefault(); w.q = $('input', f).value.trim(); this.load(w); };
+    this.bar(w); if (w.tab !== 'q' || w.q) this.load(w); else $('.rlist', w.body).innerHTML = '<div class="pad"><p>Type a station name, a city or a style like jazz or quran.</p></div>';
+  },
+  async load(w) { const box = $('.rlist', w.body); NET.loading(box, 'Tuning');
+    const base = 'https://de1.api.radio-browser.info/json/stations/', q = '&hidebroken=true&order=clickcount&reverse=true&limit=60';
+    const url = w.tab === 'jo' ? base + 'search?countrycode=JO' + q : w.tab === 'ar' ? base + 'search?language=arabic' + q : w.tab === 'top' ? base + 'topclick/80?hidebroken=true' : base + 'search?name=' + encodeURIComponent(w.q) + q;
+    try { const all = await NET.json(url, 12000), list = all.filter(s => /^https:/.test(s.url_resolved || '')).slice(0, 40);
+      if (!list.length) { box.innerHTML = '<div class="pad"><p>No stations that play here. Try another tab.</p></div>'; return; }
+      box.innerHTML = `<div class="list">${list.map((s, i) => `<button class="li" data-i="${i}"><img src="${ICON('radio')}" alt=""><span class="nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name.trim().slice(0, 40))}<br><small style="font-family:var(--font);font-size:12px">${esc([s.state, s.country, (s.tags || '').split(',')[0]].filter(Boolean).join(' · ').slice(0, 44))}</small></span><span class="mono" style="font-size:20px">${RADIO.st && RADIO.st.stationuuid === s.stationuuid ? '▮▮' : '▶'}</span></button>`).join('')}</div>`;
+      $$('[data-i]', box).forEach(b => b.onclick = () => this.play(w, list[b.dataset.i]));
+    } catch (e) { NET.fail(box, e, () => this.load(w)); } },
+  play(w, s) { HW.click(); const same = RADIO.st && RADIO.st.stationuuid === s.stationuuid;
+    if (same && !RADIO.a.paused) { RADIO.a.pause(); } else { if (!same) { RADIO.st = s; RADIO.a.src = s.url_resolved; } RADIO.a.play().catch(() => alertBox('Can’t play', 'This station isn’t answering. Pick another one.')); }
+    if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: s.name, artist: 'QOS Radio' });
+    setTimeout(() => { this.bar(w); $$('.rlist .li', w.body).forEach(b => { const m = $('.mono', b); if (m) m.textContent = '▶'; }); }, 50); },
+  bar(w) { const b = $('.rbar', w.body); if (!b) return; const s = RADIO.st; if (!s) { b.innerHTML = ''; return; }
+    b.innerHTML = `<span class="mono" style="font-size:20px">${RADIO.a.paused ? '♪' : '♫'}</span><b style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(s.name)}</b><button class="btn def" data-pp style="min-height:36px">${RADIO.a.paused ? '▶ Play' : '▮▮ Stop'}</button>`;
+    $('[data-pp]', b).onclick = () => this.play(w, s); } };
+['play', 'pause', 'waiting', 'playing'].forEach(ev => RADIO.a.addEventListener(ev, () => { const w = WM.wins.radio; if (w) APP.radio.bar(w); drawStatus(); }));
+
+// ---------- Translate ----------
+const LANGS = [['auto', 'Detect'], ['ar', 'Arabic'], ['en', 'English'], ['fr', 'French'], ['es', 'Spanish'], ['de', 'German'], ['tr', 'Turkish'], ['it', 'Italian'], ['ru', 'Russian'], ['zh-CN', 'Chinese'], ['ja', 'Japanese'], ['ko', 'Korean'], ['hi', 'Hindi'], ['ur', 'Urdu'], ['fa', 'Persian'], ['he', 'Hebrew'], ['pt', 'Portuguese'], ['nl', 'Dutch']];
+async function translateText(q, sl, tl) {
+  try { const r = await NET.json(`https://translate.googleapis.com/translate_a/single?client=gtx&sl=${sl}&tl=${tl}&dt=t&q=${encodeURIComponent(q)}`); return { t: r[0].map(x => x[0]).join(''), from: r[2] }; }
+  catch (e) { const r = await NET.json(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(q)}&langpair=${sl === 'auto' ? 'en' : sl}|${tl}`); if (/MYMEMORY WARNING/.test(r.responseData.translatedText)) throw new Error('limit'); return { t: r.responseData.translatedText }; } }
+APP.translate = { open(w) { w.sl = 'auto'; w.tl = 'ar';
+  const opt = (sel, skipAuto) => LANGS.filter(l => !(skipAuto && l[0] === 'auto')).map(([c, n]) => `<option value="${c}" ${c === sel ? 'selected' : ''}>${n}</option>`).join('');
+  w.body.innerHTML = `<div class="pad"><div style="display:flex;gap:6px;align-items:center"><select id="sl" aria-label="From">${opt('auto')}</select><button class="btn" id="sw" aria-label="Swap" style="min-height:40px;min-width:44px">⇄</button><select id="tl" aria-label="To">${opt('ar', 1)}</select></div>
+    <textarea id="tx" rows="4" placeholder="Type or paste text" aria-label="Text to translate"></textarea><div style="display:flex;gap:6px">${(NAT || SR) ? `<button class="btn" id="tm" aria-label="Speak">${MIC}</button>` : ''}<button class="btn def" id="go" style="flex:1">Translate</button></div>
+    <div class="hero" id="out" style="display:block;min-height:90px;font-size:20px;white-space:pre-wrap"></div><div style="display:flex;gap:6px"><button class="btn" id="tcopy" style="flex:1">Copy</button><button class="btn" id="say" style="flex:1">Speak ♪</button></div></div>`;
+  const sl = $('#sl', w.body), tl = $('#tl', w.body), tx = $('#tx', w.body), out = $('#out', w.body);
+  const go = async () => { const q = tx.value.trim(); if (!q) return; HW.click(); out.textContent = '…'; out.dir = 'auto';
+    try { const r = await translateText(q, sl.value, tl.value); out.textContent = r.t; out.dir = /^(ar|ur|fa|he)$/.test(tl.value) ? 'rtl' : 'ltr'; const hst = Store.get('trh', []); hst.unshift([q, r.t]); Store.set('trh', hst.slice(0, 20)); }
+    catch (e) { out.textContent = e.message === 'limit' ? 'Translation limit reached for today. Try again tomorrow.' : NET.why(e); } };
+  $('#go', w.body).onclick = go; tx.onkeydown = e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) go(); };
+  let tmr; tx.oninput = () => { clearTimeout(tmr); if (tx.value.trim().length > 2) tmr = setTimeout(go, 1400); };
+  $('#sw', w.body).onclick = () => { HW.click(); if (sl.value === 'auto') sl.value = 'en'; const a = sl.value; sl.value = tl.value; tl.value = a; if (out.textContent && out.textContent !== '…') { tx.value = out.textContent; } go(); };
+  $('#tcopy', w.body).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(out.textContent).then(() => notify('translate', 'Copied', '')); };
+  $('#say', w.body).onclick = () => { if (!window.speechSynthesis) return alertBox('No voice', 'This phone can’t read text aloud here.'); const u = new SpeechSynthesisUtterance(out.textContent); u.lang = tl.value; speechSynthesis.cancel(); speechSynthesis.speak(u); };
+  const tm = $('#tm', w.body); if (tm) tm.onclick = () => listen(t => { tx.value = t; go(); });
+} };
+
+// ---------- Dictionary ----------
+APP.dict = { open(w) { w.body.innerHTML = `<div class="pad" style="padding-bottom:0"><form><input type="search" placeholder="Look up an English word" enterkeyhint="search" aria-label="Word"></form></div><div class="dres"></div>`;
+  const f = $('form', w.body); f.onsubmit = e => { e.preventDefault(); const q = $('input', f).value.trim(); if (q) { $('input', f).blur(); this.look(w, q); } };
+  const wod = ['serendipity', 'ephemeral', 'resilient', 'orbit', 'luminous', 'candid', 'wander', 'gravity', 'quiet', 'spark'][new Date().getDate() % 10]; this.look(w, wod, true); },
+  reopen(w, arg) { if (arg) this.look(w, arg); },
+  async look(w, q, wod) { const box = $('.dres', w.body); NET.loading(box, 'Looking up');
+    try { const r = await NET.json('https://api.dictionaryapi.dev/api/v2/entries/en/' + encodeURIComponent(q.toLowerCase())), e = r[0], au = (e.phonetics || []).find(p => p.audio);
+      box.innerHTML = `<div class="pad">${wod ? '<small>WORD OF THE DAY</small>' : ''}<div style="display:flex;align-items:center;gap:10px"><span class="big" style="font-size:36px">${esc(e.word)}</span>${au ? '<button class="btn" data-au style="min-height:36px">♪</button>' : ''}</div><span class="mono" style="font-size:20px">${esc(e.phonetic || '')}</span>
+        ${e.meanings.slice(0, 4).map(m => `<b>${esc(m.partOfSpeech)}</b><ol style="margin:0;padding-left:20px">${m.definitions.slice(0, 3).map(d => `<li style="margin-bottom:6px">${esc(d.definition)}${d.example ? `<br><i>“${esc(d.example)}”</i>` : ''}</li>`).join('')}</ol>${m.synonyms && m.synonyms.length ? `<small>Similar: ${m.synonyms.slice(0, 6).map(s => `<button class="lnk" data-w="${esc(s)}">${esc(s)}</button>`).join(', ')}</small>` : ''}`).join('')}
+        <button class="btn" data-tr>Translate to Arabic</button></div>`;
+      const a = $('[data-au]', box); if (a) a.onclick = () => new Audio(au.audio).play().catch(() => {});
+      $$('[data-w]', box).forEach(b => b.onclick = () => this.look(w, b.dataset.w));
+      $('[data-tr]', box).onclick = async () => { try { const t = await translateText(e.word, 'en', 'ar'); alertBox(e.word, t.t); } catch (er) { alertBox('Can’t translate', NET.why(er)); } };
+    } catch (e) { if (/404/.test(e.message)) box.innerHTML = `<div class="pad"><p>No entry for “${esc(q)}”. Check the spelling.</p></div>`; else NET.fail(box, e, () => this.look(w, q)); } } };
+
+// ---------- Markets ----------
+APP.market = { open(w) { w.action('↻', () => this.load(w)); this.load(w); w.iv = setInterval(() => !w.el.hidden && this.load(w, true), 60000); }, close(w) { clearInterval(w.iv); },
+  async load(w, quiet) { if (!quiet) NET.loading(w.body, 'Loading prices');
+    try { const [c, fx] = await Promise.all([NET.json('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin,ethereum,solana,pax-gold&vs_currencies=usd&include_24hr_change=true'), NET.json('https://open.er-api.com/v6/latest/USD')]);
+      const j = fx.rates.JOD, ch = v => v == null ? '' : `<small class="mono" style="font-size:16px">${v >= 0 ? '▲' : '▼'} ${Math.abs(v).toFixed(1)}%</small>`;
+      const row = (n, usd, chg, sub) => `<div class="li"><span class="nm">${n}<br><small style="font-family:var(--font);font-size:12px">${sub}</small></span><span style="text-align:right"><b class="mono" style="font-size:22px">$${fmtN(usd)}</b><br>${ch(chg)} <small>${fmtN(usd * j)} JD</small></span></div>`;
+      const gramJD = c['pax-gold'].usd / 31.1035 * j;
+      w.body.innerHTML = `<div class="list"><div class="li" style="background:#fff var(--d50);font-weight:700;min-height:34px"><span style="background:#fff;padding:0 6px">Gold</span></div>
+        ${row('Gold · 1 oz', c['pax-gold'].usd, c['pax-gold'].usd_24h_change, 'Tracked by PAXG')}<div class="li"><span class="nm">Gold · 1 gram</span><b class="mono" style="font-size:22px">${fmtN(gramJD)} JD</b></div><div class="li"><span class="nm">21K · 1 gram</span><b class="mono" style="font-size:22px">${fmtN(gramJD * .875)} JD</b></div>
+        <div class="li" style="background:#fff var(--d50);font-weight:700;min-height:34px"><span style="background:#fff;padding:0 6px">Crypto</span></div>
+        ${row('Bitcoin', c.bitcoin.usd, c.bitcoin.usd_24h_change, 'BTC')}${row('Ethereum', c.ethereum.usd, c.ethereum.usd_24h_change, 'ETH')}${row('Solana', c.solana.usd, c.solana.usd_24h_change, 'SOL')}
+        <div class="li" style="background:#fff var(--d50);font-weight:700;min-height:34px"><span style="background:#fff;padding:0 6px">1 JD equals</span></div>
+        ${[['USD', 'US dollar'], ['EUR', 'Euro'], ['SAR', 'Saudi riyal'], ['AED', 'UAE dirham'], ['EGP', 'Egyptian pound'], ['TRY', 'Turkish lira'], ['GBP', 'British pound']].map(([k, n]) => `<div class="li"><span class="nm">${n}</span><b class="mono" style="font-size:22px">${fmtN(fx.rates[k] / j, 3)} ${k}</b></div>`).join('')}</div>
+        <div class="pad"><small>Updated ${fmtT(new Date())}. Gold from PAXG; shop prices add making charges. Not financial advice.</small></div>`;
+    } catch (e) { if (!quiet) NET.fail(w.body, e, () => this.load(w)); } } };
+
+// ---------- Home: live "Now" card (weather + next prayer), refreshes itself ----------
+async function refreshNow(force) { const c = Store.get('nowc', null); if (!force && c && Date.now() - c.at < 20 * 60000) return paintNow();
+  if (!navigator.onLine) return paintNow();
+  try { const loc = await myLoc(); const d = await NET.json(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1`, 8000);
+    const [txt, sym] = WX(d.current.weather_code); Store.set('nowc', { at: Date.now(), t: Math.round(d.current.temperature_2m), hi: Math.round(d.daily.temperature_2m_max[0]), lo: Math.round(d.daily.temperature_2m_min[0]), txt, sym, place: loc.name }); } catch (e) {}
+  paintNow(); }
+function paintNow() { const el = $('#nowc'); if (!el) return; const c = Store.get('nowc', null), loc = Store.get('wxloc', null) || { lat: 31.95, lon: 35.93 }, [nk, nv] = nextPrayer(loc);
+  el.innerHTML = `<span class="nw" data-go="weather"><span class="mono" style="font-size:34px">${c ? c.sym : '☁'}</span><span><b class="mono" style="font-size:26px">${c ? c.t + '°' : '--°'}</b><br><small>${c ? `${esc(c.txt)} · ${c.hi}°/${c.lo}°` : 'Weather'}</small></span></span><span class="nw" data-go="prayer"><span class="mono" style="font-size:30px">☾</span><span><b class="mono" style="font-size:22px">${nk} ${fmtT(nv)}</b><br><small>in ${dur(nv - new Date())}</small></span></span>`;
+  $$('[data-go]', el).forEach(b => b.onclick = () => { HW.click(); const id = b.dataset.go; if (!S.installed.includes(id)) { S.installed.push(id); saveS(); buildHome(); } launch(id); }); }
+const _bh2 = buildHome;
+buildHome = function () { _bh2(); const g = $('#home .gbar'); if (g && !$('#nowc')) { g.after(h('<div class="nowc" id="nowc" role="group" aria-label="Weather and next prayer"></div>')); const wd = $('#wid'); if (wd) wd.remove(); paintNow(); refreshNow(); } };
+setInterval(() => { paintNow(); }, 60000); addEventListener('online', () => refreshNow(true));
+
+// ---------- Install QOS as a real app (full screen, own icon, works offline) ----------
+let installEvt = null;
+const isStandalone = () => matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone === true;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; if (!S.installAsked && !NAT) { S.installAsked = true; saveS(); setTimeout(() => notify('logo', 'Install QOS', 'Tap here to put QOS on your home screen as a full-screen app.', '__install'), 2500); } });
+addEventListener('appinstalled', () => { installEvt = null; notify('logo', 'QOS installed', 'Open it from your home screen. It runs full screen, even offline.'); });
+async function installQOS() { HW.click();
+  if (NAT || isStandalone()) return alertBox('Already installed', 'QOS is running as an app on this phone.');
+  if (installEvt) { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; return r; }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (IN_CLAUDE) return alertBox('Install QOS', 'Open QOS from its own address first:\nraw.githack.com/ZAID654-code/qos/main/\nThen install from there.');
+  alertBox('Install QOS', ios ? 'In Safari: tap Share (□↑) → Add to Home Screen → Add.' : 'In Chrome: tap ⋮ → Install app (or Add to Home screen).'); }
+const _launch0 = launch; launch = async function (id, arg, el) { if (id === '__install') return installQOS(); return _launch0(id, arg, el); };
+const _setDraw2 = APP.settings.draw;
+APP.settings.draw = function (w) { _setDraw2.call(this, w); const b = $('[data-a="install"]', w.body); if (!b) return;
+  const n = b.cloneNode(true); b.replaceWith(n); $('small', n).textContent = isStandalone() ? 'Installed ✓ running as an app' : 'Full screen, own icon, works offline'; n.onclick = installQOS; };
+
+// open straight into an app: ?app=notes (used by the home-screen shortcuts)
+const START_APP = new URLSearchParams(location.search).get('app');
+if (START_APP && APP[START_APP]) { const _lk = lock; lock = function (first) { if (first && !S.pin) { setTimeout(() => launch(START_APP), 50); return; } _lk(first); if (first) setTimeout(() => launch(START_APP), 50); }; }
+
+// ---------- links: things that never open inside other pages go straight to the real app/site ----------
+const OUTSIDE = /(^|\.)(play\.google\.com|youtube\.com|youtu\.be|accounts\.google\.com|wa\.me|whatsapp\.com|instagram\.com|facebook\.com|x\.com|twitter\.com|tiktok\.com|apps\.apple\.com)$/;
+const _openURL = openURL;
+openURL = function (u) { if (!NAT) { try { if (OUTSIDE.test(new URL(u).hostname) || /google\.[a-z.]+\/maps/.test(u)) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.dataset.out = '1'; document.body.appendChild(a); a.click(); a.remove(); return; } } catch (e) {} } return _openURL(u); };
 
 // ===================== start =====================
 document.addEventListener('DOMContentLoaded', () => { $('#sbar').onclick = () => { HW.click(); toggleCP(); }; applyS(); boot(); });
