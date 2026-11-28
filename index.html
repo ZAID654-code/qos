@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="QOS">
+<meta name="copyright" content="© 2026 Zaid. All rights reserved.">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js")</script>
+<title>QOS Mobile</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;600;700&family=VT323&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly 1984 computer that fits in your pocket
+   IDEA: an invented 1-bit pocket OS — black ink, white paper, dithered greys
+   PICTURE: the phone screen itself: status bar, pixel icon grid, striped title bars
+   COLOUR and TYPE: pure black and white, dither patterns for grey; Pixelify Sans + VT323
+   LAYOUT: status bar · home grid · dock · system bar; apps open full screen with zoom-rects */
+:root{--k:#000;--w:#fff;--bar:32px;--sys:58px;
+ --d50:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='2' height='2'%3E%3Crect width='1' height='1'/%3E%3Crect x='1' y='1' width='1' height='1'/%3E%3C/svg%3E");
+ --d25:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='1' height='1'/%3E%3Crect x='2' y='2' width='1' height='1'/%3E%3C/svg%3E");
+ --d12:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='4'%3E%3Crect width='1' height='1'/%3E%3C/svg%3E");
+ --diag:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath d='M0 6L6 0' stroke='black' stroke-width='1.2'/%3E%3C/svg%3E");
+ --brick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M0 0.5h12M0 4.5h12M6 0v4M0 4v4M12 4v4' stroke='black'/%3E%3C/svg%3E");
+ --font:"Pixelify Sans","Chicago",ui-monospace,monospace;--mono:"VT323",ui-monospace,monospace;color-scheme:light}
+html.inv{filter:invert(1)}
+*{box-sizing:border-box;min-width:0;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#fff;color:#000;font:16px/1.3 var(--font);-webkit-font-smoothing:none;-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:manipulation}
+body{background:#fff var(--d50);display:grid;place-items:center}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+input,textarea{font:inherit;color:#000;background:#fff;border:2px solid #000;border-radius:0;padding:6px 8px;outline:0;-webkit-user-select:text;user-select:text}
+input:focus,textarea:focus{box-shadow:3px 3px 0 #000}
+:focus-visible{outline:2px dashed #000;outline-offset:2px}
+img,canvas{image-rendering:pixelated;image-rendering:crisp-edges}
+#os{position:relative;width:100%;height:100dvh;max-width:520px;background:#fff;overflow:hidden;border-left:2px solid #000;border-right:2px solid #000}
+@media (min-width:560px){#os{height:min(100dvh,920px);border:3px solid #000;border-radius:18px;box-shadow:8px 8px 0 #000}}
+/* ---- status bar ---- */
+#sbar{position:absolute;left:0;right:0;top:0;height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;display:flex;align-items:center;gap:8px;background:#fff;border-bottom:2px solid #000;z-index:50;font-size:15px}
+#sbar .t{font-family:var(--mono);font-size:22px;line-height:1}
+#sbar .sp{flex:1;text-align:center;font-weight:700;letter-spacing:.06em}
+.bat{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:19px}
+.bat i{position:relative;width:24px;height:12px;border:2px solid #000;display:inline-block}
+.bat i::after{content:"";position:absolute;right:-5px;top:2px;width:3px;height:4px;background:#000}
+.bat i b{position:absolute;left:1px;top:1px;bottom:1px;background:#000}
+/* ---- home ---- */
+#home{position:absolute;inset:calc(var(--bar) + env(safe-area-inset-top)) 0 calc(var(--sys) + env(safe-area-inset-bottom)) 0;display:flex;flex-direction:column;background:#fff var(--d25)}
+.hero{margin:14px 14px 4px;padding:12px 14px;background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;display:flex;justify-content:space-between;align-items:flex-end}
+.hero .big{font-family:var(--mono);font-size:64px;line-height:.8}
+.hero small{display:block;font-size:14px}
+.grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);align-content:start;gap:12px 4px;padding:14px 8px;overflow:auto}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0}
+.app .ic{width:62px;height:62px;background:#fff;border:2px solid #000;border-radius:12px;display:grid;place-items:center;box-shadow:3px 3px 0 #000}
+.app .ic img{width:48px;height:48px}
+.app span{font-size:13px;background:#fff;padding:0 4px;white-space:nowrap}
+.app:active .ic,.app.press .ic{background:#000;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.app:active .ic img,.app.press .ic img{filter:invert(1)}
+.dock{margin:0 10px 10px;padding:8px 4px;background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;display:grid;grid-template-columns:repeat(4,1fr);border-radius:16px}
+.dock .app>span:not(.ic){display:none}
+/* ---- system bar ---- */
+#sys{position:absolute;left:0;right:0;bottom:0;height:calc(var(--sys) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:2px solid #000;z-index:60}
+#sys button{display:grid;place-items:center}
+#sys button svg{width:28px;height:28px;shape-rendering:crispEdges}
+#sys button:active svg{background:#000;color:#fff;outline:4px solid #000}
+/* ---- windows (full-screen apps) ---- */
+.win{position:absolute;inset:calc(var(--bar) + env(safe-area-inset-top)) 0 calc(var(--sys) + env(safe-area-inset-bottom)) 0;background:#fff;display:flex;flex-direction:column;z-index:20}
+.win[hidden]{display:none}
+.tb{flex:none;height:40px;display:flex;align-items:center;gap:10px;padding:0 10px;border-bottom:2px solid #000;background:repeating-linear-gradient(#000 0 2px,#fff 2px 4px) 0 8px/100% 22px no-repeat,#fff}
+.tb .cb{width:24px;height:24px;border:2px solid #000;background:#fff;flex:none;position:relative}
+.tb .cb:active{background:#000}
+.tb .ttl{flex:1;display:flex;justify-content:center}
+.tb .ttl span{background:#fff;padding:0 10px;font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.tb .act{background:#fff;border:2px solid #000;padding:0 8px;height:26px;font-size:14px;flex:none}
+.tb .act:active{background:#000;color:#fff}
+.wb{flex:1;overflow:auto;display:flex;flex-direction:column;min-height:0;-webkit-overflow-scrolling:touch}
+.zoom{position:absolute;border:2px solid #000;z-index:80;pointer-events:none}
+.zoom.dash{border-style:dotted}
+/* ---- shared widgets ---- */
+.btn{min-height:44px;padding:0 16px;border:2px solid #000;border-radius:10px;background:#fff;font-weight:700;box-shadow:3px 3px 0 #000;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:active,.btn.on{background:#000;color:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.btn.def{outline:3px solid #000;outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.pad{padding:14px;display:flex;flex-direction:column;gap:12px}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 14px;border-bottom:1px solid #000;text-align:left;width:100%}
+.li:active,.li.sel{background:#000;color:#fff}
+.li:active img,.li.sel img{filter:invert(1)}
+.li img{width:32px;height:32px;flex:none}
+.li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.li small{font-family:var(--mono);font-size:17px;opacity:.85}
+.empty{padding:40px 20px;text-align:center}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:8px 14px;border-bottom:1px solid #000;width:100%;text-align:left}
+.opt small{display:block;font-size:13px}
+.chk{width:46px;height:26px;border:2px solid #000;position:relative;flex:none;background:#fff var(--d50)}
+.chk i{position:absolute;top:2px;left:2px;width:18px;height:18px;background:#fff;border:2px solid #000}
+.chk.on{background:#000}.chk.on i{left:auto;right:2px}
+.mono{font-family:var(--mono)}
+/* dialogs / alerts */
+.modal{position:absolute;inset:0;z-index:200;display:grid;place-items:center;background:var(--d50);padding:20px}
+.alert{width:min(340px,100%);background:#fff;border:2px solid #000;box-shadow:6px 6px 0 #000;padding:4px}
+.alert .in{border:2px solid #000;padding:16px;display:flex;flex-direction:column;gap:12px}
+.alert h3{font-size:18px}.alert p{font-size:15px}
+.alert .row{justify-content:flex-end}
+#toast{position:absolute;left:10px;right:10px;top:calc(var(--bar) + env(safe-area-inset-top) + 8px);z-index:190;background:#fff;border:2px solid #000;box-shadow:4px 4px 0 #000;padding:10px 12px;display:flex;gap:10px;align-items:center;transform:translateY(-140%);visibility:hidden}
+#toast.on{transform:none;visibility:visible}
+#toast img{width:32px;height:32px}
+#toast b{display:block}
+/* control panel */
+#cp{position:absolute;left:0;right:0;top:calc(var(--bar) + env(safe-area-inset-top));z-index:150;background:#fff;border-bottom:2px solid #000;box-shadow:0 6px 0 #000;padding:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#cp[hidden]{display:none}
+#cp .btn{flex-direction:column;min-height:72px;font-size:13px;gap:4px}
+#cp .btn svg{width:24px;height:24px}
+/* lock + boot */
+.full{position:absolute;inset:0;z-index:300;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+.full[hidden]{display:none}
+#boot .logo{width:96px;height:96px}
+#boot .pb{width:180px;height:16px;border:2px solid #000;padding:2px}
+#boot .pb i{display:block;height:100%;width:0;background:#000 }
+#lock{background:#fff var(--d25)}
+#lock .card{background:#fff;border:2px solid #000;box-shadow:6px 6px 0 #000;padding:18px 26px}
+#lock .clk{font-family:var(--mono);font-size:min(30vw,120px);line-height:.85}
+.keys{display:grid;grid-template-columns:repeat(3,64px);gap:12px;justify-content:center}
+.keys button{height:64px;border:2px solid #000;border-radius:50%;background:#fff;font-size:24px;box-shadow:3px 3px 0 #000}
+.keys button:active{background:#000;color:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.dots{display:flex;gap:12px;justify-content:center}.dots i{width:14px;height:14px;border:2px solid #000}.dots i.on{background:#000}
+.shake{animation:shake .32s steps(4)}
+@keyframes shake{25%{transform:translateX(-8px)}50%{transform:translateX(8px)}75%{transform:translateX(-4px)}}
+#copy{font-size:12px}
+/* apps */
+.term{flex:1;background:#000;color:#fff;font:20px/1.15 var(--mono);padding:10px;overflow:auto;-webkit-user-select:text;user-select:text}
+.term .ln{white-space:pre-wrap;word-break:break-word}
+.term .in{display:flex;gap:6px}.term input{flex:1;background:#000;color:#fff;border:0;padding:0;font:inherit;box-shadow:none!important}
+.notes{flex:1;border:0;resize:none;font:18px/1.45 var(--font);padding:14px;background:#fff repeating-linear-gradient(transparent 0 25px,#000 25px 26px) 0 13px;box-shadow:none!important}
+.calc{flex:1;display:flex;flex-direction:column;padding:12px;gap:10px}
+.calc .disp{border:2px solid #000;box-shadow:inset 3px 3px 0 #000;padding:8px 12px;text-align:right;font:56px/1 var(--mono);overflow:hidden;white-space:nowrap}
+.calc .ex{text-align:right;font:20px var(--mono);min-height:22px}
+.calc .ks{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.calc .ks button{border:2px solid #000;border-radius:10px;font-size:26px;box-shadow:3px 3px 0 #000;background:#fff}
+.calc .ks .op{background:#fff var(--d50);font-weight:700}.calc .ks .op span{background:#fff;padding:0 6px}
+.calc .ks .z{grid-column:span 2}
+.calc .ks button:active,.calc .ks button.on{background:#000;color:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.calc .ks .op:active span,.calc .ks .op.on span{background:#000}
+.paint{flex:1;display:flex;flex-direction:column;min-height:0}
+.paint .cv{flex:1;display:grid;place-items:center;background:var(--d50);min-height:0;overflow:hidden;padding:8px}
+.paint canvas{border:2px solid #000;background:#fff;touch-action:none;max-width:100%;max-height:100%;box-shadow:4px 4px 0 #000}
+.pal{display:flex;gap:6px;padding:8px;border-top:2px solid #000;overflow-x:auto}
+.pal button{flex:none;width:40px;height:40px;border:2px solid #000}
+.pal button.on{outline:3px solid #000;outline-offset:2px}
+.big{font:72px/1 var(--mono)}
+.tabs{display:flex;border-bottom:2px solid #000}.tabs button{flex:1;min-height:44px;border-right:2px solid #000}.tabs button:last-child{border-right:0}.tabs button.on{background:#000;color:#fff}
+.cal .days{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:10px}
+.cal .days span{text-align:center;font-weight:700;font-size:13px}
+.cal .days button{aspect-ratio:1;border:2px solid transparent;font:22px var(--mono);position:relative}
+.cal .days button.t{border-color:#000}.cal .days button.s{background:#000;color:#fff}.cal .days button.m{opacity:.3}
+.cal .days button i{position:absolute;bottom:3px;left:50%;width:4px;height:4px;margin-left:-2px;background:currentColor}
+.snake{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;gap:10px}
+.snake canvas{width:min(100%,46dvh);aspect-ratio:1;border:2px solid #000;box-shadow:4px 4px 0 #000;touch-action:none}
+.dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,56px);gap:6px}
+.dpad button{border:2px solid #000;border-radius:10px;box-shadow:3px 3px 0 #000;font-size:22px}
+.dpad button:active{background:#000;color:#fff;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.dial{position:relative;width:min(70vw,280px);aspect-ratio:1;border:3px solid #000;border-radius:50%;background:#fff var(--d12)}
+.dial .rose{position:absolute;inset:0;transition:none}
+.level{position:relative;width:min(60vw,220px);aspect-ratio:1;border:3px solid #000;border-radius:50%;background:#fff}
+.level::before,.level::after{content:"";position:absolute;background:#000}.level::before{left:50%;top:0;bottom:0;width:2px}.level::after{top:50%;left:0;right:0;height:2px}
+.level i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px;border:3px solid #000;border-radius:50%;background:#fff var(--d50)}
+.music .cover{width:min(64vw,240px);aspect-ratio:1;border:2px solid #000;box-shadow:6px 6px 0 #000;margin:10px auto;display:block}
+.vu{display:flex;gap:4px;height:60px;align-items:flex-end;justify-content:center}.vu i{width:14px;background:#000;border:1px solid #000}
+.photo{max-width:100%;border:2px solid #000;box-shadow:4px 4px 0 #000;align-self:center}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+/* ---- Google bar + phone apps ---- */
+.gbar{margin:10px 14px 0;display:flex;align-items:center;gap:8px;background:#fff;border:2px solid #000;border-radius:999px;box-shadow:4px 4px 0 #000;padding:4px 6px 4px 12px}
+.gbar img{width:28px;height:28px;image-rendering:pixelated}
+.gbar input{flex:1;border:0!important;box-shadow:none!important;outline:0;background:transparent;min-height:40px;padding:0;font-size:17px}
+.gbar .mic{width:40px;height:40px;border-radius:50%;border:2px solid #000;display:grid;place-items:center;background:#fff}
+.gbar .mic:active{background:#000;color:#fff}
+.papp .ic img{width:48px;height:48px;image-rendering:pixelated}
+.papp .ic img.clr{image-rendering:auto;border-radius:10px}
+.app span:not(.ic){max-width:76px;overflow:hidden;text-overflow:ellipsis}
+.agrid{flex:none;overflow:visible}
+/* ---- QOS Browser ---- */
+.wb.browser{overflow:hidden}
+.bbar{display:flex;gap:4px;align-items:center;padding:6px;border-bottom:2px solid #000;background:#fff}
+.bbar>button{width:38px;height:38px;flex:none;border:2px solid #000;border-radius:8px;background:#fff;font-size:16px;display:grid;place-items:center}
+.bbar>button:active,.bbar>button.press{background:#000;color:#fff}
+.bbar form{flex:1;min-width:0}
+.bbar input{width:100%;min-height:38px;border-radius:19px;padding:0 12px;font-size:15px}
+.bprog{height:3px;background:#fff;opacity:0;transition:opacity .2s}
+.bprog i{display:block;height:100%;width:0;background:#000;transition:width .25s}
+.bview{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;overflow:auto;background:#fff}
+.bview iframe{flex:1;width:100%;border:0;background:#fff}
+.bout{display:flex;align-items:center;gap:8px;padding:6px 8px;border-top:2px solid #000;font-size:12px;background:#fff var(--d12)}
+.bout span{flex:1;background:#fff}
+.bout .btn{min-height:32px;text-decoration:none;color:inherit;white-space:nowrap}
+.bhold{flex:1;background:#fff var(--d12)}
+.bstart{display:flex;flex-direction:column;align-items:center;padding:22px 10px 14px;gap:10px}
+.bstart .glogo{width:64px;height:64px;image-rendering:pixelated}
+.bstart .gword{font-size:30px;letter-spacing:1px;margin-top:-6px}
+.gbar.inbr{align-self:stretch;margin:4px 4px 6px}
+.marks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 4px;align-self:stretch;padding:4px 0 8px}
+.mk{display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:0}
+.mk .ic{width:52px;height:52px;border:2px solid #000;border-radius:12px;display:grid;place-items:center;box-shadow:3px 3px 0 #000;background:#fff}
+.mk .ic img{width:36px;height:36px;image-rendering:pixelated}
+.mk>span:last-child{font-size:12px;max-width:76px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk:active .ic,.mk.press .ic{background:#000;transform:translate(2px,2px);box-shadow:1px 1px 0 #000}
+.mk:active .ic img,.mk.press .ic img{filter:invert(1)}
+.bstart .list{align-self:stretch}
+.bnote{opacity:.8;text-align:center;font-size:11px}
+
+</style>
+</head>
+<body>
+<!-- QOS Mobile · © 2026 Zaid. All rights reserved. -->
+<div id="os">
+ <header id="sbar" role="button" aria-label="Status bar, tap for controls"></header>
+ <main id="home"></main>
+ <div id="cp" hidden></div>
+ <div id="toast" role="status" aria-live="polite"></div>
+ <nav id="sys" aria-label="System buttons"></nav>
+ <div id="boot" class="full" hidden><img class="logo" alt="QOS"><b style="font-size:28px">QOS</b><div class="pb"><i></i></div><small id="copy">© 2026 Zaid. All rights reserved.</small></div>
+ <div id="lock" class="full" hidden></div>
+</div>
+<script>
+// ===================== QOS Mobile · 1-bit edition =====================
+const VERSION = '1.0', COPY = '© 2026 Zaid. QOS is an original work. All rights reserved.';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const h = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
+const BOOT_AT = Date.now();
+
+// ---------- storage + settings ----------
+const Store = (() => { const P = 'qosm.', mem = {}; let ok = false; try { localStorage.setItem(P + 't', 1); ok = true; } catch (e) {}
+  return { get(k, d) { try { const v = ok ? localStorage.getItem(P + k) : mem[k]; return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set(k, v) { const s = JSON.stringify(v); try { ok ? localStorage.setItem(P + k, s) : mem[k] = s; return true; } catch (e) { alertBox('Disk full', 'Delete some photos or files to keep saving.'); return false; } },
+    bytes() { let n = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(P)) n += localStorage.getItem(k).length; } } catch (e) {} return n; },
+    clear() { try { Object.keys(localStorage).filter(k => k.startsWith(P)).forEach(k => localStorage.removeItem(k)); } catch (e) {} } }; })();
+const S = Object.assign({ installed: ['web', 'weather', 'ask'], user: '', pin: '', sound: true, haptics: true, inv: false, wall: 1, awake: false, h24: false }, Store.get('set', {}));
+const saveS = () => Store.set('set', S);
+const applyS = () => { document.documentElement.classList.toggle('inv', S.inv); $('#home').style.backgroundImage = WALLS[S.wall][1]; };
+const WALLS = [['Paper', 'none'], ['Dots', 'var(--d25)'], ['Grey', 'var(--d50)'], ['Lines', 'var(--diag)'], ['Bricks', 'var(--brick)'], ['Fine', 'var(--d12)']];
+
+// ---------- phone hardware (what a web page is allowed to touch) ----------
+const HW = {
+  buzz(p) { if (S.haptics) try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} },
+  ctx: null, audio() { if (!this.ctx) try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); return this.ctx; },
+  beep(f = 880, d = .06, g = .12, type = 'square', delay = 0) { if (!S.sound) return; const c = this.audio(); if (!c) return; const o = c.createOscillator(), gn = c.createGain(), t = c.currentTime + delay; o.type = type; o.frequency.setValueAtTime(f, t); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn).connect(c.destination); o.start(t); o.stop(t + d + .02); },
+  click() { this.beep(1800, .015, .05); this.buzz(6); },
+  chime() { [523, 659, 784, 1047].forEach((f, i) => this.beep(f, .35, .07, 'square', i * .09)); },
+  bat: null, wake: null,
+  async keepAwake(on) { try { if (on && 'wakeLock' in navigator) { this.wake = await navigator.wakeLock.request('screen'); return true; } if (!on && this.wake) { await this.wake.release(); this.wake = null; } } catch (e) { return false; } return !on; },
+  async fullscreen() { try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); return true; } catch (e) { return false; } },
+};
+document.addEventListener('pointerdown', () => HW.audio(), { once: true });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.awake) HW.keepAwake(true); });
+try { navigator.getBattery && navigator.getBattery().then(b => { HW.bat = b; const up = () => drawStatus(); b.addEventListener('levelchange', up); b.addEventListener('chargingchange', up); up(); }); } catch (e) {}
+
+// ---------- file system ----------
+const FS = (() => {
+  let root = Store.get('fs', null); const now = () => Date.now(), F = d => ({ t: 'f', d: d || '', m: now() }), D = c => ({ t: 'd', c: c || {}, m: now() });
+  const home = () => '/home/' + (S.user || 'user');
+  const norm = (p, cwd = '/') => { if (!p) return cwd; if (p === '~' || p.startsWith('~/')) p = home() + p.slice(1); const o = []; for (const x of (p[0] === '/' ? p : cwd + '/' + p).split('/')) { if (!x || x === '.') continue; x === '..' ? o.pop() : o.push(x); } return '/' + o.join('/'); };
+  const get = p => { let n = root; for (const x of norm(p).split('/').filter(Boolean)) { if (!n || n.t !== 'd' || !n.c[x]) return null; n = n.c[x]; } return n; };
+  const par = p => { const a = norm(p).split('/').filter(Boolean), name = a.pop(); return { dir: get('/' + a.join('/')), name, dp: '/' + a.join('/') }; };
+  const save = () => Store.set('fs', root), err = m => { throw new Error(m); };
+  return {
+    get root() { return root; }, home, norm, get, save,
+    seed(u) { root = D({ home: D({ [u]: D({ Documents: D({ 'Welcome.txt': F(`Hi ${u}, this is QOS.\n\nTap ◼ to go home, ◀ to go back, ▤ to switch apps.\nTap the status bar for controls.\nEverything is saved on this phone.\n\n${COPY}`), 'Ideas.txt': F('- Halo watch rev B\n- QOS on a real board\n') }), Pictures: D(), Music: D() }) }), etc: D({ 'version': F('QOS Mobile ' + VERSION + '\n' + COPY + '\n') }) }); save(); },
+    ls(p) { const n = get(p); if (!n) err('No such folder: ' + p); if (n.t !== 'd') err('Not a folder: ' + p); return Object.entries(n.c).sort((a, b) => a[1].t === b[1].t ? a[0].localeCompare(b[0]) : a[1].t === 'd' ? -1 : 1); },
+    read(p) { const n = get(p); if (!n) err('No such file: ' + p); if (n.t !== 'f') err('That is a folder'); return n.d; },
+    write(p, d) { const { dir, name } = par(p); if (!dir || dir.t !== 'd') err('No such folder for ' + p); if (dir.c[name] && dir.c[name].t === 'd') err('That is a folder'); const old = dir.c[name]; dir.c[name] = Object.assign(old || F(), { d, m: now() }); if (!save()) { if (old) dir.c[name] = old; else delete dir.c[name]; err('Not enough space'); } },
+    mkdir(p) { const { dir, name } = par(p); if (!dir) err('No such folder'); if (dir.c[name]) err('Already exists: ' + name); dir.c[name] = D(); save(); },
+    rm(p) { const { dir, name } = par(p); if (!dir || !dir.c[name]) err('Not found: ' + p); if (norm(p) === home()) err('Can’t delete your home'); delete dir.c[name]; save(); },
+    mv(a, b) { const s = par(a), n = s.dir && s.dir.c[s.name]; if (!n) err('Not found: ' + a); const t = get(b); const d = t && t.t === 'd' ? { dir: t, name: s.name } : par(b); if (!d.dir) err('No such folder'); if (d.dir.c[d.name]) err('Already exists'); delete s.dir.c[s.name]; d.dir.c[d.name] = n; save(); },
+    isDir: p => (get(p) || {}).t === 'd', exists: p => !!get(p), base: p => norm(p).split('/').pop(), dirOf: p => par(p).dp,
+    uniq(dp, b, e = '') { let n = b + e, i = 2; while (get(dp + '/' + n)) n = `${b} ${i++}${e}`; return n; },
+  };
+})();
+
+// ---------- 1-bit pixel icons (16×16, drawn in code) ----------
+const ICON = (() => {
+  const cache = {};
+  const draw = fn => { const c = document.createElement('canvas'); c.width = c.height = 16; const x = c.getContext('2d'); x.fillStyle = '#000';
+    const P = { p: (a, b) => x.fillRect(a, b, 1, 1), r: (a, b, w, hh) => x.fillRect(a, b, w, hh), c: (a, b, w, hh) => x.clearRect(a, b, w, hh), o: (a, b, w, hh) => { x.fillRect(a, b, w, 1); x.fillRect(a, b + hh - 1, w, 1); x.fillRect(a, b, 1, hh); x.fillRect(a + w - 1, b, 1, hh); },
+      l(x0, y0, x1, y1) { let dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1, e = dx + dy; for (;;) { P.p(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } },
+      ci(cx, cy, r) { let xx = r, yy = 0, e = 1 - r; while (xx >= yy) { [[xx, yy], [yy, xx], [-yy, xx], [-xx, yy], [-xx, -yy], [-yy, -xx], [yy, -xx], [xx, -yy]].forEach(([a, b]) => P.p(cx + a, cy + b)); yy++; if (e < 0) e += 2 * yy + 1; else { xx--; e += 2 * (yy - xx) + 1; } } },
+      dither(a, b, w, hh) { for (let i = a; i < a + w; i++) for (let j = b; j < b + hh; j++) if ((i + j) % 2) P.p(i, j); } };
+    fn(P); return c.toDataURL(); };
+  const D = {
+    files: P => { P.o(1, 4, 14, 10); P.o(1, 2, 6, 3); P.r(1, 6, 14, 1); P.dither(2, 7, 12, 6); },
+    notes: P => { P.o(3, 1, 11, 14); P.l(5, 4, 11, 4); P.l(5, 6, 11, 6); P.l(5, 8, 11, 8); P.l(5, 10, 9, 10); P.c(12, 1, 2, 2); P.p(12, 2); P.p(13, 3); },
+    calc: P => { P.o(3, 1, 10, 14); P.o(5, 3, 6, 3); P.p(9, 4); P.p(7, 4); [[5, 8], [8, 8], [5, 11], [8, 11]].forEach(([a, b]) => P.r(a, b, 2, 2)); P.r(11, 8, 1, 5); },
+    paint: P => { P.ci(7, 8, 6); P.r(4, 6, 2, 2); P.r(7, 4, 2, 2); P.r(10, 6, 2, 2); P.r(5, 10, 2, 2); P.c(9, 10, 3, 3); P.l(9, 14, 14, 9); P.l(10, 14, 15, 9); },
+    camera: P => { P.o(1, 4, 14, 10); P.r(5, 2, 6, 2); P.ci(8, 9, 3); P.p(8, 9); P.r(12, 6, 1, 1); },
+    music: P => { P.l(5, 3, 5, 11); P.l(11, 1, 11, 9); P.l(5, 3, 11, 1); P.l(5, 4, 11, 2); P.r(2, 10, 4, 3); P.r(8, 8, 4, 3); },
+    clock: P => { P.ci(8, 8, 6); P.l(8, 8, 8, 4); P.l(8, 8, 11, 8); P.p(8, 2); P.p(8, 14); P.p(2, 8); P.p(14, 8); },
+    calendar: P => { P.o(2, 3, 12, 11); P.r(2, 3, 12, 3); P.r(5, 1, 1, 3); P.r(10, 1, 1, 3); [[4, 8], [7, 8], [10, 8], [4, 11], [7, 11]].forEach(([a, b]) => P.r(a, b, 2, 1)); P.o(9, 10, 3, 3); },
+    terminal: P => { P.r(1, 2, 14, 12); P.c(2, 3, 12, 10); P.r(2, 3, 12, 10); P.c(3, 5, 1, 1); P.c(4, 6, 1, 1); P.c(5, 7, 1, 1); P.c(4, 8, 1, 1); P.c(3, 9, 1, 1); P.c(7, 9, 4, 1); },
+    snake: P => { P.r(2, 11, 8, 2); P.r(8, 6, 2, 6); P.r(8, 6, 6, 2); P.r(12, 2, 2, 6); P.p(13, 3); P.o(2, 3, 3, 3); P.p(3, 2); },
+    compass: P => { P.ci(8, 8, 6); P.l(8, 3, 10, 8); P.l(8, 3, 6, 8); P.r(7, 5, 3, 3); P.l(6, 8, 8, 13); P.l(10, 8, 8, 13); P.p(8, 8); },
+    settings: P => { P.ci(8, 8, 5); P.ci(8, 8, 2); [[8, 1], [8, 14], [1, 8], [14, 8], [3, 3], [12, 3], [3, 12], [12, 12]].forEach(([a, b]) => P.r(a - (a > 8 ? 1 : 0), b - (b > 8 ? 1 : 0), 2, 2)); },
+    file: P => { P.o(3, 1, 10, 14); P.l(5, 5, 10, 5); P.l(5, 7, 10, 7); P.l(5, 9, 8, 9); },
+    folder: P => { P.o(1, 4, 14, 10); P.o(1, 2, 6, 3); P.r(1, 6, 14, 1); },
+    image: P => { P.o(1, 2, 14, 12); P.l(2, 12, 6, 7); P.l(6, 7, 9, 10); P.l(9, 10, 11, 8); P.l(11, 8, 14, 12); P.ci(11, 5, 1); P.dither(2, 12, 12, 1); },
+    store: P => { P.o(2, 5, 12, 10); P.l(5, 5, 5, 3); P.l(11, 5, 11, 3); P.l(5, 3, 7, 1); P.l(11, 3, 9, 1); P.r(7, 1, 3, 1); P.r(6, 8, 5, 1); P.r(8, 8, 1, 5); P.dither(3, 11, 10, 3); },
+    web: P => { P.ci(8, 8, 6); P.l(2, 8, 14, 8); P.l(8, 2, 8, 14); P.l(4, 5, 12, 5); P.l(4, 11, 12, 11); P.ci(8, 8, 3); },
+    wiki: P => { P.o(2, 2, 12, 12); P.l(4, 5, 5, 11); P.l(5, 11, 7, 6); P.l(7, 6, 9, 11); P.l(9, 11, 11, 5); P.l(11, 5, 12, 5); P.l(3, 5, 4, 5); },
+    news: P => { P.o(1, 3, 14, 11); P.r(3, 5, 5, 4); P.l(9, 5, 12, 5); P.l(9, 7, 12, 7); P.l(9, 9, 12, 9); P.l(3, 11, 12, 11); P.dither(4, 6, 3, 2); },
+    weather: P => { P.ci(6, 6, 3); P.r(6, 1, 1, 1); P.r(1, 6, 1, 1); P.r(2, 2, 1, 1); P.r(10, 2, 1, 1); P.r(5, 9, 9, 4); P.ci(9, 9, 3); P.c(6, 10, 7, 2); P.o(5, 9, 9, 4); },
+    ask: P => { P.o(1, 2, 14, 9); P.l(4, 11, 4, 14); P.l(4, 14, 7, 11); P.r(4, 6, 2, 2); P.r(7, 6, 2, 2); P.r(10, 6, 2, 2); },
+    dice: P => { P.o(2, 2, 12, 12); P.r(4, 4, 2, 2); P.r(10, 4, 2, 2); P.r(7, 7, 2, 2); P.r(4, 10, 2, 2); P.r(10, 10, 2, 2); },
+    counter: P => { P.o(2, 3, 12, 10); P.r(5, 6, 1, 4); P.r(7, 6, 1, 4); P.r(9, 6, 1, 4); P.l(4, 10, 11, 5); },
+    convert: P => { P.l(2, 5, 13, 5); P.l(10, 2, 13, 5); P.l(10, 8, 13, 5); P.l(2, 11, 13, 11); P.l(5, 8, 2, 11); P.l(5, 14, 2, 11); },
+    apps: P => { P.o(1, 1, 6, 6); P.o(9, 1, 6, 6); P.o(1, 9, 6, 6); P.r(9, 9, 6, 6); P.dither(2, 2, 4, 4); },
+    google: P => { P.ci(8, 8, 6); P.ci(8, 8, 5); P.c(10, 2, 6, 6); P.r(8, 7, 7, 2); P.r(13, 7, 2, 5); },
+    logo: P => { P.o(2, 2, 12, 12); P.r(3, 3, 10, 10); P.c(4, 4, 8, 8); P.r(5, 6, 1, 2); P.r(10, 6, 1, 2); P.r(6, 10, 4, 1); P.p(5, 9); P.p(10, 9); },
+  };
+  return id => cache[id] || (cache[id] = draw(D[id] || D.file));
+})();
+const CORE = [['store', 'Store'], ['files', 'Files'], ['notes', 'Notes'], ['calc', 'Calc'], ['paint', 'Paint'], ['camera', 'Camera'], ['music', 'Music'], ['clock', 'Clock'], ['calendar', 'Calendar'], ['terminal', 'Terminal'], ['snake', 'Snake'], ['compass', 'Compass'], ['settings', 'Settings']];
+const EXTRA = [['web', 'Web', 'Open any website or search the web', 'net'], ['wiki', 'Wiki', 'Read Wikipedia articles', 'net'], ['news', 'News', 'Top tech stories, live', 'net'], ['weather', 'Weather', 'Live forecast for where you are', 'net'], ['ask', 'Ask Q', 'Ask the built-in AI anything', 'ai'], ['dice', 'Dice', 'Roll 1–6 dice, shake to roll', ''], ['counter', 'Counter', 'Tally anything with a big button', ''], ['convert', 'Convert', 'Length, weight, temperature, money', '']];
+const APPS = CORE.concat(EXTRA.map(x => [x[0], x[1]]));
+const NAME = Object.fromEntries(APPS);
+const DOCK = ['files', 'notes', 'camera', 'settings'];
+
+// ---------- dialogs & toasts ----------
+function modal(inner, onKey) { const m = h(`<div class="modal"><div class="alert" role="dialog" aria-modal="true"><div class="in">${inner}</div></div></div>`); $('#os').appendChild(m); return m; }
+function alertBox(title, text) { return new Promise(r => { const m = modal(`<h3>${esc(title)}</h3><p>${esc(text)}</p><div class="row"><button class="btn def">OK</button></div>`); $('button', m).onclick = () => { m.remove(); r(); }; }); }
+function ask(title, { text = '', input = null, ok = 'OK', cancel = 'Cancel' } = {}) {
+  return new Promise(r => { const m = modal(`<h3>${esc(title)}</h3>${text ? `<p>${esc(text)}</p>` : ''}${input !== null ? `<input value="${esc(input)}" aria-label="${esc(title)}">` : ''}<div class="row">${cancel ? `<button class="btn" data-a="0">${esc(cancel)}</button>` : ''}<button class="btn def" data-a="1">${esc(ok)}</button></div>`);
+    const inp = $('input', m); if (inp) { inp.focus(); const d = inp.value.lastIndexOf('.'); inp.setSelectionRange(0, d > 0 ? d : inp.value.length); }
+    const done = v => { m.remove(); r(v); }; m.onclick = e => { const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === '1' ? (inp ? inp.value.trim() : true) : null); };
+    m.onkeydown = e => { if (e.key === 'Enter') done(inp ? inp.value.trim() : true); if (e.key === 'Escape') done(null); }; });
+}
+function sheet(title, items) { return new Promise(r => { const m = modal(`<h3>${esc(title)}</h3>${items.map((it, i) => `<button class="btn" data-i="${i}" style="width:100%">${esc(it)}</button>`).join('')}<button class="btn" data-i="-1" style="width:100%">Cancel</button>`); m.onclick = e => { const b = e.target.closest('[data-i]'); if (b || e.target === m) { m.remove(); r(b ? +b.dataset.i : -1); } }; }); }
+let toastT;
+function notify(app, title, body, open) {
+  HW.buzz([30, 60, 30]); HW.beep(988, .08, .1); HW.beep(1319, .12, .08, 'square', .09);
+  const t = $('#toast'); t.innerHTML = `<img src="${ICON(app)}" alt=""><span><b>${esc(title)}</b>${esc(body)}</span>`; t.classList.add('on');
+  t.onclick = () => { t.classList.remove('on'); if (open) launch(open); }; clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 4500);
+}
+
+// ---------- long-press helper ----------
+function press(el, tap, long) {
+  let t = null, fired = false, sx = 0, sy = 0;
+  el.addEventListener('pointerdown', e => { fired = false; sx = e.clientX; sy = e.clientY; el.classList.add('press'); if (long) t = setTimeout(() => { fired = true; el.classList.remove('press'); HW.buzz(20); long(e); }, 520); });
+  el.addEventListener('pointermove', e => { if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) { clearTimeout(t); el.classList.remove('press'); } });
+  const end = () => { clearTimeout(t); el.classList.remove('press'); };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('pointerleave', end);
+  el.addEventListener('click', e => { if (fired) { e.preventDefault(); return; } HW.click(); tap(e); });
+  el.addEventListener('contextmenu', e => { e.preventDefault(); });
+}
+
+// ===================== window manager (one app on screen at a time) =====================
+const WM = { wins: {}, stack: [], cur: null };
+const APP = {};
+function rectOf(el) { const r = el.getBoundingClientRect(), o = $('#os').getBoundingClientRect(); return { x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height }; }
+async function zoomRects(a, b, n = 6) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const os = $('#os'), els = [];
+  for (let i = 1; i <= n; i++) { const k = i / n, z = h('<i class="zoom"></i>'); Object.assign(z.style, { left: a.x + (b.x - a.x) * k + 'px', top: a.y + (b.y - a.y) * k + 'px', width: a.w + (b.w - a.w) * k + 'px', height: a.h + (b.h - a.h) * k + 'px' }); z.style.visibility = 'hidden'; os.appendChild(z); els.push(z); }
+  for (let i = 0; i < n; i++) { els[i].style.visibility = 'visible'; if (i > 1) els[i - 2].style.visibility = 'hidden'; await sleep(26); }
+  els.forEach(z => z.remove());
+}
+const winRect = () => rectOf($('#home'));
+let lastIconRect = null;
+async function launch(id, arg, fromEl) {
+  if (!APP[id]) return; closeCP();
+  if (fromEl) { lastIconRect = rectOf(fromEl); await zoomRects(lastIconRect, winRect()); }
+  let w = WM.wins[id];
+  if (!w) {
+    const el = h(`<section class="win" role="dialog" aria-label="${NAME[id]}"><div class="tb"><button class="cb" aria-label="Close ${NAME[id]}"></button><div class="ttl"><span>${NAME[id]}</span></div></div><div class="wb"></div></section>`);
+    $('#os').insertBefore(el, $('#sys')); w = WM.wins[id] = { id, el, body: $('.wb', el), title: t => $('.ttl span', el).textContent = t, action(label, fn) { let b = $('.act', el); if (!b) { b = h('<button class="act"></button>'); $('.tb', el).appendChild(b); } b.textContent = label; b.onclick = () => { HW.click(); fn(); }; b.hidden = !label; }, back: null };
+    $('.cb', el).onclick = () => { HW.click(); closeApp(id); };
+    try { APP[id].open(w, arg); } catch (e) { console.error(e); alertBox('Sorry', `${NAME[id]} hit a problem: ${e.message}`); }
+  } else if (APP[id].reopen) APP[id].reopen(w, arg);
+  Object.values(WM.wins).forEach(x => x.el.hidden = x !== w); w.el.hidden = false;
+  WM.stack = WM.stack.filter(x => x !== id); WM.stack.push(id); WM.cur = id; Store.set('recent', WM.stack);
+  APP[id].show && APP[id].show(w); drawStatus();
+}
+async function closeApp(id) { const w = WM.wins[id]; if (!w) return; if (APP[id].close && APP[id].close(w) === false) return; w.el.remove(); delete WM.wins[id]; WM.stack = WM.stack.filter(x => x !== id); if (WM.cur === id) { WM.cur = null; if (lastIconRect) await zoomRects(winRect(), lastIconRect, 4); } }
+async function goHome() { closeCP(); if (!WM.cur) return; const w = WM.wins[WM.cur]; APP[WM.cur].hide && APP[WM.cur].hide(w); w.el.hidden = true; const ic = $(`.app[data-id="${WM.cur}"] .ic`); WM.cur = null; if (ic) await zoomRects(winRect(), rectOf(ic), 4); drawStatus(); }
+function goBack() { closeCP(); const m = $('.modal'); if (m) { m.remove(); return; } if (!WM.cur) return; const w = WM.wins[WM.cur]; if (w.back && w.back() !== false) return; goHome(); }
+async function recents() {
+  closeCP(); const ids = WM.stack.slice().reverse().filter(i => WM.wins[i]); if (!ids.length) return alertBox('No open apps', 'Apps you open stay here until you close them.');
+  const m = modal(`<h3>Open apps</h3><div class="list" style="border-top:1px solid #000">${ids.map(i => `<div class="li"><img src="${ICON(i)}" alt=""><span class="nm">${NAME[i]}</span><button class="btn" data-o="${i}" style="min-height:36px">Open</button><button class="btn" data-x="${i}" style="min-height:36px" aria-label="Close ${NAME[i]}">✕</button></div>`).join('')}</div><div class="row"><button class="btn" data-all>Close all</button><button class="btn def" data-c>Done</button></div>`);
+  m.onclick = e => { const o = e.target.closest('[data-o]'), x = e.target.closest('[data-x]');
+    if (o) { m.remove(); launch(o.dataset.o); } else if (x) { closeApp(x.dataset.x); x.closest('.li').remove(); if (!$('.li', m)) m.remove(); } else if (e.target.closest('[data-all]')) { Object.keys(WM.wins).forEach(closeApp); m.remove(); } else if (e.target.closest('[data-c]') || e.target === m) m.remove(); HW.click(); };
+}
+
+// ===================== chrome: status bar, home, control panel =====================
+const fmtT = d => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: !S.h24 }).replace(/\s?[AP]M/, '');
+function drawStatus() {
+  const d = new Date(), b = HW.bat, pct = b ? Math.round(b.level * 100) : null;
+  $('#sbar').innerHTML = `<span class="t">${fmtT(d)}</span><span class="sp">${WM.cur ? NAME[WM.cur] : 'QOS'}</span><span class="mono" style="font-size:18px">${navigator.onLine ? '▲' : '△'}</span>${pct !== null ? `<span class="bat"><i><b style="width:${Math.max(2, 18 * pct / 100)}px"></b></i>${pct}%${b.charging ? '+' : ''}</span>` : '<span class="bat"><i><b style="width:12px"></b></i></span>'}`;
+  const wd = $('#wid'); if (wd) { let notes = 0; try { notes = FS.ls(FS.home() + '/Documents').length; } catch (e) {} const c = typeof CLK !== 'undefined' ? CLK : {};
+    wd.innerHTML = `<small>UP NEXT</small><div class="mono" style="font-size:22px;line-height:1.15">⏰ ${c.alarmOn ? c.alarm : 'No alarm'}${typeof TMR !== 'undefined' && TMR.end ? ` · ⏳ ${Math.ceil((TMR.end - Date.now()) / 60000)} min` : ''}<br>▤ ${notes} file${notes === 1 ? '' : 's'} in Documents${pct !== null ? ` · ▮ ${pct}%` : ''}</div>`; }
+  const hc = $('#hclock'); if (hc) { hc.textContent = fmtT(d); $('#hdate').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }); }
+  const lc = $('#lock .clk'); if (lc) { lc.textContent = fmtT(d); $('#lockDate').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }); }
+}
+setInterval(drawStatus, 1000 * 15); addEventListener('online', drawStatus); addEventListener('offline', drawStatus);
+function buildHome() {
+  const tile = (id, label = true) => `<button class="app" data-id="${id}" aria-label="${NAME[id]}"><span class="ic"><img src="${ICON(id)}" alt=""></span>${label ? `<span>${NAME[id]}</span>` : ''}</button>`;
+  $('#home').innerHTML = `<div class="hero"><div><small id="hdate"></small><span class="big" id="hclock"></span></div><img src="${ICON('logo')}" alt="QOS" style="width:56px;height:56px"></div><div class="grid">${CORE.filter(([i]) => !DOCK.includes(i)).map(([i]) => tile(i)).concat(S.installed.filter(i => NAME[i]).map(i => tile(i))).join('')}</div><button class="hero wid" id="wid" style="margin:0 14px 14px;text-align:left;display:block"></button><div class="dock">${DOCK.map(i => tile(i, false)).join('')}</div>`;
+  press($('#wid'), () => launch('clock'));
+  $$('#home .app').forEach(b => press(b, () => launch(b.dataset.id, null, $('.ic', b)), () => appMenu(b.dataset.id)));
+  drawStatus(); applyS();
+}
+async function appMenu(id) { const r = await sheet(NAME[id], ['Open', WM.wins[id] ? 'Close app' : 'About']); if (r === 0) launch(id); if (r === 1) WM.wins[id] ? closeApp(id) : alertBox(NAME[id], `Part of QOS Mobile ${VERSION}.\n${COPY}`); }
+const SVG = { home: '<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="3" width="10" height="10"/></svg>', back: '<svg viewBox="0 0 16 16" fill="currentColor"><path d="M11 2v12L3 8z"/></svg>', rec: '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="10" height="10"/><path d="M3 7h10"/></svg>' };
+function buildSys() { $('#sys').innerHTML = `<button aria-label="Back">${SVG.back}</button><button aria-label="Home">${SVG.home}</button><button aria-label="Open apps">${SVG.rec}</button>`; const [b, hm, r] = $$('#sys button'); press(b, goBack); press(hm, goHome, () => lock()); press(r, recents); }
+// control panel (tap the status bar)
+function closeCP() { $('#cp').hidden = true; }
+function toggleCP() {
+  const cp = $('#cp'); if (!cp.hidden) return closeCP();
+  const t = (k, label, ic) => `<button class="btn ${S[k] ? 'on' : ''}" data-k="${k}">${ic}${label}</button>`;
+  cp.innerHTML = t('sound', 'Sound', '♪') + t('haptics', 'Buzz', '≋') + t('inv', 'Invert', '◐') + `<button class="btn" data-a="flash">☼ Light</button><button class="btn" data-a="full">⛶ Full</button><button class="btn" data-a="lock">⌧ Lock</button><button class="btn ${S.awake ? 'on' : ''}" data-k="awake">◉ Awake</button><button class="btn" data-a="rec">▤ Apps</button><button class="btn" data-a="set">⚙ More</button>`;
+  cp.hidden = false;
+  cp.onclick = async e => { const b = e.target.closest('button'); if (!b) return; HW.click();
+    if (b.dataset.k) { S[b.dataset.k] = !S[b.dataset.k]; saveS(); applyS(); if (b.dataset.k === 'awake') { const ok = await HW.keepAwake(S.awake); if (S.awake && !ok) { S.awake = false; saveS(); alertBox('Not allowed here', 'This browser won’t keep the screen on from this page. It works when QOS runs from its own web address.'); } } closeCP(); toggleCP(); return; }
+    closeCP(); const a = b.dataset.a; if (a === 'flash') flashlight(); if (a === 'full') { if (!(await HW.fullscreen())) alertBox('Not allowed here', 'Full screen is blocked in this view. Add QOS to your home screen for a full-screen app.'); } if (a === 'lock') lock(); if (a === 'rec') recents(); if (a === 'set') launch('settings'); };
+}
+function flashlight() { const f = h('<div class="full" style="background:#fff;z-index:400"><p class="mono" style="font-size:22px">Tap to turn off</p></div>'); $('#os').appendChild(f); HW.keepAwake(true); f.onclick = () => { f.remove(); if (!S.awake) HW.keepAwake(false); }; }
+
+// ===================== boot, setup, lock =====================
+async function boot() {
+  const b = $('#boot'); b.hidden = false; $('#boot .logo').src = ICON('logo');
+  const bar = $('#boot .pb i'); for (let i = 0; i <= 10; i++) { bar.style.width = i * 10 + '%'; await sleep(90 + Math.random() * 60); }
+  b.hidden = true; buildSys();
+  if (!S.user) return setup();
+  if (!FS.root) FS.seed(S.user);
+  buildHome(); lock(true);
+}
+function setup() {
+  const s = h(`<div class="full" id="setup"><img src="${ICON('logo')}" alt="" style="width:80px;height:80px"><h2>Welcome to QOS</h2><p style="max-width:300px">A 1-bit pocket computer. What should we call you?</p><input placeholder="Your name" maxlength="20" aria-label="Your name" style="width:240px;text-align:center"><button class="btn def">Start</button><small id="copy">${COPY}</small></div>`);
+  $('#os').appendChild(s); const inp = $('input', s);
+  const go = () => { const n = inp.value.trim().replace(/[^\w .-]/g, '').slice(0, 20); if (!n) { inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake'); HW.buzz(80); return; } S.user = n; saveS(); FS.seed(n); s.remove(); HW.chime(); buildHome(); setTimeout(() => launch('notes', FS.home() + '/Documents/Welcome.txt'), 400); };
+  $('button', s).onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
+function lock(first) {
+  closeCP(); const l = $('#lock'); l.hidden = false; let buf = '';
+  l.innerHTML = `<div class="card"><div class="clk"></div><div id="lockDate"></div></div>${S.pin ? `<p>Enter passcode</p><div class="dots">${'<i></i>'.repeat(4)}</div><div class="keys">${[1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(k => k === '' ? '<span></span>' : `<button data-k="${k}">${k}</button>`).join('')}</div>` : `<button class="btn def" id="unl">Unlock</button>`}<small>${esc(S.user)} · QOS ${VERSION}</small>`;
+  drawStatus();
+  const open = () => { l.hidden = true; if (first) HW.chime(); };
+  if (!S.pin) { $('#unl', l).onclick = () => { HW.click(); open(); }; return; }
+  const dots = () => $$('.dots i', l).forEach((d, i) => d.classList.toggle('on', i < buf.length));
+  $$('.keys button', l).forEach(b => b.onclick = () => { HW.click(); const k = b.dataset.k; if (k === '⌫') buf = buf.slice(0, -1); else if (buf.length < 4) buf += k; dots();
+    if (buf.length === 4) { if (buf === S.pin) open(); else { const d = $('.dots', l); d.classList.remove('shake'); void d.offsetWidth; d.classList.add('shake'); HW.buzz([80, 40, 80]); buf = ''; setTimeout(dots, 300); } } });
+}
+// swipe down from the very top opens the control panel; swipe up from the bottom goes home
+(() => { let sy = null, sx = 0; document.addEventListener('pointerdown', e => { const r = $('#os').getBoundingClientRect(); sy = e.clientY - r.top; sx = e.clientX; }, true);
+  document.addEventListener('pointerup', e => { if (sy === null) return; const r = $('#os').getBoundingClientRect(), y = e.clientY - r.top, dy = y - sy; if (sy > r.height - 30 && dy < -60) goHome(); sy = null; }, true); })();
+
+// ===================== QOS Mobile · apps =====================
+const fileIcon = (n, v) => ICON(v.t === 'd' ? 'folder' : /\.png$/i.test(n) ? 'image' : 'file');
+function openPath(p) { if (FS.isDir(p)) return launch('files', p); if (/\.png$/i.test(p)) return viewImage(p); launch('notes', p); }
+function viewImage(p) { const m = modal(`<h3>${esc(FS.base(p))}</h3><img class="photo" src="${FS.read(p)}" alt="${esc(FS.base(p))}" style="width:100%"><div class="row"><button class="btn" data-a="del">Delete</button><button class="btn def" data-a="ok">Close</button></div>`);
+  m.onclick = async e => { const a = e.target.closest('[data-a]'); if (!a && e.target !== m) return; HW.click(); m.remove(); if (a && a.dataset.a === 'del' && await ask('Delete photo?', { text: FS.base(p), ok: 'Delete' })) FS.rm(p); }; }
+
+// ---------- Files ----------
+APP.files = {
+  open(w, start) { w.cwd = start && FS.isDir(start) ? FS.norm(start) : FS.home(); w.back = () => { if (w.cwd === '/' ) return false; w.cwd = FS.dirOf(w.cwd); this.draw(w); }; this.draw(w); },
+  reopen(w, p) { if (p && FS.isDir(p)) { w.cwd = FS.norm(p); this.draw(w); } },
+  show(w) { this.draw(w); },
+  draw(w) {
+    let items = []; try { items = FS.ls(w.cwd); } catch (e) { w.cwd = FS.home(); items = FS.ls(w.cwd); }
+    w.title(w.cwd === FS.home() ? 'Home' : FS.base(w.cwd) || '/');
+    w.action('New', async () => { const r = await sheet('New in ' + (FS.base(w.cwd) || '/'), ['Folder', 'Text file']); if (r < 0) return; const n = await ask(r ? 'New text file' : 'New folder', { input: r ? FS.uniq(w.cwd, 'Untitled', '.txt') : FS.uniq(w.cwd, 'Folder'), ok: 'Create' }); if (!n) return; try { r ? FS.write(w.cwd + '/' + n, '') : FS.mkdir(w.cwd + '/' + n); this.draw(w); } catch (e) { alertBox('Couldn’t create it', e.message); } });
+    w.body.innerHTML = `<div class="li" style="background:#fff var(--d50);font-weight:700;min-height:40px"><span style="background:#fff;padding:0 6px" class="mono">${esc(w.cwd.replace(FS.home(), '~'))}</span></div><div class="list">${w.cwd !== '/' ? `<button class="li" data-up><img src="${ICON('folder')}" alt=""><span class="nm">..</span><small>up</small></button>` : ''}${items.map(([n, v]) => `<button class="li" data-n="${esc(n)}"><img src="${fileIcon(n, v)}" alt=""><span class="nm">${esc(n)}</span><small>${v.t === 'd' ? Object.keys(v.c).length + ' items' : fmtSize(v.d.length)}</small></button>`).join('')}</div>${items.length ? '' : '<p class="empty">This folder is empty.<br>Tap New to add something.</p>'}<p class="empty" style="font-size:13px">Hold a file for more options</p>`;
+    const up = $('[data-up]', w.body); if (up) press(up, () => { w.cwd = FS.dirOf(w.cwd); this.draw(w); });
+    $$('[data-n]', w.body).forEach(b => { const p = w.cwd + '/' + b.dataset.n; press(b, () => FS.isDir(p) ? (w.cwd = FS.norm(p), this.draw(w)) : openPath(p), async () => {
+      const r = await sheet(b.dataset.n, ['Open', 'Rename', 'Delete']); if (r === 0) openPath(p);
+      if (r === 1) { const n = await ask('Rename', { input: b.dataset.n, ok: 'Rename' }); if (n && n !== b.dataset.n) try { FS.mv(p, w.cwd + '/' + n); } catch (e) { alertBox('Couldn’t rename', e.message); } }
+      if (r === 2 && await ask('Delete “' + b.dataset.n + '”?', { text: 'This can’t be undone.', ok: 'Delete' })) { try { FS.rm(p); } catch (e) { alertBox('Couldn’t delete', e.message); } }
+      this.draw(w); }); });
+  },
+};
+const fmtSize = n => n < 1024 ? n + ' B' : n < 1048576 ? (n / 1024).toFixed(1) + ' KB' : (n / 1048576).toFixed(1) + ' MB';
+
+// ---------- Notes (autosaves) ----------
+APP.notes = {
+  open(w, p) { this.list(w); if (p) this.edit(w, p); },
+  reopen(w, p) { if (p) this.edit(w, p); },
+  list(w) {
+    w.file = null; w.back = null; w.title('Notes'); const dir = FS.home() + '/Documents'; let items = []; try { items = FS.ls(dir).filter(([n, v]) => v.t === 'f' && !/\.png$/i.test(n)).sort((a, b) => b[1].m - a[1].m); } catch (e) {}
+    w.action('New', async () => { const n = await ask('New note', { input: FS.uniq(dir, 'Note', '.txt'), ok: 'Create' }); if (!n) return; const p = dir + '/' + (/\.\w+$/.test(n) ? n : n + '.txt'); try { if (!FS.exists(p)) FS.write(p, ''); this.edit(w, p); } catch (e) { alertBox('Couldn’t create it', e.message); } });
+    w.body.innerHTML = items.length ? `<div class="list">${items.map(([n, v]) => `<button class="li" data-n="${esc(n)}"><img src="${ICON('notes')}" alt=""><span class="nm">${esc(n.replace(/\.txt$/, ''))}<br><small>${esc((v.d.split('\n').find(l => l.trim()) || 'Empty').slice(0, 40))}</small></span><small>${new Date(v.m).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small></button>`).join('')}</div>` : '<p class="empty">No notes yet. Tap New.</p>';
+    $$('[data-n]', w.body).forEach(b => press(b, () => this.edit(w, dir + '/' + b.dataset.n), async () => { if (await ask('Delete note?', { text: b.dataset.n, ok: 'Delete' })) { FS.rm(dir + '/' + b.dataset.n); this.list(w); } }));
+  },
+  edit(w, p) {
+    w.file = FS.norm(p); w.title(FS.base(p)); w.back = () => { this.list(w); };
+    w.body.innerHTML = `<textarea class="notes" aria-label="Note" spellcheck="true"></textarea><div class="li" style="min-height:34px;border-top:2px solid #000;border-bottom:0"><small class="st">Saved</small></div>`;
+    const ta = $('textarea', w.body), st = $('.st', w.body); let t; ta.value = FS.read(p);
+    ta.oninput = () => { st.textContent = 'Editing…'; clearTimeout(t); t = setTimeout(() => { try { FS.write(w.file, ta.value); const n = (ta.value.match(/\S+/g) || []).length; st.textContent = `Saved · ${n} word${n === 1 ? '' : 's'}`; } catch (e) { st.textContent = 'Not saved: ' + e.message; } }, 400); };
+    w.action('Done', () => { ta.blur(); FS.write(w.file, ta.value); this.list(w); });
+  },
+};
+
+// ---------- Calculator ----------
+APP.calc = { open(w) {
+  w.body.innerHTML = `<div class="calc"><div class="ex"></div><div class="disp">0</div><div class="ks">${[['AC'], ['±'], ['%'], ['÷', 'op'], ['7'], ['8'], ['9'], ['×', 'op'], ['4'], ['5'], ['6'], ['−', 'op'], ['1'], ['2'], ['3'], ['+', 'op'], ['0', 'z'], ['.'], ['=', 'op']].map(([k, c]) => `<button class="${c || ''}" data-k="${k}"><span>${k}</span></button>`).join('')}</div></div>`;
+  let disp = '0', acc = null, op = null, fresh = true, last = null;
+  const fmt = v => { if (!isFinite(v)) return 'Error'; const r = Math.round(v * 1e9) / 1e9; let s = String(r); if (s.replace('-', '').length > 10) s = r.toExponential(4); return s; };
+  const ap = (a, b, o) => o === '+' ? a + b : o === '−' ? a - b : o === '×' ? a * b : o === '÷' ? a / b : b;
+  const show = () => { const d = $('.disp', w.body); d.textContent = disp; d.style.fontSize = disp.length > 9 ? '36px' : ''; $('.ex', w.body).textContent = acc !== null && op ? `${fmt(acc)} ${op}` : ''; $$('.ks button', w.body).forEach(b => b.classList.toggle('on', b.dataset.k === op && fresh)); $('[data-k="AC"] span', w.body).textContent = disp !== '0' && !fresh ? 'C' : 'AC'; };
+  const pressK = k => {
+    if (disp === 'Error' && k !== 'AC') { disp = '0'; acc = null; op = null; }
+    if (/\d/.test(k)) { if (fresh || disp === '0') { disp = k; fresh = false; } else if (disp.replace(/[-.]/g, '').length < 10) disp += k; }
+    else if (k === '.') { if (fresh) { disp = '0.'; fresh = false; } else if (!disp.includes('.')) disp += '.'; }
+    else if (k === 'AC') { if (disp !== '0' && !fresh) { disp = '0'; fresh = true; } else { acc = null; op = null; disp = '0'; last = null; } }
+    else if (k === '±') disp = disp.startsWith('-') ? disp.slice(1) : disp === '0' ? '0' : '-' + disp;
+    else if (k === '%') { disp = fmt(parseFloat(disp) / 100); fresh = true; }
+    else if (k === '=') { if (op && acc !== null) { last = [op, parseFloat(disp)]; disp = fmt(ap(acc, parseFloat(disp), op)); acc = null; op = null; } else if (last) disp = fmt(ap(parseFloat(disp), last[1], last[0])); fresh = true; }
+    else { if (op && !fresh && acc !== null) disp = fmt(ap(acc, parseFloat(disp), op)); acc = parseFloat(disp); op = k; fresh = true; }
+    show(); };
+  $$('.ks button', w.body).forEach(b => b.onclick = () => { HW.click(); pressK(b.dataset.k); });
+  w.el.tabIndex = -1; w.el.onkeydown = e => { const m = { '/': '÷', '*': '×', '-': '−', '+': '+', Enter: '=', '=': '=', Escape: 'AC', Backspace: 'AC', '%': '%', '.': '.' }; const k = /^\d$/.test(e.key) ? e.key : m[e.key]; if (k) { e.preventDefault(); pressK(k); } };
+  show();
+} };
+
+// ---------- Paint (1-bit, pattern brushes) ----------
+APP.paint = { open(w) {
+  const PAT = [['Black', 'k'], ['White', 'w'], ['Grey', 'd50'], ['Light', 'd25'], ['Lines', 'diag'], ['Bricks', 'brick']];
+  w.body.innerHTML = `<div class="paint"><div class="cv"><canvas width="240" height="320" aria-label="Drawing canvas"></canvas></div><div class="pal">${PAT.map(([n, k], i) => `<button data-p="${k}" class="${i ? '' : 'on'}" aria-label="${n}" style="background:${k === 'k' ? '#000' : k === 'w' ? '#fff' : `#fff var(--${k})`}"></button>`).join('')}<span style="width:8px"></span>${[1, 3, 7].map((s, i) => `<button data-s="${s}" class="${i === 1 ? 'on' : ''}" aria-label="Size ${s}"><i style="display:block;margin:auto;width:${s * 2 + 2}px;height:${s * 2 + 2}px;background:#000;border-radius:50%"></i></button>`).join('')}<button data-a="clear" style="width:auto;padding:0 10px">Clear</button></div></div>`;
+  const cv = $('canvas', w.body), x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, 240, 320);
+  const pats = {}; const mkPat = k => { if (k === 'k' || k === 'w') return k === 'k' ? '#000' : '#fff'; const c = document.createElement('canvas'), s = { d50: 2, d25: 4, diag: 6, brick: 12 }[k]; c.width = s; c.height = k === 'brick' ? 8 : s; const q = c.getContext('2d'); q.fillStyle = '#fff'; q.fillRect(0, 0, c.width, c.height); q.fillStyle = '#000';
+    if (k === 'd50') { q.fillRect(0, 0, 1, 1); q.fillRect(1, 1, 1, 1); } if (k === 'd25') { q.fillRect(0, 0, 1, 1); q.fillRect(2, 2, 1, 1); } if (k === 'diag') for (let i = 0; i < 6; i++) q.fillRect(5 - i, i, 1, 1); if (k === 'brick') { q.fillRect(0, 0, 12, 1); q.fillRect(0, 4, 12, 1); q.fillRect(6, 0, 1, 4); q.fillRect(0, 4, 1, 4); } return x.createPattern(c, 'repeat'); };
+  let pat = 'k', size = 3, last = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left) / r.width * 240), Math.floor((e.clientY - r.top) / r.height * 320)]; };
+  const dot = (a, b) => { x.fillStyle = pats[pat] || (pats[pat] = mkPat(pat)); x.fillRect(a - Math.floor(size / 2), b - Math.floor(size / 2), size, size); };
+  const line = (a, b) => { let [x0, y0] = a; const [x1, y1] = b, dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1; let e = dx + dy; for (;;) { dot(x0, y0); if (x0 === x1 && y0 === y1) break; const e2 = 2 * e; if (e2 >= dy) { e += dy; x0 += sx; } if (e2 <= dx) { e += dx; y0 += sy; } } };
+  cv.onpointerdown = e => { if (last) return; cv.setPointerCapture(e.pointerId); last = pt(e); dot(...last); };
+  cv.onpointermove = e => { if (!last) return; const p = pt(e); line(last, p); last = p; };
+  cv.onpointerup = cv.onpointercancel = () => { last = null; };
+  $$('.pal [data-p]', w.body).forEach(b => b.onclick = () => { HW.click(); pat = b.dataset.p; $$('.pal [data-p]', w.body).forEach(z => z.classList.toggle('on', z === b)); });
+  $$('.pal [data-s]', w.body).forEach(b => b.onclick = () => { HW.click(); size = +b.dataset.s; $$('.pal [data-s]', w.body).forEach(z => z.classList.toggle('on', z === b)); });
+  $('[data-a="clear"]', w.body).onclick = async () => { if (await ask('Clear the canvas?', { ok: 'Clear' })) { x.fillStyle = '#fff'; x.fillRect(0, 0, 240, 320); } };
+  w.action('Save', async () => { const dir = FS.home() + '/Pictures', n = await ask('Save drawing', { input: FS.uniq(dir, 'Drawing', '.png'), ok: 'Save' }); if (!n) return; try { FS.write(dir + '/' + (/\.png$/i.test(n) ? n : n + '.png'), cv.toDataURL('image/png')); notify('paint', 'Saved', n + ' is in Pictures.', 'files'); } catch (e) { alertBox('Couldn’t save', e.message); } });
+} };
+
+// ---------- Camera (real phone camera → 1-bit Atkinson dither) ----------
+APP.camera = { open(w) {
+  w.body.innerHTML = `<div class="pad" style="align-items:center;text-align:center"><canvas class="photo" width="240" height="240" hidden></canvas><p class="hint">Take a photo with your phone. QOS turns it into a 1-bit picture.</p><label class="btn def" style="width:100%">◉ Take photo<input type="file" accept="image/*" capture="environment" hidden></label><label class="btn" style="width:100%">Choose from library<input type="file" accept="image/*" hidden></label><button class="btn" data-a="save" hidden style="width:100%">Save to Pictures</button><button class="btn" data-a="gal" style="width:100%">Open Pictures</button></div>`;
+  const cv = $('canvas', w.body), x = cv.getContext('2d');
+  $$('input[type=file]', w.body).forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (!f) return; const url = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { const W = 240, H = Math.round(im.height / im.width * W); cv.width = W; cv.height = Math.min(H, 360); x.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(url);
+      const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data, g = new Float32Array(cv.width * cv.height);
+      for (let i = 0; i < g.length; i++) g[i] = (p[i * 4] * .299 + p[i * 4 + 1] * .587 + p[i * 4 + 2] * .114);
+      let lo = 255, hi = 0; g.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); }); for (let i = 0; i < g.length; i++) g[i] = (g[i] - lo) / Math.max(1, hi - lo) * 255;
+      const Wd = cv.width; for (let y = 0; y < cv.height; y++) for (let xx = 0; xx < Wd; xx++) { const i = y * Wd + xx, o = g[i], n = o < 128 ? 0 : 255, er = (o - n) / 8; g[i] = n;
+        [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]].forEach(([a, b]) => { const xx2 = xx + a, y2 = y + b; if (xx2 >= 0 && xx2 < Wd && y2 < cv.height) g[y2 * Wd + xx2] += er; }); }
+      for (let i = 0; i < g.length; i++) { const v = g[i] > 127 ? 255 : 0; p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; }
+      x.putImageData(d, 0, 0); cv.hidden = false; $('.hint', w.body).hidden = true; $('[data-a="save"]', w.body).hidden = false; HW.beep(1400, .04, .1); HW.buzz(15); };
+    im.src = url; inp.value = ''; });
+  $('[data-a="save"]', w.body).onclick = () => { HW.click(); const dir = FS.home() + '/Pictures', n = FS.uniq(dir, 'Photo ' + new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }), '.png'); try { FS.write(dir + '/' + n, cv.toDataURL('image/png')); notify('camera', 'Saved', n, 'files'); } catch (e) { alertBox('Couldn’t save', e.message); } };
+  $('[data-a="gal"]', w.body).onclick = () => { HW.click(); launch('files', FS.home() + '/Pictures'); };
+} };
+
+// ---------- Music (chiptune, real audio) ----------
+const Chip = (() => {
+  const TR = [{ n: 'Desert 8-bit', bpm: 120, root: 57, prog: [[0, 3, 7], [-4, 0, 3], [3, 7, 10], [-2, 2, 5]] }, { n: 'Petra Loop', bpm: 96, root: 50, prog: [[0, 3, 7], [5, 8, 12], [-2, 2, 5], [3, 7, 10]] }, { n: 'Night Bus', bpm: 140, root: 52, prog: [[0, 3, 7], [-4, 0, 3], [-9, -5, -2], [-2, 2, 5]] }];
+  const M = { TR, i: 0, on: false, step: 0, next: 0, out: null, level: 0 }; const f = m => 440 * Math.pow(2, (m - 69) / 12);
+  const n = (fr, t, d, g, type = 'square') => { const c = HW.ctx, o = c.createOscillator(), gn = c.createGain(); o.type = type; o.frequency.setValueAtTime(fr, t); gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(gn).connect(M.out); o.start(t); o.stop(t + d + .02); };
+  const nz = (t, d, g) => { const c = HW.ctx, len = Math.ceil(c.sampleRate * d), b = c.createBuffer(1, len, c.sampleRate), x = b.getChannelData(0); for (let i = 0; i < len; i++) x[i] = Math.random() > .5 ? 1 : -1; const s = c.createBufferSource(), gn = c.createGain(); s.buffer = b; gn.gain.setValueAtTime(g, t); gn.gain.exponentialRampToValueAtTime(.0001, t + d); s.connect(gn).connect(M.out); s.start(t); };
+  setInterval(() => { if (!M.on || !HW.ctx) return; const tr = TR[M.i], sd = 60 / tr.bpm / 4;
+    while (M.next < HW.ctx.currentTime + .2) { const s = M.step % 16, ch = tr.prog[Math.floor(M.step / 16) % 4], t = M.next;
+      n(f(tr.root + [ch[0], ch[1], ch[2], ch[1] + 12][s % 4] + 12), t, sd * .9, .05); if (s % 4 === 0) n(f(tr.root + ch[0] - 12), t, sd * 3.5, .09, 'triangle');
+      if (s % 8 === 0) n(110, t, .12, .2, 'square'); if (s % 8 === 4) nz(t, .08, .1); if (s % 2 === 1) nz(t, .02, .03);
+      if ([0, 3, 6, 10, 12].includes(s)) n(f(tr.root + ch[(s / 3 | 0) % 3] + 24), t, sd * 1.6, .035, 'square');
+      M.next += sd; M.step++; M.level = 1; if (M.step >= 16 * 16) { M.step = 0; M.i = (M.i + 1) % TR.length; } } }, 50);
+  M.play = () => { const c = HW.audio(); if (!c || !S.sound) return false; if (!M.out) { M.out = c.createGain(); M.out.connect(c.destination); } M.out.gain.value = .6; M.on = true; M.next = c.currentTime + .05; return true; };
+  M.pause = () => { M.on = false; }; return M;
+})();
+APP.music = { open(w) {
+  const draw = () => { w.body.innerHTML = `<div class="pad music" style="text-align:center"><canvas class="cover" width="32" height="32"></canvas><div><b style="font-size:20px">${Chip.TR[Chip.i].n}</b><div>QOS Chip · ${Chip.TR[Chip.i].bpm} BPM</div></div><div class="vu">${'<i></i>'.repeat(10)}</div><div class="row" style="justify-content:center"><button class="btn" data-a="prev" aria-label="Previous">◀◀</button><button class="btn def" data-a="play" style="min-width:90px">${Chip.on ? '❚❚ Pause' : '▶ Play'}</button><button class="btn" data-a="next" aria-label="Next">▶▶</button></div><div class="list" style="border-top:1px solid #000">${Chip.TR.map((t, i) => `<button class="li ${i === Chip.i ? 'sel' : ''}" data-i="${i}"><span class="nm">${i + 1}. ${t.n}</span><small>${t.bpm}</small></button>`).join('')}</div></div>`;
+    const c = $('.cover', w.body).getContext('2d'); for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) { const v = Math.sin(x * .4 + Chip.i * 2) * Math.cos(y * .3 + Chip.i) + (y > 20 ? 1 : 0); c.fillStyle = (v + ((x + y) % 2) * .5) > .4 ? '#000' : '#fff'; c.fillRect(x, y, 1, 1); }
+    $$('[data-a]', w.body).forEach(b => b.onclick = () => { HW.click(); const a = b.dataset.a; if (a === 'play') { if (Chip.on) Chip.pause(); else if (!Chip.play()) alertBox('Sound is off', 'Turn on Sound in the control panel.'); } if (a === 'next') { Chip.i = (Chip.i + 1) % 3; Chip.step = 0; } if (a === 'prev') { Chip.i = (Chip.i + 2) % 3; Chip.step = 0; } draw(); });
+    $$('[data-i]', w.body).forEach(b => b.onclick = () => { HW.click(); Chip.i = +b.dataset.i; Chip.step = 0; if (!Chip.on) Chip.play(); draw(); }); };
+  draw(); const vu = setInterval(() => { if (!document.body.contains(w.el)) return clearInterval(vu); $$('.vu i', w.body).forEach((b, i) => b.style.height = (Chip.on ? 8 + Math.abs(Math.sin(Date.now() / 120 + i * 1.7)) * 52 : 4) + 'px'); }, 90);
+} };
+
+// ---------- Clock: time, alarm, timer, stopwatch ----------
+const CLK = Object.assign({ alarm: null, alarmOn: false }, Store.get('clock', {})); const TMR = { end: 0, total: 0 }; let lastAlarm = '';
+setInterval(() => { const d = new Date(), k = `${d.getHours()}:${d.getMinutes()}`;
+  if (CLK.alarmOn && CLK.alarm === `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` && lastAlarm !== k) { lastAlarm = k; ringing('Alarm', CLK.alarm); }
+  if (TMR.end && Date.now() >= TMR.end) { TMR.end = 0; ringing('Timer', `${Math.round(TMR.total / 60)} min done`); } }, 1000);
+function ringing(t, s) { let on = true; const loop = () => { if (!on) return; HW.buzz([300, 150, 300]); [0, .15, .3].forEach(d => HW.beep(1047, .1, .14, 'square', d)); setTimeout(loop, 1200); }; loop();
+  const m = modal(`<h3>⏰ ${esc(t)}</h3><p class="mono" style="font-size:34px">${esc(s)}</p><div class="row"><button class="btn def">Stop</button></div>`); $('button', m).onclick = () => { on = false; m.remove(); HW.click(); }; }
+APP.clock = { open(w) {
+  let tab = 'clock', sw = { run: false, st: 0, acc: 0, laps: [] }; const f2 = n => String(n).padStart(2, '0');
+  const swE = () => sw.acc + (sw.run ? Date.now() - sw.st : 0), swF = ms => `${f2(Math.floor(ms / 6e4))}:${f2(Math.floor(ms / 1e3) % 60)}.${f2(Math.floor(ms / 10) % 100)}`;
+  const draw = () => {
+    const d = new Date(); let html = `<div class="tabs">${['clock', 'alarm', 'timer', 'stopwatch'].map(t => `<button data-t="${t}" class="${t === tab ? 'on' : ''}">${t[0].toUpperCase() + t.slice(1)}</button>`).join('')}</div><div class="pad" style="align-items:center;text-align:center">`;
+    if (tab === 'clock') html += `<div class="big">${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: !S.h24 })}</div><div>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</div><div class="list" style="width:100%;border-top:1px solid #000">${[['Amman', 'Asia/Amman'], ['London', 'Europe/London'], ['New York', 'America/New_York'], ['Tokyo', 'Asia/Tokyo']].map(([n, z]) => { let t = ''; try { t = d.toLocaleTimeString('en-US', { timeZone: z, hour: 'numeric', minute: '2-digit', hour12: !S.h24 }); } catch (e) {} return `<div class="li"><span class="nm">${n}</span><small>${t}</small></div>`; }).join('')}</div>`;
+    if (tab === 'alarm') html += `<p>Rings while QOS is open on screen.</p><input type="time" value="${CLK.alarm || '07:00'}" aria-label="Alarm time" style="font:44px var(--mono);text-align:center"><button class="opt" data-a="tog" style="border:2px solid #000"><span>Alarm on</span><span class="chk ${CLK.alarmOn ? 'on' : ''}"><i></i></span></button>`;
+    if (tab === 'timer') { const left = TMR.end ? Math.max(0, (TMR.end - Date.now()) / 1000) : 0; html += TMR.end ? `<div class="big">${f2(Math.floor(left / 60))}:${f2(Math.floor(left % 60))}</div><button class="btn" data-a="cancel">Cancel</button>` : `<p>Pick a timer</p><div class="row" style="justify-content:center">${[1, 3, 5, 10, 15, 25, 45, 60].map(m => `<button class="btn" data-m="${m}">${m} min</button>`).join('')}</div>`; }
+    if (tab === 'stopwatch') html += `<div class="big">${swF(swE())}</div><div class="row" style="justify-content:center"><button class="btn" data-a="lap">${sw.run ? 'Lap' : 'Reset'}</button><button class="btn def" data-a="go">${sw.run ? 'Stop' : 'Start'}</button></div><div class="list" style="width:100%">${sw.laps.map((l, i) => `<div class="li"><span class="nm">Lap ${i + 1}</span><small>${swF(l)}</small></div>`).reverse().join('')}</div>`;
+    w.body.innerHTML = html + '</div>';
+    $$('[data-t]', w.body).forEach(b => b.onclick = () => { HW.click(); tab = b.dataset.t; draw(); });
+    const ti = $('input[type=time]', w.body); if (ti) ti.onchange = () => { CLK.alarm = ti.value; CLK.alarmOn = true; Store.set('clock', CLK); draw(); };
+    $$('[data-a],[data-m]', w.body).forEach(b => b.onclick = () => { HW.click(); const a = b.dataset.a;
+      if (b.dataset.m) { TMR.total = b.dataset.m * 60; TMR.end = Date.now() + TMR.total * 1000; }
+      if (a === 'tog') { CLK.alarmOn = !CLK.alarmOn; CLK.alarm = CLK.alarm || (ti && ti.value) || '07:00'; Store.set('clock', CLK); }
+      if (a === 'cancel') TMR.end = 0; if (a === 'go') { if (sw.run) { sw.acc = swE(); sw.run = false; } else { sw.st = Date.now(); sw.run = true; } }
+      if (a === 'lap') { if (sw.run) sw.laps.push(swE() - sw.laps.reduce((x, y) => x + y, 0)); else { sw.acc = 0; sw.laps = []; } } draw(); });
+  };
+  draw(); const iv = setInterval(() => { if (!document.body.contains(w.el)) return clearInterval(iv); if (w.el.hidden) return; if (tab === 'stopwatch' && sw.run) { const b = $('.big', w.body); if (b) b.textContent = swF(swE()); } else if (tab === 'clock' || (tab === 'timer' && TMR.end)) draw(); }, 60);
+} };
+
+// ---------- Calendar ----------
+APP.calendar = { open(w) {
+  const ev = Store.get('cal', {}), now = new Date(); let y = now.getFullYear(), m = now.getMonth(), sel = now.getDate(); const key = d => `${y}-${m + 1}-${d}`;
+  const draw = () => {
+    const first = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate(); w.title(new Date(y, m, 1).toLocaleDateString('en-US', { month: 'long', year: 'numeric' }));
+    let g = 'SMTWTFS'.split('').map(c => `<span>${c}</span>`).join('') + '<span></span>'.repeat(first);
+    for (let d = 1; d <= n; d++) g += `<button data-d="${d}" class="${y === now.getFullYear() && m === now.getMonth() && d === now.getDate() ? 't' : ''} ${d === sel ? 's' : ''}">${d}${(ev[key(d)] || []).length ? '<i></i>' : ''}</button>`;
+    const list = ev[key(sel)] || [];
+    w.body.innerHTML = `<div class="cal"><div class="row" style="padding:8px 10px 0;justify-content:space-between"><button class="btn" data-mv="-1">◀</button><button class="btn" data-mv="0">Today</button><button class="btn" data-mv="1">▶</button></div><div class="days">${g}</div><div class="pad" style="border-top:2px solid #000"><b>${new Date(y, m, sel).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b>${list.length ? list.map((e, i) => `<div class="row" style="justify-content:space-between;border:2px solid #000;padding:6px 10px"><span>${esc(e)}</span><button class="btn" data-x="${i}" style="min-height:32px" aria-label="Delete">✕</button></div>`).join('') : '<p>No events.</p>'}<div class="row"><input placeholder="New event" style="flex:1" aria-label="New event"><button class="btn def" data-add>Add</button></div></div></div>`;
+    $$('[data-d]', w.body).forEach(b => b.onclick = () => { HW.click(); sel = +b.dataset.d; draw(); });
+    $$('[data-mv]', w.body).forEach(b => b.onclick = () => { HW.click(); const v = +b.dataset.mv; if (!v) { y = now.getFullYear(); m = now.getMonth(); sel = now.getDate(); } else { m += v; if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; } sel = 1; } draw(); });
+    $$('[data-x]', w.body).forEach(b => b.onclick = () => { list.splice(+b.dataset.x, 1); ev[key(sel)] = list; Store.set('cal', ev); draw(); });
+    const add = () => { const inp = $('input', w.body), v = inp.value.trim(); if (!v) return; (ev[key(sel)] = list).push(v); Store.set('cal', ev); HW.click(); draw(); };
+    $('[data-add]', w.body).onclick = add; $('input', w.body).onkeydown = e => { if (e.key === 'Enter') add(); };
+  }; draw();
+} };
+
+// ---------- Terminal ----------
+APP.terminal = { open(w) {
+  let cwd = FS.home(); const hist = []; let hp = 0;
+  w.body.innerHTML = `<div class="term"><div class="out"></div><div class="in"><span class="pr"></span><input aria-label="Command" autocapitalize="off" autocomplete="off" spellcheck="false"></div></div>`;
+  const out = $('.out', w.body), inp = $('input', w.body), pr = $('.pr', w.body), term = $('.term', w.body);
+  const P = t => { const d = document.createElement('div'); d.className = 'ln'; d.textContent = t; out.appendChild(d); term.scrollTop = term.scrollHeight; };
+  const prompt = () => `${cwd.replace(FS.home(), '~')} $`; const upd = () => pr.textContent = prompt();
+  term.onclick = () => inp.focus();
+  const C = {
+    help: () => P('ls cd pwd cat echo[>file] mkdir touch rm mv\nopen <app|file>  calc <expr>  date  whoami\nbattery  vibrate [ms]  beep  qosfetch  about  clear'),
+    ls: a => { const it = FS.ls(FS.norm(a[0] || '.', cwd)); P(it.length ? it.map(([n, v]) => v.t === 'd' ? n + '/' : n).join('  ') : '(empty)'); },
+    cd: a => { const p = FS.norm(a[0] || '~', cwd); if (!FS.isDir(p)) throw new Error('cd: no such folder: ' + (a[0] || '')); cwd = p; },
+    pwd: () => P(cwd), cat: a => P(FS.read(FS.norm(a[0], cwd)).startsWith('data:image') ? '[picture — use open]' : FS.read(FS.norm(a[0], cwd))),
+    echo: (a, raw) => { const m = raw.match(/^echo\s+([\s\S]*?)\s*(>>?)\s*(\S+)$/); if (m) { const p = FS.norm(m[3], cwd); FS.write(p, (m[2] === '>>' && FS.exists(p) ? FS.read(p) : '') + m[1].replace(/^["']|["']$/g, '') + '\n'); } else P(raw.slice(5)); },
+    mkdir: a => a.forEach(d => FS.mkdir(FS.norm(d, cwd))), touch: a => a.forEach(f => { const p = FS.norm(f, cwd); if (!FS.exists(p)) FS.write(p, ''); }),
+    rm: a => a.forEach(f => FS.rm(FS.norm(f, cwd))), mv: a => FS.mv(FS.norm(a[0], cwd), FS.norm(a[1], cwd)),
+    open: a => { const t = (a[0] || '').toLowerCase(), id = APPS.find(([i, n]) => i === t || n.toLowerCase() === t); if (id) { if (EXTRA.some(x => x[0] === id[0]) && !S.installed.includes(id[0])) throw new Error(id[1] + ' is not installed. Get it in Store.'); return launch(id[0]); } openPath(FS.norm(a[0], cwd)); },
+    calc: (a, raw) => { const e = raw.slice(5).replace(/\^/g, '**'); if (!/^[\d\s.+\-*/()]+$/.test(e)) throw new Error('calc: numbers and + - * / ( ) only'); P(String(+Function('return (' + e + ')')().toFixed(10))); },
+    date: () => P(new Date().toString()), whoami: () => P(S.user), clear: () => out.innerHTML = '', about: () => P(`QOS Mobile ${VERSION}\n${COPY}`), beep: () => HW.beep(880, .2, .2),
+    battery: () => P(HW.bat ? `${Math.round(HW.bat.level * 100)}% ${HW.bat.charging ? '(charging)' : '(on battery)'}` : 'This browser doesn’t share the battery level.'),
+    vibrate: a => { const ok = navigator.vibrate && navigator.vibrate(+a[0] || 200); P(ok ? 'bzzz' : 'This phone or browser doesn’t allow vibration.'); },
+    qosfetch: () => P(`  ┌──────┐  ${S.user}@qos\n  │ ▪  ▪ │  OS: QOS Mobile ${VERSION}\n  │ ╰──╯ │  Screen: ${innerWidth}×${innerHeight} @${devicePixelRatio || 1}x\n  └──────┘  Storage: ${fmtSize(Store.bytes())}\n            Uptime: ${Math.floor((Date.now() - BOOT_AT) / 60000)} min\n            ${COPY}`),
+  };
+  const run = raw => { raw = raw.trim(); P(prompt() + ' ' + raw); if (!raw) return; hist.push(raw); hp = hist.length; const a = raw.split(/\s+/), c = a.shift(); try { if (!C[c]) throw new Error(c + ': not found (type help)'); C[c](a, raw); } catch (e) { P('! ' + e.message); } upd(); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { run(inp.value); inp.value = ''; } if (e.key === 'ArrowUp') { hp = Math.max(0, hp - 1); inp.value = hist[hp] || ''; } if (e.key === 'ArrowDown') { hp = Math.min(hist.length, hp + 1); inp.value = hist[hp] || ''; } };
+  P(`QOS Mobile ${VERSION} — type help`); upd();
+} };
+
+// ---------- Snake ----------
+APP.snake = { open(w) {
+  w.body.innerHTML = `<div class="snake"><div class="row" style="justify-content:space-between;width:100%"><b class="sc">Score 0</b><b class="hs">Best ${Store.get('snake', 0)}</b></div><canvas width="160" height="160" aria-label="Snake"></canvas><div class="dpad"><span></span><button data-d="0,-1" aria-label="Up">▲</button><span></span><button data-d="-1,0" aria-label="Left">◀</button><button data-d="0,1" aria-label="Down">▼</button><button data-d="1,0" aria-label="Right">▶</button></div></div>`;
+  const cv = $('canvas', w.body), x = cv.getContext('2d'), N = 16, C = 10; let sn, dir, nd, food, sc, alive = false, iv;
+  const place = () => { do food = [Math.random() * N | 0, Math.random() * N | 0]; while (sn.some(s => s[0] === food[0] && s[1] === food[1])); };
+  const draw = () => { x.fillStyle = '#fff'; x.fillRect(0, 0, 160, 160); x.fillStyle = '#000'; for (let i = 0; i < 160; i += 2) for (let j = (i / 2) % 2 ? 1 : 0; j < 160; j += 8) { } sn.forEach(([a, b], i) => { x.fillRect(a * C + 1, b * C + 1, C - 2, C - 2); if (!i) { x.clearRect(a * C + 3, b * C + 3, 2, 2); x.clearRect(a * C + 6, b * C + 3, 2, 2); } });
+    for (let i = 0; i < C - 2; i++) for (let j = 0; j < C - 2; j++) if ((i + j) % 2 === 0) x.fillRect(food[0] * C + 1 + i, food[1] * C + 1 + j, 1, 1); $('.sc', w.body).textContent = 'Score ' + sc; };
+  const reset = () => { sn = [[8, 8], [7, 8], [6, 8]]; dir = [1, 0]; nd = dir; sc = 0; place(); draw(); };
+  const tick = () => { if (w.el.hidden) return; dir = nd; const hd = [sn[0][0] + dir[0], sn[0][1] + dir[1]];
+    if (hd[0] < 0 || hd[1] < 0 || hd[0] >= N || hd[1] >= N || sn.some(s => s[0] === hd[0] && s[1] === hd[1])) { alive = false; clearInterval(iv); HW.buzz(200); HW.beep(110, .3, .2); const best = Math.max(sc, Store.get('snake', 0)); Store.set('snake', best); $('.hs', w.body).textContent = 'Best ' + best; return; }
+    sn.unshift(hd); if (hd[0] === food[0] && hd[1] === food[1]) { sc++; HW.beep(660 + sc * 30, .05, .1); HW.buzz(10); place(); } else sn.pop(); draw(); };
+  const turn = d => { if (d[0] === -dir[0] && d[1] === -dir[1]) return; nd = d; if (!alive) { reset(); nd = d; alive = true; clearInterval(iv); iv = setInterval(tick, 140); } };
+  $$('[data-d]', w.body).forEach(b => b.onpointerdown = e => { e.preventDefault(); HW.buzz(5); turn(b.dataset.d.split(',').map(Number)); });
+  let s0 = null; cv.onpointerdown = e => s0 = [e.clientX, e.clientY]; cv.onpointerup = e => { if (!s0) return; const dx = e.clientX - s0[0], dy = e.clientY - s0[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) > 20) turn(Math.abs(dx) > Math.abs(dy) ? [Math.sign(dx), 0] : [0, Math.sign(dy)]); s0 = null; };
+  w.el.tabIndex = -1; w.el.onkeydown = e => { const d = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key]; if (d) { e.preventDefault(); turn(d); } };
+  reset();
+}, close() { } };
+
+// ---------- Compass + level (real phone sensors) ----------
+APP.compass = { open(w) {
+  w.body.innerHTML = `<div class="pad" style="align-items:center;text-align:center"><div class="dial"><svg class="rose" viewBox="0 0 100 100"><g font-family="VT323,monospace" font-size="14" text-anchor="middle"><text x="50" y="16">N</text><text x="88" y="54">E</text><text x="50" y="94">S</text><text x="12" y="54">W</text></g><path d="M50 20L56 50L50 80L44 50Z" fill="#000"/><path d="M50 50L56 50L50 80L44 50Z" fill="#fff" stroke="#000"/></svg></div><div class="big" style="font-size:56px"><span class="hd">--</span>°</div><div class="level"><i></i></div><p class="msg">Tap Start to use the phone’s compass and tilt sensor.</p><button class="btn def" data-go>Start sensors</button></div>`;
+  const rose = $('.rose', w.body), bub = $('.level i', w.body);
+  const on = e => { let hd = null; if (typeof e.webkitCompassHeading === 'number') hd = e.webkitCompassHeading; else if (e.alpha != null) hd = 360 - e.alpha;
+    if (hd != null) { rose.style.transform = `rotate(${-hd}deg)`; $('.hd', w.body).textContent = Math.round(hd) % 360; }
+    if (e.beta != null) { const gx = clamp(e.gamma / 45, -1, 1), gy = clamp((e.beta) / 45, -1, 1); bub.style.transform = `translate(${gx * 80}px,${gy * 80}px)`; $('.msg', w.body).textContent = Math.abs(e.beta) < 2 && Math.abs(e.gamma) < 2 ? 'Level' : `Tilt ${Math.round(e.beta)}° · ${Math.round(e.gamma)}°`; } };
+  $('[data-go]', w.body).onclick = async () => { HW.click(); try { if (window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission && await DeviceOrientationEvent.requestPermission() !== 'granted') throw 0; } catch (e) { $('.msg', w.body).textContent = 'Permission was not given.'; return; }
+    addEventListener('deviceorientationabsolute', on); addEventListener('deviceorientation', on); $('[data-go]', w.body).hidden = true; $('.msg', w.body).textContent = 'Lay the phone flat to read the level.';
+    setTimeout(() => { if ($('.hd', w.body).textContent === '--') $('.msg', w.body).textContent = 'No sensor data here. Open QOS from its own web address on a phone.'; }, 2500); };
+  w.stop = () => { removeEventListener('deviceorientationabsolute', on); removeEventListener('deviceorientation', on); };
+}, close(w) { w.stop && w.stop(); } };
+
+// ---------- Settings ----------
+APP.settings = { open(w) { this.draw(w); }, show(w) { this.draw(w); }, draw(w) {
+  const tg = (k, l, s) => `<button class="opt" data-k="${k}"><span>${l}<small>${s}</small></span><span class="chk ${S[k] ? 'on' : ''}"><i></i></span></button>`;
+  w.body.innerHTML = `<div class="list">${tg('sound', 'Sound', 'Clicks, chimes, music')}${tg('haptics', 'Vibration', 'Buzz on taps (Android)')}${tg('inv', 'Invert screen', 'White on black')}${tg('h24', '24-hour time', '')}${tg('awake', 'Keep screen on', 'While QOS is open')}
+   <button class="opt" data-a="wall"><span>Wallpaper<small>${WALLS[S.wall][0]}</small></span><span>›</span></button>
+   <button class="opt" data-a="pin"><span>Passcode<small>${S.pin ? 'On · 4 digits' : 'Off'}</small></span><span>›</span></button>
+   <button class="opt" data-a="name"><span>Your name<small>${esc(S.user)}</small></span><span>›</span></button>
+   <button class="opt" data-a="full"><span>Full screen<small>Hide the browser bars</small></span><span>›</span></button>
+   <button class="opt" data-a="install"><span>Install on home screen<small>Run QOS like a real app</small></span><span>›</span></button>
+   <div class="opt"><span>Storage<small>${fmtSize(Store.bytes())} of about 5 MB used</small></span></div>
+   <button class="opt" data-a="erase"><span>Erase QOS<small>Delete all files and settings</small></span><span>›</span></button>
+   <div class="pad" style="text-align:center;align-items:center"><img src="${ICON('logo')}" alt="" style="width:48px;height:48px"><b>QOS Mobile ${VERSION}</b><small>Screen ${innerWidth}×${innerHeight} @${devicePixelRatio || 1}x</small><small id="copy">${COPY}</small></div></div>`;
+  $$('[data-k]', w.body).forEach(b => b.onclick = async () => { HW.click(); const k = b.dataset.k; S[k] = !S[k]; saveS(); applyS(); if (k === 'awake') { const ok = await HW.keepAwake(S[k]); if (S[k] && !ok) { S[k] = false; saveS(); alertBox('Not allowed here', 'Keeping the screen on works when QOS runs from its own web address.'); } } this.draw(w); drawStatus(); });
+  $$('[data-a]', w.body).forEach(b => b.onclick = async () => { HW.click(); const a = b.dataset.a;
+    if (a === 'wall') { const r = await sheet('Wallpaper', WALLS.map(x => x[0])); if (r >= 0) { S.wall = r; saveS(); applyS(); } }
+    if (a === 'pin') { if (S.pin) { if (await ask('Turn off passcode?', { ok: 'Turn off' })) { S.pin = ''; saveS(); } } else { const p = await ask('New passcode', { text: '4 digits', input: '', ok: 'Next' }); if (p && /^\d{4}$/.test(p)) { const p2 = await ask('Type it again', { input: '', ok: 'Set' }); if (p2 === p) { S.pin = p; saveS(); notify('settings', 'Passcode on', 'You’ll enter it when you unlock.'); } else alertBox('Didn’t match', 'Try again.'); } else if (p !== null) alertBox('Use 4 digits', 'For example 2580.'); } }
+    if (a === 'name') { const n = await ask('Your name', { input: S.user, ok: 'Save', text: 'Your files stay where they are.' }); if (n) { const old = FS.home(); S.user = n.replace(/[^\w .-]/g, '').slice(0, 20) || S.user; saveS(); try { if (old !== FS.home()) FS.mv(old, FS.home()); } catch (e) {} } }
+    if (a === 'full') { if (!(await HW.fullscreen())) alertBox('Not allowed here', 'Use “Install on home screen” for a full-screen app.'); }
+    if (a === 'install') alertBox('Install QOS', 'Android (Chrome): menu ⋮ → Add to Home screen.\niPhone (Safari): Share → Add to Home Screen.\n\nThe install works best from QOS’s own web address (the qos-mobile-app files).');
+    if (a === 'erase' && await ask('Erase everything?', { text: 'All files, photos, notes and settings will be deleted.', ok: 'Erase' })) { Store.clear(); location.reload(); }
+    this.draw(w); });
+} };
+
+// ===================== QOS Mobile · Store + internet apps =====================
+const NET = {
+  async json(url, ms = 9000) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+    try { const r = await fetch(url, { signal: c.signal }); if (!r.ok) throw Object.assign(new Error('HTTP ' + r.status), { http: true }); return await r.json(); }
+    catch (e) { if (e.http) throw e; throw new Error(navigator.onLine ? 'BLOCKED' : 'OFFLINE'); } finally { clearTimeout(t); }
+  },
+  why(e) { return e.message === 'OFFLINE' ? 'No internet connection. Check Wi-Fi or mobile data.' : e.message === 'BLOCKED' ? 'This view can’t reach the internet. Live apps work when QOS runs from its own web address. See Store → Help.' : 'The service didn’t answer (' + e.message + '). Try again in a moment.'; },
+  fail(box, e, retry) { box.innerHTML = `<div class="pad" style="text-align:center;align-items:center"><img src="${ICON('web')}" alt="" style="width:48px;height:48px"><b>Can’t load</b><p>${esc(NET.why(e))}</p>${retry ? '<button class="btn def" data-retry>Try again</button>' : ''}</div>`; const b = $('[data-retry]', box); if (b) b.onclick = () => { HW.click(); retry(); }; },
+  loading(box, t = 'Loading') { box.innerHTML = `<div class="pad" style="align-items:center"><div class="pb" style="width:180px;height:16px;border:2px solid #000;padding:2px"><i style="display:block;height:100%;width:0;background:#000"></i></div><p class="mono" style="font-size:22px">${esc(t)}…</p></div>`; const i = $('.pb i', box); let k = 0; const iv = setInterval(() => { if (!document.body.contains(i)) return clearInterval(iv); k = (k + 1) % 11; i.style.width = k * 10 + '%'; }, 120); },
+  link: (url, label, cls = 'btn') => /^https:\/\//.test(url) ? `<a class="${cls}" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;color:inherit">${label}</a>` : '',
+};
+const isInstalled = id => S.installed.includes(id);
+
+// ---------- Store ----------
+const PLAY = [['WhatsApp', 'com.whatsapp', 'Messages and calls'], ['YouTube', 'com.google.android.youtube', 'Videos'], ['Google Maps', 'com.google.android.apps.maps', 'Maps and directions'], ['Claude', 'com.anthropic.claude', 'AI assistant'], ['Careem', 'com.careem.acma', 'Rides and delivery'], ['Telegram', 'org.telegram.messenger', 'Messages'], ['Duolingo', 'com.duolingo', 'Learn languages'], ['Spotify', 'com.spotify.music', 'Music and podcasts']];
+APP.store = { open(w) { w.tab = 'qos'; this.draw(w); }, show(w) { this.draw(w); }, draw(w) {
+  const tabs = `<div class="tabs"><button data-t="qos" class="${w.tab === 'qos' ? 'on' : ''}">QOS apps</button><button data-t="play" class="${w.tab === 'play' ? 'on' : ''}">Google Play</button><button data-t="help" class="${w.tab === 'help' ? 'on' : ''}">Help</button></div>`;
+  if (w.tab === 'qos') w.body.innerHTML = tabs + `<div class="list">${EXTRA.map(([id, n, d, k]) => `<div class="li"><img src="${ICON(id)}" alt=""><span class="nm">${n}<br><small style="font-family:var(--font);font-size:13px">${d}${k === 'net' ? ' · needs internet' : k === 'ai' ? ' · AI' : ''}</small></span>${isInstalled(id) ? `<button class="btn" data-open="${id}" style="min-height:36px">Open</button><button class="btn" data-rm="${id}" style="min-height:36px" aria-label="Remove ${n}">✕</button>` : `<button class="btn def" data-get="${id}" style="min-height:36px">Get</button>`}</div>`).join('')}</div>`;
+  if (w.tab === 'play') {
+    w.body.innerHTML = tabs + `<div class="pad"><p>Search the real Google Play Store. On Android it opens the Play Store app; on a computer or iPhone it opens the Play website.</p><input id="pq" placeholder="Search apps and games" aria-label="Search Google Play"><span id="pgo"></span></div><div class="list">${PLAY.map(([n, id, d]) => `<a class="li" href="https://play.google.com/store/apps/details?id=${id}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none"><img src="${ICON('store')}" alt=""><span class="nm">${n}<br><small style="font-family:var(--font);font-size:13px">${d}</small></span><small>Play ↗</small></a>`).join('')}</div>`;
+    const q = $('#pq', w.body), go = $('#pgo', w.body); const upd = () => { const v = q.value.trim(); go.innerHTML = NET.link(`https://play.google.com/store/search?q=${encodeURIComponent(v || 'apps')}&c=apps`, v ? `Search Play for “${esc(v)}” ↗` : 'Open Google Play ↗', 'btn def'); }; q.oninput = upd; upd();
+  }
+  if (w.tab === 'help') w.body.innerHTML = tabs + `<div class="pad"><b>Live internet apps</b><p>Web, Wiki, News, Weather and live currency rates use the internet. Inside the Claude preview the internet is blocked for safety, so they show a message there.</p><b>Make it fully work</b><p>1. Put the qos-mobile-app files on GitHub Pages (free).<br>2. Open that https address on your phone.<br>3. Android: ⋮ → Add to Home screen. iPhone: Share → Add to Home Screen.</p><p>Then QOS opens full screen like a real app, the live apps load, and the compass, vibration and keep-awake work.</p><b>Ask Q</b><p>The AI assistant runs inside the Claude link. In the installed app it shows a note instead.</p><b>Google Play</b><p>A web app can’t install Android apps by itself. The Play tab opens the real Play Store, where you install with one tap.</p><small id="copy">${COPY}</small></div>`;
+  $$('[data-t]', w.body).forEach(b => b.onclick = () => { HW.click(); w.tab = b.dataset.t; this.draw(w); });
+  $$('[data-get]', w.body).forEach(b => b.onclick = async () => { HW.click(); const id = b.dataset.get; b.disabled = true; for (let i = 0; i <= 5; i++) { b.textContent = '▮'.repeat(i) + '▯'.repeat(5 - i); await sleep(90); }
+    S.installed.push(id); saveS(); buildHome(); HW.beep(1319, .08, .1); HW.buzz(20); this.draw(w); notify(id, 'Installed', `${NAME[id]} is on your home screen.`, id); });
+  $$('[data-rm]', w.body).forEach(b => b.onclick = async () => { HW.click(); const id = b.dataset.rm; if (!(await ask(`Remove ${NAME[id]}?`, { text: 'Its saved data stays on the phone.', ok: 'Remove' }))) return; S.installed = S.installed.filter(x => x !== id); saveS(); if (WM.wins[id]) closeApp(id); buildHome(); this.draw(w); });
+  $$('[data-open]', w.body).forEach(b => b.onclick = () => { HW.click(); launch(b.dataset.open); });
+} };
+
+// ---------- Web ----------
+APP.web = { open(w) {
+  const marks = Store.get('marks', [['Google', 'https://www.google.com'], ['YouTube', 'https://m.youtube.com'], ['Wikipedia', 'https://www.wikipedia.org'], ['GitHub', 'https://github.com'], ['Gmail', 'https://mail.google.com'], ['Maps', 'https://maps.google.com']]);
+  const hist = Store.get('webhist', []);
+  const draw = () => {
+    w.body.innerHTML = `<div class="pad"><input id="url" placeholder="Search or type a web address" inputmode="url" autocapitalize="off" aria-label="Address"><span id="go"></span><p style="font-size:13px">${window.QOSNative ? 'Pages open in QOS Browser. Search uses Google.' : 'Pages open in your phone’s real browser. Search uses Google.'}</p></div><div class="li" style="background:#fff var(--d50);font-weight:700;min-height:36px"><span style="background:#fff;padding:0 6px">Bookmarks</span></div><div class="list">${marks.map(([n, u], i) => `<div class="li">${NET.link(u, `<img src="${ICON('web')}" alt="" style="width:28px;height:28px"> ${esc(n)}`, 'nm')}<small>${esc(u.replace(/^https:\/\/(www\.)?/, '').slice(0, 22))}</small><button class="btn" data-x="${i}" style="min-height:32px" aria-label="Remove bookmark">✕</button></div>`).join('')}</div>${hist.length ? `<div class="li" style="background:#fff var(--d50);font-weight:700;min-height:36px"><span style="background:#fff;padding:0 6px">Recent</span></div><div class="list">${hist.slice(0, 8).map(u => `<div class="li">${NET.link(u, esc(u.replace(/^https:\/\//, '')), 'nm')}</div>`).join('')}</div>` : ''}`;
+    const inp = $('#url', w.body), go = $('#go', w.body);
+    const target = v => /^https?:\/\//i.test(v) ? v.replace(/^http:/i, 'https:') : /^[\w-]+(\.[\w-]+)+(\/.*)?$/.test(v) ? 'https://' + v : 'https://www.google.com/search?q=' + encodeURIComponent(v);
+    const upd = () => { const v = inp.value.trim(); go.innerHTML = v ? NET.link(target(v), 'Open ↗', 'btn def') + ' <button class="btn" data-bm>☆ Bookmark</button>' : ''; const a = $('a', go); if (a) a.onclick = () => { hist.unshift(target(v)); Store.set('webhist', [...new Set(hist)].slice(0, 20)); };
+      const bm = $('[data-bm]', go); if (bm) bm.onclick = async () => { const n = await ask('Bookmark name', { input: v.replace(/^https?:\/\//, '').split('/')[0], ok: 'Save' }); if (n) { marks.push([n, target(v)]); Store.set('marks', marks); draw(); } }; };
+    inp.oninput = upd; inp.onkeydown = e => { if (e.key === 'Enter') { const a = $('a', go); if (a) a.click(); } };
+    $$('[data-x]', w.body).forEach(b => b.onclick = () => { marks.splice(+b.dataset.x, 1); Store.set('marks', marks); draw(); });
+  }; draw();
+} };
+
+// ---------- Wiki (Wikipedia API) ----------
+APP.wiki = { open(w) {
+  w.lang = Store.get('wikilang', 'en');
+  const top = () => `<div class="pad" style="gap:8px"><div class="row"><input id="wq" placeholder="${w.lang === 'ar' ? 'ابحث في ويكيبيديا' : 'Search Wikipedia'}" style="flex:1" dir="auto" aria-label="Search Wikipedia"><button class="btn" data-lang>${w.lang.toUpperCase()}</button></div><div class="row"><button class="btn" data-rand>Random article</button></div></div><div id="wr"></div>`;
+  const base = () => `https://${w.lang}.wikipedia.org`;
+  const home = () => { w.back = null; w.title('Wiki'); w.body.innerHTML = top(); bind(); };
+  const bind = () => {
+    const q = $('#wq', w.body), out = $('#wr', w.body); let t;
+    q.oninput = () => { clearTimeout(t); const v = q.value.trim(); if (!v) { out.innerHTML = ''; return; } t = setTimeout(async () => { try { const r = await NET.json(`${base()}/w/api.php?action=opensearch&search=${encodeURIComponent(v)}&limit=10&namespace=0&format=json&origin=*`);
+      out.innerHTML = r[1].length ? `<div class="list">${r[1].map(n => `<button class="li" data-a="${esc(n)}" dir="auto"><img src="${ICON('wiki')}" alt=""><span class="nm">${esc(n)}</span></button>`).join('')}</div>` : '<p class="empty">No articles found.</p>';
+      $$('[data-a]', out).forEach(b => b.onclick = () => { HW.click(); article(b.dataset.a); }); } catch (e) { NET.fail(out, e); } }, 300); };
+    $('[data-lang]', w.body).onclick = () => { HW.click(); w.lang = w.lang === 'en' ? 'ar' : 'en'; Store.set('wikilang', w.lang); home(); };
+    $('[data-rand]', w.body).onclick = () => { HW.click(); article(null); };
+  };
+  const article = async title => {
+    w.back = () => home(); NET.loading(w.body, 'Opening');
+    try { const d = await NET.json(title ? `${base()}/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/ /g, '_'))}` : `${base()}/api/rest_v1/page/random/summary`);
+      w.title(d.title || 'Wiki'); const url = d.content_urls && d.content_urls.mobile && d.content_urls.mobile.page;
+      w.body.innerHTML = `<div class="pad" dir="auto"><h2 style="font-size:24px">${esc(d.title || '')}</h2>${d.description ? `<i>${esc(d.description)}</i>` : ''}<p style="font-size:17px;line-height:1.5">${esc(d.extract || 'No summary.')}</p>${url ? NET.link(url, 'Read full article ↗', 'btn def') : ''}<button class="btn" data-more>Random article</button></div>`;
+      $('[data-more]', w.body).onclick = () => { HW.click(); article(null); };
+    } catch (e) { NET.fail(w.body, e, () => article(title)); }
+  };
+  home();
+} };
+
+// ---------- News (Hacker News API) ----------
+APP.news = { open(w) { this.load(w); }, async load(w) {
+  NET.loading(w.body, 'Getting stories'); w.action('↻', () => this.load(w));
+  try { const ids = (await NET.json('https://hacker-news.firebaseio.com/v0/topstories.json')).slice(0, 20);
+    const items = (await Promise.all(ids.map(id => NET.json(`https://hacker-news.firebaseio.com/v0/item/${id}.json`).catch(() => null)))).filter(Boolean);
+    const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'news.ycombinator.com'; } };
+    w.body.innerHTML = `<div class="li" style="background:#fff var(--d50);min-height:36px"><span style="background:#fff;padding:0 6px;font-weight:700">Top on Hacker News · ${new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span></div><div class="list">${items.map((it, i) => { const u = it.url && /^https:\/\//.test(it.url) ? it.url : `https://news.ycombinator.com/item?id=${it.id}`;
+      return `<a class="li" href="${esc(u)}" target="_blank" rel="noopener noreferrer" style="color:inherit;text-decoration:none;align-items:flex-start"><b class="mono" style="font-size:22px;width:28px">${i + 1}</b><span class="nm" style="white-space:normal">${esc(it.title || '')}<br><small style="font-family:var(--font);font-size:12px">${esc(host(u))} · ▲${it.score || 0} · ${it.descendants || 0} comments</small></span></a>`; }).join('')}</div>`;
+  } catch (e) { NET.fail(w.body, e, () => this.load(w)); }
+} };
+
+// ---------- Weather (Open-Meteo, no key) ----------
+const WX = c => c === 0 ? ['Clear', '☀'] : c <= 2 ? ['Partly cloudy', '⛅'] : c === 3 ? ['Cloudy', '☁'] : c <= 48 ? ['Fog', '≋'] : c <= 57 ? ['Drizzle', '☂'] : c <= 67 ? ['Rain', '☂'] : c <= 77 ? ['Snow', '❄'] : c <= 82 ? ['Showers', '☂'] : c <= 86 ? ['Snow showers', '❄'] : ['Thunderstorm', '⚡'];
+APP.weather = { open(w) { w.action('↻', () => this.load(w, true)); this.load(w); }, async load(w, refresh) {
+  NET.loading(w.body, 'Finding you');
+  let loc = Store.get('wxloc', null);
+  if (!loc || refresh) loc = await new Promise(r => { if (!navigator.geolocation) return r(null); navigator.geolocation.getCurrentPosition(p => r({ lat: +p.coords.latitude.toFixed(2), lon: +p.coords.longitude.toFixed(2), name: 'Here' }), () => r(null), { timeout: 7000, maximumAge: 9e5 }); });
+  if (!loc) loc = { lat: 31.95, lon: 35.93, name: 'Amman' }; Store.set('wxloc', loc);
+  try { const d = await NET.json(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=7`);
+    const c = d.current, [txt, sym] = WX(c.weather_code);
+    w.body.innerHTML = `<div class="pad" style="align-items:center;text-align:center"><small>${esc(loc.name)} · ${loc.lat}°, ${loc.lon}°</small><div style="font-size:72px;line-height:1">${sym}</div><div class="big">${Math.round(c.temperature_2m)}°C</div><b>${txt}</b><p class="mono" style="font-size:20px">Feels ${Math.round(c.apparent_temperature)}° · Wind ${Math.round(c.wind_speed_10m)} km/h · Humidity ${c.relative_humidity_2m}%</p></div><div class="list" style="border-top:2px solid #000">${d.daily.time.map((t, i) => `<div class="li"><span class="nm">${i ? new Date(t + 'T12:00').toLocaleDateString('en-US', { weekday: 'long' }) : 'Today'}</span><span style="font-size:22px">${WX(d.daily.weather_code[i])[1]}</span><small>${Math.round(d.daily.temperature_2m_min[i])}° / ${Math.round(d.daily.temperature_2m_max[i])}°</small></div>`).join('')}</div><p class="empty" style="font-size:12px;padding:12px">Weather data by Open-Meteo.com</p>`;
+  } catch (e) { NET.fail(w.body, e, () => this.load(w)); }
+} };
+
+// ---------- Ask Q (AI, works inside the Claude link) ----------
+let SAMPLE = null; (async () => { try { if (window.claude && window.claude.use) SAMPLE = await window.claude.use('sample'); } catch (e) {} })();
+APP.ask = { open(w) {
+  const msgs = []; let busy = false, ctrl = null;
+  w.body.innerHTML = `<div class="list" id="chat" style="flex:1;overflow:auto"></div><div class="row" style="padding:8px;border-top:2px solid #000;flex-wrap:nowrap"><input id="aq" placeholder="Ask anything" style="flex:1" dir="auto" aria-label="Ask Q"><button class="btn def" data-send>Ask</button></div>`;
+  const chat = $('#chat', w.body), q = $('#aq', w.body);
+  const add = (who, text) => { const d = h(`<div class="pad" style="border-bottom:1px solid #000;gap:4px"><b>${who}</b><p style="white-space:pre-wrap;font-size:16px;line-height:1.45;-webkit-user-select:text;user-select:text" dir="auto"></p></div>`); $('p', d).textContent = text; chat.appendChild(d); chat.scrollTop = chat.scrollHeight; return $('p', d); };
+  add('Q', SAMPLE ? 'Hi! Ask me anything. I keep answers short.' : 'Ask Q works inside the Claude link. In the installed app this assistant isn’t connected.');
+  const send = async () => { const v = q.value.trim(); if (!v || busy) return; if (!SAMPLE) { add('Q', 'Not connected here. Open QOS from the Claude link to use Ask Q.'); return; } HW.click();
+    q.value = ''; add(S.user, v); msgs.push({ role: 'user', content: v }); const p = add('Q', '…'); busy = true; ctrl = new AbortController();
+    try { const r = await SAMPLE([{ role: 'user', content: 'You are Q, the assistant inside QOS, a retro 1-bit phone OS. Answer in plain text, no markdown, under 120 words unless asked for more. Conversation so far follows as JSON; answer the last user message.\n' + JSON.stringify(msgs.slice(-10)) }], { onText: ({ text }) => { p.textContent = text; chat.scrollTop = chat.scrollHeight; }, signal: ctrl.signal, cache: false, modelTier: 'quick' });
+      p.textContent = r.text; msgs.push({ role: 'assistant', content: r.text }); }
+    catch (e) { p.textContent = e && e.code === 'rate_limited' ? 'Too many questions right now. Wait a minute.' : e && e.code === 'not_granted' ? 'Ask Q wasn’t allowed in this view.' : 'Couldn’t answer: ' + (e && e.message || 'unknown error'); }
+    busy = false; };
+  $('[data-send]', w.body).onclick = send; q.onkeydown = e => { if (e.key === 'Enter') send(); };
+}, close() { } };
+
+// ---------- Dice ----------
+APP.dice = { open(w) {
+  let n = 2, vals = [1, 1];
+  const face = v => { const P = { 1: [[1, 1]], 2: [[0, 0], [2, 2]], 3: [[0, 0], [1, 1], [2, 2]], 4: [[0, 0], [2, 0], [0, 2], [2, 2]], 5: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2]], 6: [[0, 0], [2, 0], [0, 1], [2, 1], [0, 2], [2, 2]] }[v]; return `<svg viewBox="0 0 30 30" style="width:110px;height:110px;border:3px solid #000;border-radius:14px;box-shadow:4px 4px 0 #000;background:#fff">${P.map(([x, y]) => `<rect x="${5 + x * 8}" y="${5 + y * 8}" width="5" height="5"/>`).join('')}</svg>`; };
+  const draw = () => { w.body.innerHTML = `<div class="pad" style="align-items:center;text-align:center;flex:1;justify-content:center"><div class="row" style="justify-content:center;gap:16px">${vals.map(face).join('')}</div><div class="big">${vals.reduce((a, b) => a + b, 0)}</div><button class="btn def" data-r style="width:100%;min-height:64px;font-size:22px">Roll</button><div class="row" style="justify-content:center">${[1, 2, 3, 4, 5, 6].map(k => `<button class="btn ${k === n ? 'on' : ''}" data-n="${k}">${k}</button>`).join('')}</div><small>Shake the phone to roll</small></div>`;
+    $('[data-r]', w.body).onclick = roll; $$('[data-n]', w.body).forEach(b => b.onclick = () => { HW.click(); n = +b.dataset.n; vals = Array(n).fill(1); draw(); }); };
+  const roll = async () => { for (let i = 0; i < 6; i++) { vals = vals.map(() => 1 + (Math.random() * 6 | 0)); draw(); HW.beep(400 + i * 80, .03, .08); await sleep(60); } HW.buzz(30); };
+  let last = 0; const shake = e => { const a = e.accelerationIncludingGravity; if (!a || w.el.hidden) return; const m = Math.hypot(a.x, a.y, a.z); if (m > 22 && Date.now() - last > 900) { last = Date.now(); roll(); } };
+  addEventListener('devicemotion', shake); w.stop = () => removeEventListener('devicemotion', shake); draw();
+}, close(w) { w.stop && w.stop(); } };
+
+// ---------- Counter ----------
+APP.counter = { open(w) {
+  const st = Store.get('counter', { n: 0, label: 'Count' });
+  const draw = () => { w.body.innerHTML = `<div class="pad" style="flex:1;align-items:center;justify-content:center;text-align:center"><button class="btn" data-l>${esc(st.label)} ✎</button><div class="big" style="font-size:110px">${st.n}</div><button class="btn def" data-p style="width:100%;min-height:140px;font-size:48px">+1</button><div class="row" style="width:100%"><button class="btn" data-m style="flex:1">−1</button><button class="btn" data-z style="flex:1">Reset</button></div></div>`;
+    const save = () => { Store.set('counter', st); draw(); };
+    $('[data-p]', w.body).onclick = () => { st.n++; HW.click(); save(); }; $('[data-m]', w.body).onclick = () => { st.n--; HW.click(); save(); };
+    $('[data-z]', w.body).onclick = async () => { if (await ask('Reset to 0?', { ok: 'Reset' })) { st.n = 0; save(); } };
+    $('[data-l]', w.body).onclick = async () => { const v = await ask('What are you counting?', { input: st.label, ok: 'Save' }); if (v) { st.label = v.slice(0, 24); save(); } }; };
+  draw();
+} };
+
+// ---------- Convert (currency is live) ----------
+APP.convert = { open(w) {
+  const U = { Length: { m: 1, km: 1000, cm: .01, mm: .001, mi: 1609.344, ft: .3048, in: .0254 }, Weight: { kg: 1, g: .001, lb: .45359237, oz: .0283495 }, Temperature: { '°C': 'c', '°F': 'f', K: 'k' }, Currency: null };
+  let cat = 'Length', rates = Store.get('rates', null);
+  const toC = (v, u) => u === 'c' ? v : u === 'f' ? (v - 32) * 5 / 9 : v - 273.15, fromC = (v, u) => u === 'c' ? v : u === 'f' ? v * 9 / 5 + 32 : v + 273.15;
+  const units = () => cat === 'Currency' ? (rates ? ['JOD', 'USD', 'EUR', 'GBP', 'SAR', 'AED', 'EGP', 'TRY'].filter(c => rates.r[c]) : []) : Object.keys(U[cat]);
+  const draw = () => {
+    const us = units();
+    w.body.innerHTML = `<div class="tabs">${Object.keys(U).map(c => `<button data-c="${c}" class="${c === cat ? 'on' : ''}">${c === 'Temperature' ? 'Temp' : c}</button>`).join('')}</div><div class="pad">${cat === 'Currency' && !rates ? '<p>Getting today’s rates…</p>' : `<input id="cv" type="number" inputmode="decimal" value="1" aria-label="Amount" style="font:40px var(--mono)"><div class="row"><select id="cf" class="btn" aria-label="From">${us.map(u => `<option>${u}</option>`).join('')}</select><span>→</span><select id="ct" class="btn" aria-label="To">${us.map((u, i) => `<option ${i === 1 ? 'selected' : ''}>${u}</option>`).join('')}</select></div><div class="big" id="cr" style="font-size:52px;word-break:break-all"></div>${cat === 'Currency' ? `<small>Rates from open.er-api.com · ${esc(rates.d)}</small>` : ''}`}</div>`;
+    $$('[data-c]', w.body).forEach(b => b.onclick = () => { HW.click(); cat = b.dataset.c; draw(); if (cat === 'Currency') getRates(); });
+    const v = $('#cv', w.body); if (!v) return; const f = $('#cf', w.body), t = $('#ct', w.body), r = $('#cr', w.body);
+    const calc = () => { const x = parseFloat(v.value) || 0; let y;
+      if (cat === 'Temperature') y = fromC(toC(x, U.Temperature[f.value]), U.Temperature[t.value]); else if (cat === 'Currency') y = x / rates.r[f.value] * rates.r[t.value]; else y = x * U[cat][f.value] / U[cat][t.value];
+      r.textContent = `${+y.toFixed(cat === 'Currency' ? 2 : 4)} ${t.value}`; };
+    v.oninput = f.onchange = t.onchange = calc; calc();
+  };
+  const getRates = async () => { if (rates && Date.now() - rates.t < 6 * 3600e3) return; try { const d = await NET.json('https://open.er-api.com/v6/latest/USD'); rates = { r: d.rates, d: (d.time_last_update_utc || '').slice(0, 16), t: Date.now() }; Store.set('rates', rates); if (cat === 'Currency') draw(); } catch (e) { if (cat === 'Currency' && !rates) NET.fail($('.pad', w.body), e, getRates); } };
+  draw();
+} };
+
+// ===================== QOS runs on its own · built-in browser, Google, phone layer =====================
+// Everything opens INSIDE QOS. On Android (QOS.apk) the browser is a real engine placed inside the QOS window.
+// In a web browser it uses a frame. Phone apps are optional (Settings → Show phone apps), off by default.
+const NAT = window.QOSNative || null;
+if (NAT) document.documentElement.classList.add('phone');
+const GOOGLE = q => 'https://www.google.com/search?q=' + encodeURIComponent(q);
+const isAddr = v => !/\s/.test(v) && /^(https?:\/\/)?[\w-]+(\.[\w-]+)+(:\d+)?(\/\S*)?$/i.test(v);
+const toURL = v => { v = v.trim(); return /^https?:\/\//i.test(v) ? v : isAddr(v) ? 'https://' + v : GOOGLE(v); };
+S.phoneApps = !!S.phoneApps; S.pins = S.pins || []; S.color = !!S.color;
+const usePhone = () => !!(NAT && S.phoneApps);
+
+// every link in QOS opens in the QOS browser
+function openURL(u) { launch('web', u); }
+document.addEventListener('click', e => {
+  const a = e.target.closest('a[target=_blank]'); if (!a || a.hasAttribute('data-out')) return;
+  e.preventDefault(); e.stopPropagation();
+  if (a.dataset.pkg && usePhone()) NAT.launch(a.dataset.pkg); else openURL(a.href);
+}, true);
+
+// ===================== QOS Browser =====================
+const MARKS0 = [['Google', 'https://www.google.com'], ['YouTube', 'https://m.youtube.com'], ['Wikipedia', 'https://en.m.wikipedia.org'], ['GitHub', 'https://github.com'], ['Maps', 'https://www.google.com/maps'], ['News', 'https://news.google.com'], ['Translate', 'https://translate.google.com'], ['Weather', 'https://www.google.com/search?q=weather']];
+const frameURL = u => { try { const x = new URL(u); if (/(^|\.)google\.[a-z.]+$/.test(x.hostname) && !x.pathname.startsWith('/maps')) { x.searchParams.set('igu', '1'); if (x.pathname === '/') x.pathname = '/webhp'; } return x.href; } catch (e) { return u; } };
+const pretty = u => String(u || '').replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+const BR = { w: null, page: false, url: '', title: '', back: false, fwd: false, stack: [], at: -1 };
+window.QOS_webEvent = j => { const d = typeof j === 'string' ? JSON.parse(j) : j; Object.assign(BR, { url: d.url || BR.url, title: d.title || BR.title, back: !!d.back, fwd: !!d.fwd });
+  const w = BR.w; if (!w || !w.el.isConnected) return;
+  const inp = $('#burl', w.body); if (inp && document.activeElement !== inp) inp.value = pretty(BR.url);
+  const p = $('.bprog i', w.body); if (p) { p.style.width = (d.p == null ? 0 : d.p) + '%'; p.parentElement.style.opacity = d.p != null && d.p < 100 ? 1 : 0; }
+  if (d.title) w.title(d.title.slice(0, 28)); if (d.url) histAdd(d.url); };
+const histAdd = u => { if (!/^https?:/.test(u)) return; const h0 = Store.get('webhist', []).filter(x => x !== u); h0.unshift(u); Store.set('webhist', h0.slice(0, 30)); };
+
+APP.web = {
+  open(w, arg) { BR.w = w; BR.stack = []; BR.at = -1;
+    w.body.classList.add('browser');
+    w.body.innerHTML = `<div class="bbar"><button data-b="back" aria-label="Back">◀</button><button data-b="fwd" aria-label="Forward">▶</button><form><input id="burl" type="search" inputmode="url" autocapitalize="off" autocomplete="off" enterkeyhint="go" placeholder="Search Google or type an address" aria-label="Address"></form><button data-b="reload" aria-label="Reload">↻</button><button data-b="start" aria-label="Start page">⌂</button></div><div class="bprog"><i></i></div><div class="bview"></div>`;
+    const inp = $('#burl', w.body);
+    $('form', w.body).onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; inp.blur(); this.go(w, toURL(v)); };
+    inp.onfocus = () => inp.select();
+    $$('[data-b]', w.body).forEach(b => press(b, () => { const a = b.dataset.b;
+      if (a === 'back') w.back(); if (a === 'start') this.start(w);
+      if (a === 'fwd') { if (NAT && BR.page) NAT.webFwd(); else if (BR.at < BR.stack.length - 1) this.frame(w, BR.stack[++BR.at]); }
+      if (a === 'reload' && BR.page) { if (NAT) NAT.webReload(); else this.frame(w, BR.stack[BR.at]); } }));
+    w.back = () => { if (!BR.page) return false;
+      if (NAT) { if (NAT.webCanBack()) NAT.webBack(); else this.start(w); return true; }
+      if (BR.at > 0) this.frame(w, BR.stack[--BR.at]); else this.start(w); return true; };
+    new ResizeObserver(() => syncWeb()).observe($('.bview', w.body));
+    if (arg) this.go(w, toURL(arg)); else this.start(w);
+  },
+  reopen(w, arg) { if (arg) this.go(w, toURL(arg)); },
+  show() { syncWeb(); }, hide() { syncWeb(); },
+  close() { if (NAT) NAT.webClose(); BR.page = false; BR.w = null; },
+  start(w) {
+    BR.page = false; syncWeb(); w.title('Web'); $('#burl', w.body).value = ''; $('.bprog', w.body).style.opacity = 0;
+    const marks = Store.get('marks2', MARKS0), hist = Store.get('webhist', []);
+    const v = $('.bview', w.body); v.innerHTML = `<div class="bstart"><img src="${ICON('google')}" alt="" class="glogo"><b class="gword">Google</b>
+      <form class="gbar inbr"><input type="search" placeholder="Search Google" enterkeyhint="search" aria-label="Search Google">${MICBTN()}</form>
+      <div class="marks">${marks.map(([n, u], i) => `<button class="mk" data-u="${esc(u)}" data-i="${i}"><span class="ic"><img src="${ICON(/google/.test(u) ? 'google' : /wikipedia/.test(u) ? 'wiki' : /news/.test(u) ? 'news' : 'web')}" alt=""></span><span>${esc(n)}</span></button>`).join('')}<button class="mk" data-add><span class="ic" style="font-size:28px">+</span><span>Add</span></button></div>
+      ${hist.length ? `<div class="li" style="background:#fff var(--d50);font-weight:700;min-height:34px"><span style="background:#fff;padding:0 6px">Recent</span><button class="btn" data-clr style="min-height:28px;margin-left:auto">Clear</button></div><div class="list">${hist.slice(0, 8).map(u => `<button class="li" data-u="${esc(u)}"><img src="${ICON('web')}" alt=""><span class="nm" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(pretty(u))}</span></button>`).join('')}</div>` : ''}
+      <small class="bnote">${NAT ? 'QOS Browser · runs inside QOS' : 'QOS Browser · some sites refuse to open inside other pages; use Open outside if one stays blank.'}</small></div>`;
+    bindSearch($('form', v), q => this.go(w, toURL(q)));
+    $$('[data-u]', v).forEach(b => press(b, () => this.go(w, b.dataset.u), b.dataset.i != null ? async () => { if (await ask('Remove ' + marks[b.dataset.i][0] + '?', { ok: 'Remove' })) { marks.splice(+b.dataset.i, 1); Store.set('marks2', marks); this.start(w); } } : null));
+    const add = $('[data-add]', v); press(add, async () => { const u = await ask('Add a site', { input: '', text: 'Web address, like wikipedia.org', ok: 'Next' }); if (!u) return; const n = await ask('Name', { input: pretty(toURL(u)).split(/[/.]/)[0], ok: 'Add' }); if (n) { marks.push([n, toURL(u)]); Store.set('marks2', marks); this.start(w); } });
+    const clr = $('[data-clr]', v); if (clr) clr.onclick = () => { Store.set('webhist', []); this.start(w); };
+  },
+  go(w, url) {
+    BR.page = true; $('#burl', w.body).value = pretty(url); w.title(pretty(url).split('/')[0] || 'Web');
+    if (NAT) { $('.bview', w.body).innerHTML = '<div class="bhold"></div>'; NAT.webOpen(url); syncWeb(); return; }
+    BR.stack = BR.stack.slice(0, BR.at + 1); BR.stack.push(url); BR.at = BR.stack.length - 1; this.frame(w, url);
+  },
+  frame(w, url) {   // web version: the page lives in a frame inside the QOS window
+    histAdd(url); $('#burl', w.body).value = pretty(url);
+    const v = $('.bview', w.body); v.innerHTML = `<iframe src="${esc(frameURL(url))}" title="Web page" referrerpolicy="no-referrer" allow="geolocation; fullscreen; autoplay"></iframe><div class="bout"><span>Blank page? The site blocks being shown inside QOS.</span><a class="btn" data-out target="_blank" rel="noopener noreferrer" href="${esc(url)}">Open outside ↗</a></div>`;
+    const p = $('.bprog', w.body), i = $('i', p); p.style.opacity = 1; i.style.width = '30%'; $('iframe', v).onload = () => { i.style.width = '100%'; setTimeout(() => p.style.opacity = 0, 250); };
+    $('[data-out]', v).onclick = e => { e.stopPropagation(); };
+  },
+};
+// keep the Android page view exactly over the QOS window, and out of the way of menus
+let syncQ = 0;
+function syncWeb() { if (!NAT) return; cancelAnimationFrame(syncQ); syncQ = requestAnimationFrame(() => {
+  const w = BR.w, show = !!(w && w.el.isConnected && BR.page && WM.cur === 'web' && !w.el.hidden && $('#cp').hidden && !$('.modal') && $('#lock').hidden && !$('#setup') && !$('.zoom'));
+  if (!show) return NAT.webHide();
+  const r = $('.bview', w.body).getBoundingClientRect(); NAT.webPlace(Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)); }); }
+if (NAT) { new MutationObserver(syncWeb).observe($('#os') || document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] }); addEventListener('resize', syncWeb); }
+
+// ---------- voice search: Android speech dialog, or the browser's own speech engine ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MICBTN = () => (NAT || SR) ? `<button type="button" class="mic" aria-label="Voice search">${MIC}</button>` : '';
+let voiceCb = null;
+window.QOS_voice = t => { if (t && voiceCb) voiceCb(t); voiceCb = null; };
+function listen(cb) { HW.click(); voiceCb = cb;
+  if (NAT) return NAT.listen();
+  try { const r = new SR(); r.lang = navigator.language || 'en-US'; r.onresult = e => QOS_voice(e.results[0][0].transcript); r.onerror = () => alertBox('Didn’t catch that', 'Voice search needs microphone access. Try again or type.'); r.start(); notify('google', 'Listening…', 'Say what to search for.'); } catch (e) { alertBox('No voice here', 'This browser can’t do voice search. Type instead.'); } }
+function bindSearch(f, go) { const i = $('input', f);
+  f.onsubmit = e => { e.preventDefault(); const v = i.value.trim(); if (!v) return; HW.click(); i.value = ''; i.blur(); go(v); };
+  const m = $('.mic', f); if (m) m.onclick = () => listen(t => go(t)); }
+const MIC = '<svg viewBox="0 0 16 16" width="22" height="22" fill="currentColor"><rect x="6" y="1" width="4" height="9"/><path d="M3 7h1v1a4 4 0 0 0 8 0V7h1v1a5 5 0 0 1-4.5 5V15h-1v-2A5 5 0 0 1 3 8z"/></svg>';
+
+// ===================== optional: the phone's own apps (Settings → Show phone apps) =====================
+NAME.apps = 'Apps';
+const CORE0 = CORE.slice(), DOCK0 = DOCK.slice();
+const applyPhoneMode = () => { CORE.length = 0; CORE.push(...CORE0); DOCK.splice(0, DOCK.length, ...DOCK0);
+  if (usePhone()) { CORE.push(['apps', 'Apps']); DOCK.splice(0, DOCK.length, 'apps', 'notes', 'camera', 'settings'); } };
+applyPhoneMode();
+let PHONE_APPS = null;
+const phoneApps = () => { if (!usePhone()) return []; if (!PHONE_APPS) try { PHONE_APPS = JSON.parse(NAT.apps()); } catch (e) { PHONE_APPS = []; } return PHONE_APPS; };
+const pkgName = p => (phoneApps().find(a => a.p === p) || {}).n || p;
+const PIcon = (() => {
+  const mem = {}, disk = Store.get('picons', {}); let t;
+  const dither = src => new Promise(r => { const im = new Image();
+    im.onload = () => { const N = 32, c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d');
+      x.fillStyle = '#fff'; x.fillRect(0, 0, N, N); x.drawImage(im, 0, 0, N, N);
+      const d = x.getImageData(0, 0, N, N), p = d.data, g = new Float32Array(N * N);
+      for (let i = 0; i < g.length; i++) g[i] = p[i * 4] * .299 + p[i * 4 + 1] * .587 + p[i * 4 + 2] * .114;
+      let lo = 255, hi = 0; g.forEach(v => { lo = Math.min(lo, v); hi = Math.max(hi, v); });
+      for (let i = 0; i < g.length; i++) g[i] = (g[i] - lo) / Math.max(1, hi - lo) * 255;
+      for (let y = 0; y < N; y++) for (let xx = 0; xx < N; xx++) { const i = y * N + xx, o = g[i], n = o < 128 ? 0 : 255, er = (o - n) / 8; g[i] = n;
+        [[1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [0, 2]].forEach(([a, b]) => { const x2 = xx + a, y2 = y + b; if (x2 >= 0 && x2 < N && y2 < N) g[y2 * N + x2] += er; }); }
+      for (let i = 0; i < g.length; i++) { const v = g[i] > 127 ? 255 : 0; p[i * 4] = p[i * 4 + 1] = p[i * 4 + 2] = v; p[i * 4 + 3] = 255; }
+      x.putImageData(d, 0, 0); r(c.toDataURL()); };
+    im.onerror = () => r(ICON('apps')); im.src = src; });
+  return async pkg => {
+    if (S.color) return mem['c' + pkg] || (mem['c' + pkg] = NAT.icon(pkg));
+    if (mem[pkg]) return mem[pkg]; if (disk[pkg]) return mem[pkg] = disk[pkg];
+    const u = await dither(NAT.icon(pkg)); mem[pkg] = disk[pkg] = u;
+    clearTimeout(t); t = setTimeout(() => Store.set('picons', disk), 800); return u;
+  };
+})();
+const paintIcons = root => { const imgs = $$('img[data-icon]', root); let i = 0;
+  const step = async () => { for (const end = i + 8; i < end && i < imgs.length; i++) { const im = imgs[i]; im.src = await PIcon(im.dataset.icon); im.removeAttribute('data-icon'); } if (i < imgs.length) setTimeout(step, 16); }; step(); };
+const pkgTile = (p, n) => `<button class="app papp" data-pkg="${esc(p)}" aria-label="${esc(n)}"><span class="ic"><img data-icon="${esc(p)}" src="${ICON('apps')}" alt="" class="${S.color ? 'clr' : ''}"></span><span>${esc(n)}</span></button>`;
+function launchPkg(p) { HW.click(); if (!NAT.launch(p)) alertBox('Can’t open', 'That app isn’t on this phone any more.'); }
+async function pkgMenu(p) {
+  const pinned = S.pins.includes(p);
+  const r = await sheet(pkgName(p), ['Open', pinned ? 'Remove from home' : 'Add to home', 'App info', 'Uninstall']);
+  if (r === 0) launchPkg(p);
+  if (r === 1) { S.pins = pinned ? S.pins.filter(x => x !== p) : S.pins.concat(p); saveS(); buildHome(); }
+  if (r === 2) NAT.info(p);
+  if (r === 3) NAT.uninstall(p);
+}
+APP.apps = { open(w) { this.draw(w); }, show(w) { this.draw(w); }, draw(w) {
+  if (!usePhone()) { w.body.innerHTML = `<div class="pad"><p>Phone apps are off. QOS is running on its own. Turn them on in Settings → Show phone apps.</p></div>`; return; }
+  const list = phoneApps(), q = (w.q || '').toLowerCase(), shown = list.filter(a => !q || a.n.toLowerCase().includes(q));
+  w.body.innerHTML = `<div class="pad" style="gap:8px;padding-bottom:0"><input id="aq" type="search" value="${esc(w.q || '')}" placeholder="Search ${list.length} apps" aria-label="Search apps" enterkeyhint="search"></div>${shown.length ? `<div class="grid agrid">${shown.map(a => pkgTile(a.p, a.n)).join('')}</div>` : `<div class="pad" style="align-items:center"><p>No app called “${esc(w.q)}”.</p><button class="btn def" data-g>Search Google for it</button></div>`}`;
+  const inp = $('#aq', w.body); inp.oninput = () => { w.q = inp.value; const pos = inp.selectionStart; this.draw(w); const n = $('#aq', w.body); n.focus(); n.setSelectionRange(pos, pos); };
+  inp.onkeydown = e => { if (e.key === 'Enter') { if (shown[0]) launchPkg(shown[0].p); else openURL(GOOGLE(w.q)); } };
+  const g = $('[data-g]', w.body); if (g) g.onclick = () => openURL(GOOGLE(w.q));
+  $$('.papp', w.body).forEach(b => press(b, () => launchPkg(b.dataset.pkg), () => pkgMenu(b.dataset.pkg)));
+  paintIcons(w.body);
+}, hide(w) { w.q = ''; } };
+
+// ---------- home: Google bar (searches inside QOS) + pinned phone apps if turned on ----------
+const _buildHome = buildHome;
+buildHome = function () {
+  applyPhoneMode(); _buildHome();
+  const f = h(`<form class="gbar" role="search"><img src="${ICON('google')}" alt=""><input type="search" placeholder="Search Google" enterkeyhint="search" aria-label="Search Google" autocomplete="off">${MICBTN()}</form>`);
+  bindSearch(f, v => openURL(toURL(v)));
+  $('#home .hero').after(f);
+  if (usePhone() && S.pins.length) { const grid = $('#home .grid'); grid.insertAdjacentHTML('afterbegin', S.pins.filter(p => phoneApps().some(a => a.p === p)).map(p => pkgTile(p, pkgName(p))).join(''));
+    $$('.papp', grid).forEach(b => press(b, () => launchPkg(b.dataset.pkg), () => pkgMenu(b.dataset.pkg))); paintIcons(grid); }
+};
+
+// ---------- Store: Google Play opens inside the QOS browser ----------
+const _storeDraw = APP.store.draw;
+APP.store.draw = function (w) {
+  _storeDraw.call(this, w);
+  if (w.tab === 'play') {
+    const p = $('.pad p', w.body); if (p) p.textContent = 'Google Play opens inside QOS Browser.' + (usePhone() ? ' Apps already on this phone say Open.' : '');
+    if (usePhone()) $$('.list a.li', w.body).forEach(a => { const id = new URL(a.href).searchParams.get('id'); if (id && NAT.has(id)) { a.dataset.pkg = id; a.lastElementChild.textContent = 'Open'; } });
+    $$('.list a.li small:last-child', w.body).forEach(s => { if (s.textContent.includes('↗')) s.textContent = 'View ›'; });
+  }
+  if (w.tab === 'help') { const pad = $('.pad', w.body); if (pad) pad.innerHTML = `<b>QOS runs on its own</b><p>Search, websites, Google, Wikipedia, news and weather all open inside QOS. Nothing jumps out to other apps.</p><b>Google</b><p>Type in the search bar on the home screen${NAT || SR ? ', or tap the mic and talk' : ''}. Results open in the Web app.</p>${NAT ? `<b>Phone apps (optional)</b><p>Want WhatsApp, Phone and the rest inside QOS too? Settings → Show phone apps.</p><b>Use QOS as your home screen</b><p>Settings → Home screen → pick QOS. Pick your old one there to switch back.</p>` : `<b>Get the full version</b><p>QOS.apk on Android loads every site inside QOS, with nothing blocked.</p>${/^https:$/.test(location.protocol) && !/claude/.test(location.hostname) ? '<a class="btn def" href="QOS.apk" download data-out style="text-decoration:none;color:inherit">Download QOS.apk</a>' : ''}`}<small id="copy">${COPY}</small>`; }
+};
+
+// ---------- Settings ----------
+const _setDraw = APP.settings.draw;
+APP.settings.draw = function (w) {
+  _setDraw.call(this, w); if (!NAT) return;
+  $$('[data-a="full"],[data-a="install"]', w.body).forEach(b => b.remove());
+  let dev = {}; try { dev = JSON.parse(NAT.device()); } catch (e) {}
+  const o = (n, l, s) => `<button class="opt" data-n="${n}"><span>${l}<small>${s}</small></span><span>›</span></button>`;
+  const t = (n, l, s, on) => `<button class="opt" data-n="${n}"><span>${l}<small>${s}</small></span><span class="chk ${on ? 'on' : ''}"><i></i></span></button>`;
+  const sec = h(`<div class="list"><div class="li" style="background:#fff var(--d50);font-weight:700;min-height:36px"><span style="background:#fff;padding:0 6px">QOS on this phone</span></div>
+    ${o('home', 'Home screen', NAT.isHome() ? 'QOS is your home screen ✓' : 'Optional · make QOS open when you press Home')}
+    ${t('phone', 'Show phone apps', 'Off: QOS runs fully on its own', S.phoneApps)}
+    ${S.phoneApps ? t('color', 'Color app icons', 'Off keeps phone apps 1-bit', S.color) : ''}
+    ${o('wifi', 'Wi-Fi', 'Networks')}${o('bluetooth', 'Bluetooth', 'Headphones, watches')}
+    ${o('all', 'Phone settings', esc((dev.model || 'Android') + ' · Android ' + (dev.android || '')))}</div>`);
+  w.body.prepend(sec);
+  $$('[data-n]', sec).forEach(b => b.onclick = () => { HW.click(); const n = b.dataset.n;
+    if (n === 'color') { S.color = !S.color; saveS(); buildHome(); return this.draw(w); }
+    if (n === 'phone') { S.phoneApps = !S.phoneApps; PHONE_APPS = null; if (S.phoneApps && !S.pinsInit) { try { const d = JSON.parse(NAT.defaults()); S.pins = [...new Set([d.dialer, d.sms, 'com.whatsapp', 'com.google.android.youtube'].filter(p => p && phoneApps().some(a => a.p === p)))]; } catch (e) {} S.pinsInit = true; } saveS(); buildHome(); if (!S.phoneApps && WM.wins.apps) closeApp('apps'); return this.draw(w); }
+    NAT.settings(n); });
+};
+
+// ---------- real hardware on Android ----------
+if (NAT) {
+  HW.keepAwake = async on => { NAT.awake(!!on); return true; };
+  flashlight = function () { HW.torch = !HW.torch; if (!NAT.torch(HW.torch)) { HW.torch = false; alertBox('No flashlight', 'This phone has no camera light QOS can use.'); return; } notify('settings', HW.torch ? 'Flashlight on' : 'Flashlight off', HW.torch ? 'Tap Light again to turn it off.' : ''); };
+  const _cp = toggleCP;
+  toggleCP = function () { _cp(); const cp = $('#cp'); if (cp.hidden) return;
+    const f = $('[data-a="full"]', cp); if (f) { f.dataset.a = 'wifi'; f.textContent = '⌔ Wi-Fi'; }
+    const l = $('[data-a="flash"]', cp); if (l && HW.torch) l.classList.add('on');
+    const orig = cp.onclick; cp.onclick = e => { const b = e.target.closest('[data-a="wifi"]'); if (b) { HW.click(); closeCP(); NAT.settings('wifi'); return; } orig(e); }; syncWeb(); };
+  const _lock = lock; lock = function (first) { if (first && !S.pin) return; _lock(first); };
+  if (!navigator.getBattery) { const rd = () => { try { HW.bat = JSON.parse(NAT.battery()); } catch (e) {} drawStatus(); }; rd(); setInterval(rd, 30000); }
+  window.QOS_back = () => { if (!$('#cp').hidden) { closeCP(); return syncWeb(); } if (!$('#lock').hidden) return; goBack(); syncWeb(); };
+  window.QOS_home = () => { $$('.modal').forEach(m => m.remove()); closeCP(); goHome(); syncWeb(); };
+  window.QOS_resume = () => { drawStatus(); syncWeb(); if (WM.cur === 'settings') APP.settings.draw(WM.wins.settings); };
+  window.QOS_appsChanged = () => { PHONE_APPS = null; if (!usePhone()) return; buildHome(); if (WM.wins.apps) APP.apps.draw(WM.wins.apps); };
+}
+
+// ===================== start =====================
+document.addEventListener('DOMContentLoaded', () => { $('#sbar').onclick = () => { HW.click(); toggleCP(); }; applyS(); boot(); });
+
+</script>
+</body>
+</html>
