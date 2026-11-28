@@ -1,0 +1,24 @@
+# QOS daily feed: refreshes data/daily.json every 3 hours (free, GitHub Actions).
+name: QOS daily feed
+on:
+  schedule: [{ cron: '17 */3 * * *' }]
+  workflow_dispatch:
+  push: { paths: ['scripts/**', '.github/workflows/daily.yml'] }
+permissions: { contents: write }
+concurrency: { group: daily, cancel-in-progress: false }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: python scripts/update.py
+      - name: Save the new data
+        run: |
+          git config user.name "QOS feed"
+          git config user.email "qos-feed@users.noreply.github.com"
+          git add data/daily.json
+          git diff --cached --quiet || git commit -m "Daily feed $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase --autostash || true
+          git push
