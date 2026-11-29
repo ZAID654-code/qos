@@ -282,6 +282,9 @@ textarea.field{height:auto;min-height:120px;padding:14px 16px;resize:vertical;li
 [dir=rtl] .row .chev{transform:scaleX(-1)}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
+.camchips .chip{background:rgba(255,255,255,.16)!important;color:#fff!important;border:0!important;box-shadow:none!important}.camchips .chip.on{background:#fff!important;color:#000!important}
+.camchips{justify-content:safe center!important;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.camchips::-webkit-scrollbar{display:none}.camchips .chip{flex:none}
+
 /* games, styled for QOS 6 */
 .pad{display:flex;flex-direction:column;padding:16px;gap:10px}
 .mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
@@ -534,7 +537,7 @@ html.lg-refract:not([data-theme=bit]) :is(.dock,.ccw,.cct,.wg,.hsearch){backdrop
 #home .page{gap:20px 0;padding:14px 14px}
 
 /* ---------- control centre ---------- */
-:root:not([data-theme=bit]) #cc{background:rgba(0,0,0,.16);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);gap:14px}
+:root:not([data-theme=bit]) #cc{background:rgba(0,0,0,.42);-webkit-backdrop-filter:blur(24px) saturate(140%);backdrop-filter:blur(24px) saturate(140%);gap:14px}
 :root:not([data-theme=bit]) .ccg{gap:14px}
 :root:not([data-theme=bit]) .cct{border-radius:50%;aspect-ratio:1;width:100%;max-width:72px;justify-self:center;gap:0;font-size:0}
 :root:not([data-theme=bit]) .cct span{display:none}
@@ -547,10 +550,10 @@ html.lg-refract:not([data-theme=bit]) :is(.dock,.ccw,.cct,.wg,.hsearch){backdrop
 :root:not([data-theme=bit]) .cclab{text-transform:none;letter-spacing:0;font-size:14px;color:rgba(255,255,255,.9)}
 
 /* ---------- sheets, dialogs, banners, toasts ---------- */
-:root:not([data-theme=bit]) .scrim{background:rgba(0,0,0,.18)}
+:root:not([data-theme=bit]) .scrim{background:rgba(0,0,0,.26)}
 :root:not([data-theme=bit]) .sheet{left:10px;right:10px;bottom:10px;border-radius:38px;padding:10px 0 14px;
-  background:linear-gradient(170deg,rgba(255,255,255,.82),rgba(255,255,255,.7));-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:var(--lg-rim),0 20px 60px rgba(0,0,0,.25)}
-:root[data-theme=night] .sheet{background:linear-gradient(170deg,rgba(44,44,48,.82),rgba(30,30,34,.76))!important}
+  background:linear-gradient(170deg,rgba(255,255,255,.93),rgba(255,255,255,.88));-webkit-backdrop-filter:blur(30px) saturate(190%);backdrop-filter:blur(30px) saturate(190%);box-shadow:var(--lg-rim),0 20px 60px rgba(0,0,0,.25)}
+:root[data-theme=night] .sheet{background:linear-gradient(170deg,rgba(44,44,48,.93),rgba(30,30,34,.9))!important}
 :root:not([data-theme=bit]) .sheet .opts{padding:0 10px}
 :root:not([data-theme=bit]) .sheet .opt{border-radius:20px;font-weight:500}
 :root:not([data-theme=bit]) .sheet .opt:active{background:rgba(120,120,128,.16)}
@@ -631,6 +634,7 @@ html.lg-refract:not([data-theme=bit]) :is(.dock,.ccw,.cct,.wg,.hsearch){backdrop
 .win .vb iframe[sandbox]:not([data-wa]){top:50px!important;height:calc(100% - 50px)!important}
 .win .vb:has(iframe[data-wa]){padding-top:96px!important}
 .win .vb iframe[data-wa]{border-radius:0}
+:root[data-theme=bit] .seg .lg-thumb{display:none}
 
 /* QOS on real phones (iPhone / Android browsers): the phone already has a status bar and home indicator */
 html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
@@ -646,4 +650,6 @@ html.realphone .lock .lbtm{bottom:calc(40px + env(safe-area-inset-bottom))}
 #os{touch-action:manipulation}
 @media (max-height:760px){#home .wg.wide{display:none}#home .wg{min-height:0}#home .widgets{gap:10px}}
 @media (max-height:680px){#home .widgets{display:none}}
-#cc{background:rgba(18,18,22,.55)}
+/* Control centre: blur what's behind with a plain filter too (works even where backdrop blur is off) */
+#os:has(> #cc:not(.out)) > #home,#os:has(> #cc:not(.out)) > .win:not(.hide){filter:blur(16px) brightness(.85) saturate(1.2);transition:filter .25s}
+@media (max-height:760px){.st-step .pin{grid-template-columns:repeat(3,60px);gap:10px;margin-top:8px}.st-step .pin button{height:60px;font-size:24px}.st-step{padding-top:56px;gap:10px}.st-step .ico{width:56px;height:56px;margin:2px auto 0}.st-step h1{font-size:30px}}
