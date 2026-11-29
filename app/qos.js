@@ -1199,7 +1199,7 @@ addEventListener('keyup', e => { const w = WM.cur === 'runner' && WM.wins.runner
 
 // QOS 7 · realistic system layer · © 2026 Zaid
 // Springs + gestures, setup assistant with real consent, internet gating, Claude-powered web in the Claude app.
-const QOS_V = '7.2', TERMS_V = '2026.11';
+const QOS_V = '7.3', TERMS_V = '2026.11';
 for (const [k, v] of Object.entries({ setup7: false, net: false, netAt: 0, terms: '', termsAt: 0, last: '', birthday: '', country: 'Jordan', clock24: false, zoom: 1, reduce: false, notif: false, theme7: true }))
   if (S[k] === undefined) S[k] = v;
 if (S.theme7 && S.theme === 'paper' && !S.setup7) S.theme = 'auto';
@@ -1709,6 +1709,11 @@ if (NAT && NAT.apps) S.phoneApps.forEach(([p, n]) => { if (droidHas(p)) regPhone
 const _launch8 = launch; launch = function (id, arg, fromEl) { const a = APPS[id]; if (a && a.pkg) { HW.tap(); NAT.launch(a.pkg); return; } return _launch8(id, arg, fromEl); };
 // keep memory sane: at most 3 web apps stay loaded in the background
 const _launch9 = launch; launch = function (id, arg, fromEl) { if (/^w_/.test(id) || id === 'web') { const bg = RECENT.filter(x => (/^w_/.test(x) || x === 'web') && x !== id && WM.wins[x]); bg.slice(2).forEach(x => closeApp(x)); } return _launch9(id, arg, fromEl); };
+// web search never comes back empty: if the search engine is busy, fall back to Wikipedia's own search
+const _sweb = SEARCH.web; SEARCH.web = async function (q) { try { return await _sweb(q); } catch (e) { const lang = isAR(q) ? 'ar' : 'en';
+  const d = await NET.json(`https://${lang}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=12`, { ms: 8000, ttl: 600000, native: false });
+  const out = (d.pages || []).map(p => ({ t: p.title + ' – Wikipedia', u: `https://${lang}.m.wikipedia.org/wiki/${encodeURIComponent(p.key)}`, s: (p.excerpt || p.description || '').replace(/<[^>]+>/g, ''), h: lang + '.wikipedia.org' }));
+  if (!out.length) throw e; return out; } };
 
 // QOS 7 · app icons · original pictorial designs · © 2026 Zaid
 // The icon glyph box is 56% of the squircle; with overflow visible a 24-unit glyph can paint the whole

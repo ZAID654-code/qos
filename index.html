@@ -641,6 +641,22 @@ html.lg-refract:not([data-theme=bit]) :is(.dock,.ccw,.cct,.wg,.hsearch){backdrop
 .win .vb iframe[sandbox]:not([data-wa]){top:50px!important;height:calc(100% - 50px)!important}
 .win .vb:has(iframe[data-wa]){padding-top:96px!important}
 .win .vb iframe[data-wa]{border-radius:0}
+
+/* QOS on real phones (iPhone / Android browsers): the phone already has a status bar and home indicator */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#os{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#os input,#os textarea,#os [contenteditable]{-webkit-user-select:text;user-select:text}
+html.ios #os input,html.ios #os select,html.ios #os textarea{font-size:16px!important}
+html.realphone #sb>*{visibility:hidden}
+html.realphone #island{display:none!important}
+html.realphone #os .win .wbar{height:calc(22px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+html.realphone #home .homebar{padding-bottom:env(safe-area-inset-bottom);height:calc(22px + env(safe-area-inset-bottom))}
+html.standalone #os .win::before{content:"";position:absolute;top:0;left:0;right:0;height:max(env(safe-area-inset-top),20px);background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,0));z-index:30;pointer-events:none}
+html.realphone .lock .lbtm{bottom:calc(40px + env(safe-area-inset-bottom))}
+#os{touch-action:manipulation}
+@media (max-height:760px){#home .wg.wide{display:none}#home .wg{min-height:0}#home .widgets{gap:10px}}
+@media (max-height:680px){#home .widgets{display:none}}
+#cc{background:rgba(18,18,22,.55)}
 </style>
 </head>
 <body>
@@ -1846,7 +1862,7 @@ addEventListener('keyup', e => { const w = WM.cur === 'runner' && WM.wins.runner
 
 // QOS 7 · realistic system layer · © 2026 Zaid
 // Springs + gestures, setup assistant with real consent, internet gating, Claude-powered web in the Claude app.
-const QOS_V = '7.2', TERMS_V = '2026.11';
+const QOS_V = '7.3', TERMS_V = '2026.11';
 for (const [k, v] of Object.entries({ setup7: false, net: false, netAt: 0, terms: '', termsAt: 0, last: '', birthday: '', country: 'Jordan', clock24: false, zoom: 1, reduce: false, notif: false, theme7: true }))
   if (S[k] === undefined) S[k] = v;
 if (S.theme7 && S.theme === 'paper' && !S.setup7) S.theme = 'auto';
@@ -1858,13 +1874,15 @@ const netOK = () => !!S.net;
 
 // ---------- spring (Apple's damping + response) ----------
 function spring({ from = 0, to = 1, v = 0, response = .4, damping = 1, onUpdate, onDone }) {
-  const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * damping / response; let x = from, vel = v, last = performance.now(), raf = 0; const sc = Math.max(1, Math.abs(to - from));
-  const api = { stop() { cancelAnimationFrame(raf); }, get value() { return x; }, get velocity() { return vel; } };
-  if (REDUCE()) { onUpdate(to); onDone && onDone(); return api; }
-  const step = t => { const dt = Math.min(.05, (t - last) / 1000); last = t; const n = Math.max(1, Math.ceil(dt / .004)), hh = dt / n;
+  const k = (2 * Math.PI / response) ** 2, c = 4 * Math.PI * damping / response; let x = from, vel = v, last = performance.now(), raf = 0, tm = 0, dead = false; const sc = Math.max(1, Math.abs(to - from));
+  const api = { stop() { dead = true; cancelAnimationFrame(raf); clearTimeout(tm); }, get value() { return x; }, get velocity() { return vel; } };
+  const upd = y => { try { onUpdate(y); } catch (e) { console.error(e); } };
+  if (REDUCE()) { upd(to); onDone && onDone(); return api; }
+  const tick = () => { raf = requestAnimationFrame(step); clearTimeout(tm); tm = setTimeout(() => { cancelAnimationFrame(raf); step(); }, 50); };
+  const step = () => { if (dead) return; clearTimeout(tm); const t = performance.now(); const dt = Math.min(.05, Math.max(0, (t - last) / 1000)); last = t; const n = Math.max(1, Math.ceil(dt / .004)), hh = dt / n;
     for (let i = 0; i < n; i++) { vel += (-k * (x - to) - c * vel) * hh; x += vel * hh; }
-    if (Math.abs(vel) < .01 * sc && Math.abs(x - to) < .001 * sc) { x = to; onUpdate(to); onDone && onDone(); return; } onUpdate(x); raf = requestAnimationFrame(step); };
-  raf = requestAnimationFrame(step); return api; }
+    if (Math.abs(vel) < .01 * sc && Math.abs(x - to) < .001 * sc) { x = to; dead = true; upd(to); onDone && onDone(); return; } upd(x); tick(); };
+  tick(); return api; }
 // velocity tracker
 const VT = () => { const pts = []; return { add(x, y) { const t = performance.now(); pts.push({ x, y, t }); while (pts.length > 2 && t - pts[0].t > 100) pts.shift(); },
   v() { if (pts.length < 2 || performance.now() - pts[pts.length - 1].t > 90) return { x: 0, y: 0 }; const a = pts[0], b = pts[pts.length - 1], dt = Math.max(1, b.t - a.t) / 1000; return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; } }; };
@@ -2354,6 +2372,11 @@ if (NAT && NAT.apps) S.phoneApps.forEach(([p, n]) => { if (droidHas(p)) regPhone
 const _launch8 = launch; launch = function (id, arg, fromEl) { const a = APPS[id]; if (a && a.pkg) { HW.tap(); NAT.launch(a.pkg); return; } return _launch8(id, arg, fromEl); };
 // keep memory sane: at most 3 web apps stay loaded in the background
 const _launch9 = launch; launch = function (id, arg, fromEl) { if (/^w_/.test(id) || id === 'web') { const bg = RECENT.filter(x => (/^w_/.test(x) || x === 'web') && x !== id && WM.wins[x]); bg.slice(2).forEach(x => closeApp(x)); } return _launch9(id, arg, fromEl); };
+// web search never comes back empty: if the search engine is busy, fall back to Wikipedia's own search
+const _sweb = SEARCH.web; SEARCH.web = async function (q) { try { return await _sweb(q); } catch (e) { const lang = isAR(q) ? 'ar' : 'en';
+  const d = await NET.json(`https://${lang}.wikipedia.org/w/rest.php/v1/search/page?q=${encodeURIComponent(q)}&limit=12`, { ms: 8000, ttl: 600000, native: false });
+  const out = (d.pages || []).map(p => ({ t: p.title + ' – Wikipedia', u: `https://${lang}.m.wikipedia.org/wiki/${encodeURIComponent(p.key)}`, s: (p.excerpt || p.description || '').replace(/<[^>]+>/g, ''), h: lang + '.wikipedia.org' }));
+  if (!out.length) throw e; return out; } };
 
 // QOS 7 · app icons · original pictorial designs · © 2026 Zaid
 // The icon glyph box is 56% of the squircle; with overflow visible a 24-unit glyph can paint the whole
@@ -2737,6 +2760,17 @@ settingsHome = function (ctx) { return { title: 'Settings', render(b, v) { b.cla
       if (g === 'clearcache') { ['shist', 'whist', 'daily', 'wcache'].forEach(k => Store.del(k)); NET.mem.clear(); toast('Cleared'); draw(); }
       if (g === 'reset') { if (await ask('Erase QOS?', 'Everything on this device will be deleted: profile, notes, contacts, settings, scores. QOS will set up again.', { ok: 'Erase', danger: true })) { try { Object.keys(localStorage).filter(k => k.startsWith('qos6.')).forEach(k => localStorage.removeItem(k)); } catch (e) {} location.reload(); } } }); };
   draw(); v.onShow = draw; } }; };
+
+// QOS on a real phone: hide the pretend status bar (the phone has a real one), respect safe areas
+(() => { const d = document.documentElement, ua = navigator.userAgent;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const real = !NAT && matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 600;
+  const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  if (ios) d.classList.add('ios'); if (real) d.classList.add('realphone'); if (standalone) d.classList.add('standalone');
+  // iOS: no Vibration API; keep taps silent rather than erroring
+  if (ios && !navigator.vibrate) navigator.vibrate = () => false;
+  // no double-tap zoom on the OS (touch-action in ios.css)
+})();
 
 boot7();
 </script>
