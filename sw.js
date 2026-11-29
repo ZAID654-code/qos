@@ -1,5 +1,5 @@
 // QOS offline support · © 2026 Zaid
-const C='qos7-v1',F=['./','index.html','manifest.json','icon.svg'];
+const C='qos7-v2',F=['./','index.html','manifest.json','icon.svg'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>Promise.all(F.map(f=>c.add(f).catch(()=>{})))));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 // QOS's own files: network first (always fresh), cache when offline. Live data from other sites: never cached.
