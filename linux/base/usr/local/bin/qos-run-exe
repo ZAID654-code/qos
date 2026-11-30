@@ -1,0 +1,6 @@
+#!/bin/sh
+# Run a Windows program (.exe/.msi) on QOS with Wine (32-bit and 64-bit)
+export WINEDEBUG=-all WINEDLLOVERRIDES="mscoree,mshtml="
+f="$1"; shift
+cd "$(dirname "$f")" || exit 1
+case "$f" in *.msi|*.MSI) exec wine msiexec /i "$f" "$@";; *) exec wine "$f" "$@";; esac

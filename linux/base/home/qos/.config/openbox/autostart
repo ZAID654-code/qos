@@ -1,0 +1,8 @@
+# QOS Linux session
+setxkbmap -layout us,ara -option grp:alt_shift_toggle &
+xset s off; xset -dpms; xset s noblank
+xsetroot -solid '#000000'
+unclutter-xfixes --timeout 5 --hide-on-touch &
+/usr/local/bin/qos-session-extras &
+pgrep -f qos-daemon.py >/dev/null || python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &
+/usr/local/bin/qos-shell &

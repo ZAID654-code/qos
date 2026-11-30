@@ -1,0 +1,8 @@
+[Default Applications]
+application/x-ms-dos-executable=qos-wine.desktop
+application/x-msdownload=qos-wine.desktop
+application/vnd.microsoft.portable-executable=qos-wine.desktop
+application/x-msi=qos-wine.desktop
+text/html=chromium.desktop
+x-scheme-handler/http=chromium.desktop
+x-scheme-handler/https=chromium.desktop

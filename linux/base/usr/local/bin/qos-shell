@@ -1,0 +1,14 @@
+#!/bin/sh
+# QOS desktop shell: the QOS interface full screen, restarted if it ever exits.
+# The daemon writes a session token; the shell receives it in the URL hash (never sent over the network).
+T=$HOME/.config/qos/token
+for i in $(seq 1 100); do [ -s "$T" ] && curl -s -m 1 http://127.0.0.1:7777/ping >/dev/null && break; sleep 0.2; done
+while true; do
+  TOK=$(cat "$T" 2>/dev/null)
+  chromium --app="file:///usr/share/qos/www/index.html#qtoken=$TOK" --kiosk --start-fullscreen \
+    --user-data-dir=$HOME/.config/qos-shell --allow-file-access-from-files \
+    --disable-features=Translate,MediaRouter --noerrdialogs --disable-session-crashed-bubble \
+    --no-first-run --no-default-browser-check --autoplay-policy=no-user-gesture-required \
+    --password-store=basic --class=qos-shell --name=qos-shell >/tmp/qos-shell.log 2>&1
+  sleep 1
+done
