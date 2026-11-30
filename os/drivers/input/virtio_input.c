@@ -570,6 +570,18 @@ static void keyboard_poll(void) {
           vibe_key = 0x105; /* PAGE_UP */
         else if (ev->code == 109)
           vibe_key = 0x104; /* PAGE_DOWN */
+        else if (ev->code == 102)
+          vibe_key = 0x106; /* HOME */
+        else if (ev->code == 107)
+          vibe_key = 0x107; /* END */
+        else if (ev->code == 111)
+          vibe_key = 0x108; /* DELETE */
+        else if (ev->code == 15)
+          vibe_key = '\t'; /* TAB */
+        /* Shift + arrows/Home/End: flag 0x200 so editors can select text */
+        if (shift_held && vibe_key >= 0x100 && vibe_key <= 0x107 &&
+            vibe_key != 0x104 && vibe_key != 0x105)
+          vibe_key |= 0x200;
 
         if (vibe_key) {
           if (key_callback)

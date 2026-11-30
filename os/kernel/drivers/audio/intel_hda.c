@@ -566,3 +566,4 @@ void intel_hda_stop(void) {
 
 /* Check if audio is currently playing */
 int intel_hda_is_playing(void) { return audio_playing; }
+int intel_hda_present(void) { return hda_regs != 0; }

@@ -13,6 +13,7 @@
 #include "mm/kmalloc.h"
 #include "printk.h"
 #include "gui/browser.h"
+#include "gui/qapps.h"
 #include "toolbar_icons.h" /* Toolbar icons for image viewer */
 #include "types.h"
 
@@ -83,17 +84,29 @@ static struct {
   const char *name;   /* Display name */
   const char *path;   /* Image path (for type=1) */
 } wallpapers[NUM_WALLPAPERS] = {
-    {1, 0, 0, 0, 0, 0, 0, "Landscape", "/Pictures/landscape.jpg"},
-    {1, 0, 0, 0, 0, 0, 0, "Nature", "/Pictures/nature.jpg"},
-    {1, 0, 0, 0, 0, 0, 0, "City", "/Pictures/city.jpg"},
-    {1, 0, 0, 0, 0, 0, 0, "Portrait", "/Pictures/portrait.jpg"},
-    {1, 0, 0, 0, 0, 0, 0, "Wallpaper", "/Pictures/wallpaper.jpg"},
-    {0, 30, 27, 75, 15, 27, 62, "Indigo Night", NULL},
-    {0, 20, 60, 100, 10, 30, 60, "Ocean Blue", NULL},
-    {0, 60, 20, 60, 30, 15, 45, "Purple Haze", NULL},
+    {1, 0, 0, 0, 0, 0, 0, "Wadi Rum", "/Pictures/wadirum.jpg"},
+    {1, 0, 0, 0, 0, 0, 0, "Petra", "/Pictures/petra.jpg"},
+    {1, 0, 0, 0, 0, 0, 0, "Aqaba", "/Pictures/aqaba.jpg"},
+    {1, 0, 0, 0, 0, 0, 0, "Amman", "/Pictures/amman.jpg"},
+    {1, 0, 0, 0, 0, 0, 0, "Coast", "/Pictures/landscape.jpg"},
+    {0, 30, 27, 75, 15, 27, 62, "Indigo", NULL},
+    {0, 20, 60, 100, 10, 30, 60, "Ocean", NULL},
+    {0, 60, 20, 60, 30, 15, 45, "Purple", NULL},
     {0, 20, 20, 20, 5, 5, 10, "Midnight", NULL},
-    {0, 80, 60, 30, 40, 30, 20, "Golden Hour", NULL},
+    {0, 80, 60, 30, 40, 30, 20, "Golden", NULL},
 };
+
+/* Photo credits (Wikimedia Commons) */
+static const char *wallpaper_credits[NUM_WALLPAPERS] = {
+    "Wadi Rum - Jorge Lascar, CC BY 2.0",
+    "Petra - Diego Delso, CC BY-SA 3.0",
+    "Aqaba - Arian Zwegers, CC BY 2.0",
+    "Amman - Freedom's Falcon, public domain",
+    "Coast - from Vib-OS", 0, 0, 0, 0, 0};
+const char *qos_wallpaper_credit(void) {
+  const char *c = wallpaper_credits[current_wallpaper];
+  return c ? c : "";
+}
 
 /* Cached wallpaper image for desktop background */
 static media_image_t wallpaper_image = {0, 0, NULL};
@@ -550,6 +563,18 @@ void gui_draw_rect(int x, int y, int w, int h, uint32_t color) {
   }
 }
 
+/* Copy a block of 0xRRGGBB pixels to the screen (used by the QOS Web Engine) */
+void gui_blit(int x, int y, int w, int h, const uint32_t *px, int stride) {
+  uint32_t *target = primary_display.backbuffer ? primary_display.backbuffer : primary_display.framebuffer;
+  if (!target || !px) return;
+  int pitch = (int)(primary_display.pitch / 4);
+  for (int r = 0; r < h; r++) {
+    int yy = y + r; if (yy < 0 || yy >= (int)primary_display.height) continue;
+    const uint32_t *src = px + r * stride; uint32_t *dst = target + yy * pitch;
+    for (int c = 0; c < w; c++) { int xx = x + c; if (xx >= 0 && xx < (int)primary_display.width) dst[xx] = src[c]; }
+  }
+}
+
 void gui_draw_rect_outline(int x, int y, int w, int h, uint32_t color,
                            int thickness) {
   /* Top */
@@ -708,6 +733,18 @@ static struct window *window_stack = NULL; /* Z-order, top is focused */
 static struct window *focused_window = NULL;
 static int next_window_id = 1;
 
+void gui_window_set_handlers(struct window *w, void (*m)(struct window *, int, int, int), void (*k)(struct window *, int)) {
+  w->on_mouse = m; w->on_key = k;
+}
+void gui_destroy_window(struct window *win);
+void gui_close_focused(void) {
+  if (focused_window) gui_destroy_window(focused_window);
+}
+
+void gui_win_geom(struct window *w, int *x, int *y, int *wd, int *ht, int *focused) {
+  *x = w->x; *y = w->y; *wd = w->width; *ht = w->height; *focused = w->focused ? 1 : 0;
+}
+
 /* Create a new window */
 struct window *gui_create_window(const char *title, int x, int y, int w,
                                  int h) {
@@ -746,6 +783,15 @@ struct window *gui_create_window(const char *title, int x, int y, int w,
   win->on_key = NULL;
   win->on_close = NULL;
   win->userdata = NULL;
+
+  /* Real built-in apps get their input handlers here, whoever opens them */
+  if (title[0] == 'C' && title[1] == 'a' && title[2] == 'l') {
+    win->on_mouse = qapps_calc_mouse; win->on_key = qapps_calc_key;
+  } else if (title[0] == 'S' && title[1] == 'e' && title[2] == 't') {
+    win->on_mouse = qapps_settings_mouse;
+  } else if (title[0] == 'N' && title[1] == 'o' && title[2] == 't') {
+    win->on_mouse = qapps_notepad_mouse; win->on_key = qapps_notepad_key;
+  }
 
   /* Allocate content buffer */
   int content_h = h - TITLEBAR_HEIGHT - BORDER_WIDTH * 2;
@@ -1630,111 +1676,9 @@ static void draw_window(struct window *win) {
   gui_draw_rect(content_x, content_y, content_w, content_h, THEME_BG);
 
   /* Draw window-specific content based on title */
-  /* Calculator - Modern Design */
+  /* Calculator (kernel/gui/qapps.c) */
   if (win->title[0] == 'C' && win->title[1] == 'a' && win->title[2] == 'l') {
-    /* Modern dark background */
-    gui_draw_rect(content_x, content_y, content_w, content_h, 0x1C1C1E);
-
-    /* Display area - gradient effect (dark to slightly lighter) */
-    int disp_h = 70;
-    gui_draw_rect(content_x + 12, content_y + 12, content_w - 24, disp_h,
-                  0x2C2C2E);
-    gui_draw_rect(content_x + 12, content_y + 12, content_w - 24, 2, 0x3C3C3E);
-
-    /* Display value - large right-aligned */
-    char display[16];
-    long v = calc_display;
-    int is_neg = 0;
-    if (v < 0) {
-      is_neg = 1;
-      v = -v;
-    }
-    int idx = 0;
-    if (v == 0) {
-      display[idx++] = '0';
-    } else {
-      char tmp[16];
-      int ti = 0;
-      while (v > 0 && ti < 14) {
-        tmp[ti++] = '0' + (v % 10);
-        v /= 10;
-      }
-      if (is_neg)
-        display[idx++] = '-';
-      while (ti > 0) {
-        display[idx++] = tmp[--ti];
-      }
-    }
-    display[idx] = '\0';
-    /* Draw display value with simulated large font (double-draw) */
-    int text_x = content_x + content_w - 20 - idx * 12;
-    int text_y = content_y + 40;
-    gui_draw_string(text_x, text_y, display, 0xFFFFFF, 0x2C2C2E);
-    gui_draw_string(text_x + 1, text_y, display, 0xFFFFFF, 0x2C2C2E);
-
-    /* Button grid - 4x5 layout with proper spacing */
-    static const char *btns[5][4] = {{"C", "+/-", "%", "/"},
-                                     {"7", "8", "9", "*"},
-                                     {"4", "5", "6", "-"},
-                                     {"1", "2", "3", "+"},
-                                     {"0", "0", ".", "="}};
-
-    int grid_x = content_x + 12;
-    int grid_y = content_y + disp_h + 20;
-    int grid_w = content_w - 24;
-    int grid_h = content_h - disp_h - 32;
-    int bw = (grid_w - 12) / 4; /* 3 gaps of 4px */
-    int bh = (grid_h - 16) / 5; /* 4 gaps of 4px */
-    int gap = 4;
-
-    for (int row = 0; row < 5; row++) {
-      for (int col = 0; col < 4; col++) {
-        /* Skip duplicate "0" cell */
-        if (row == 4 && col == 1)
-          continue;
-
-        int bx = grid_x + col * (bw + gap);
-        int by = grid_y + row * (bh + gap);
-        int btn_w = bw;
-
-        /* "0" button spans 2 columns */
-        if (row == 4 && col == 0) {
-          btn_w = bw * 2 + gap;
-        }
-
-        /* Button colors */
-        uint32_t bg, fg;
-        char btn_char = btns[row][col][0];
-
-        if (btn_char == '/' || btn_char == '*' || btn_char == '-' ||
-            btn_char == '+' || btn_char == '=') {
-          /* Orange operator buttons */
-          bg = 0xFF9F0A;
-          fg = 0xFFFFFF;
-        } else if (btn_char == 'C' || btn_char == '+' || btn_char == '%') {
-          /* Light gray function buttons */
-          bg = 0xA5A5A5;
-          fg = 0x000000;
-        } else {
-          /* Dark gray number buttons */
-          bg = 0x333333;
-          fg = 0xFFFFFF;
-        }
-
-        /* Draw button with rounded effect (lighter top edge) */
-        gui_draw_rect(bx, by, btn_w, bh, bg);
-        gui_draw_rect(bx, by, btn_w, 2, (bg & 0xFEFEFE) + 0x202020);
-
-        /* Center text in button */
-        const char *label = btns[row][col];
-        int label_len = 0;
-        while (label[label_len])
-          label_len++;
-        int tx = bx + (btn_w - label_len * 8) / 2;
-        int ty = by + (bh - 16) / 2;
-        gui_draw_string(tx, ty, label, fg, bg);
-      }
-    }
+    qapps_calc_draw(win, content_x, content_y, content_w, content_h);
   }
   /* File Manager */
   else if (win->title[0] == 'F' && win->title[1] == 'i' &&
@@ -1794,21 +1738,6 @@ static void draw_window(struct window *win) {
                       0xFF0000, 0x1E1E2E);
     }
   }
-  /* Paint */
-  else if (win->title[0] == 'P' && win->title[1] == 'a') {
-    /* Toolbar */
-    gui_draw_rect(content_x, content_y, content_w, 32, 0x404040);
-    gui_draw_string(content_x + 8, content_y + 8,
-                    "Brush [O]  Line [/]  Color:", 0xFFFFFF, 0x404040);
-    /* Color palette */
-    gui_draw_rect(content_x + 200, content_y + 4, 20, 20, 0xFF0000);
-    gui_draw_rect(content_x + 224, content_y + 4, 20, 20, 0x00FF00);
-    gui_draw_rect(content_x + 248, content_y + 4, 20, 20, 0x0000FF);
-    gui_draw_rect(content_x + 272, content_y + 4, 20, 20, 0x000000);
-    /* Canvas */
-    gui_draw_rect(content_x + 4, content_y + 36, content_w - 8, content_h - 44,
-                  0xFFFFFF);
-  }
   /* Browser - real web browser (kernel/gui/browser.c) */
   else if (win->title[0] == 'B' && win->title[1] == 'r' &&
            win->title[2] == 'o') {
@@ -1821,227 +1750,19 @@ static void draw_window(struct window *win) {
   }
   /* Help */
   else if (win->title[0] == 'H' && win->title[1] == 'e') {
-    int yy = content_y + 10;
-    gui_draw_string(content_x + 10, yy, "QOS Help", 0x89B4FA, THEME_BG);
-    yy += 24;
-    gui_draw_string(content_x + 10, yy, "Mouse:", 0xF9E2AF, THEME_BG);
-    yy += 18;
-    gui_draw_string(content_x + 20, yy, "- Click dock to launch apps", 0xCDD6F4,
-                    THEME_BG);
-    yy += 16;
-    gui_draw_string(content_x + 20, yy, "- Drag titlebars to move", 0xCDD6F4,
-                    THEME_BG);
-    yy += 16;
-    gui_draw_string(content_x + 20, yy, "- Click red button to close", 0xCDD6F4,
-                    THEME_BG);
-    yy += 24;
-    gui_draw_string(content_x + 10, yy, "Terminal:", 0xF9E2AF, THEME_BG);
-    yy += 18;
-    gui_draw_string(content_x + 20, yy, "- Type 'help' for commands", 0xCDD6F4,
-                    THEME_BG);
-    yy += 16;
-    gui_draw_string(content_x + 20, yy, "- Type 'neofetch' for info", 0xCDD6F4,
-                    THEME_BG);
+    qapps_help_draw(win, content_x, content_y, content_w, content_h);
   }
   /* About window */
-  else if (win->title[0] == 'A' && win->title[1] == 'b' &&
-           win->title[2] == 'o') {
-    int yy = content_y + 20;
-    int center_x = content_x + content_w / 2;
-
-    /* OS Logo - large @ symbol centered */
-    gui_draw_string(center_x - 20, yy, "@ @", 0x89B4FA, THEME_BG);
-    yy += 32;
-
-    /* OS Name - large and centered */
-    gui_draw_string(center_x - 40, yy, "QOS", 0xFFFFFF, THEME_BG);
-    yy += 24;
-
-    /* Version */
-    gui_draw_string(center_x - 68, yy, "Version 0.5.0", 0xA6ADC8, THEME_BG);
-    yy += 28;
-
-    /* System info box */
-    gui_draw_rect(content_x + 20, yy, content_w - 40, 80, 0x252535);
-    yy += 10;
-    gui_draw_string(content_x + 30, yy, "Architecture:  ARM64", 0xCDD6F4,
-                    0x252535);
-    yy += 18;
-    gui_draw_string(content_x + 30, yy, "Kernel:        Vib Kernel 0.5",
-                    0xCDD6F4, 0x252535);
-    yy += 18;
-    gui_draw_string(content_x + 30, yy, "Memory:        252 MB", 0xCDD6F4,
-                    0x252535);
-    yy += 18;
-    gui_draw_string(content_x + 30, yy, "Display:       1024 x 768", 0xCDD6F4,
-                    0x252535);
-    yy += 28;
-
-    /* Copyright */
-    gui_draw_string(content_x + 30, yy, "(c) 2026 Zaid - based on Vib-OS (MIT)", 0x6C7086,
-                    THEME_BG);
+  else if (win->title[0] == 'A' && win->title[1] == 'b' && win->title[2] == 'o') {
+    qapps_about_draw(win, content_x, content_y, content_w, content_h);
   }
   /* Settings window */
-  else if (win->title[0] == 'S' && win->title[1] == 'e' &&
-           win->title[2] == 't') {
-    int yy = content_y + 12;
-
-    /* Header */
-    gui_draw_string(content_x + 12, yy, "System Settings", 0xFFFFFF, THEME_BG);
-    yy += 28;
-
-    /* Display section */
-    gui_draw_rect(content_x + 10, yy, content_w - 20, 60, 0x252535);
-    gui_draw_string(content_x + 20, yy + 8, "Display", 0x89B4FA, 0x252535);
-    gui_draw_string(content_x + 20, yy + 28, "Resolution: 1024 x 768", 0xCDD6F4,
-                    0x252535);
-    gui_draw_string(content_x + 20, yy + 44, "Color Depth: 32-bit", 0xCDD6F4,
-                    0x252535);
-    yy += 70;
-
-    /* Sound section */
-    gui_draw_rect(content_x + 10, yy, content_w - 20, 44, 0x252535);
-    gui_draw_string(content_x + 20, yy + 8, "Sound", 0x89B4FA, 0x252535);
-    gui_draw_string(content_x + 20, yy + 26, "Audio: Disabled", 0x6C7086,
-                    0x252535);
-    yy += 54;
-
-    /* Network section */
-    gui_draw_rect(content_x + 10, yy, content_w - 20, 44, 0x252535);
-    gui_draw_string(content_x + 20, yy + 8, "Network", 0x89B4FA, 0x252535);
-    gui_draw_string(content_x + 20, yy + 26, "Status: Not connected", 0x6C7086,
-                    0x252535);
-    yy += 54;
-
-    /* About button */
-    gui_draw_rect(content_x + 10, yy, 100, 28, 0x3B82F6);
-    gui_draw_string(content_x + 24, yy + 6, "About...", 0xFFFFFF, 0x3B82F6);
+  else if (win->title[0] == 'S' && win->title[1] == 'e' && win->title[2] == 't') {
+    qapps_settings_draw(win, content_x, content_y, content_w, content_h);
   }
   /* Clock window */
-  else if (win->title[0] == 'C' && win->title[1] == 'l' &&
-           win->title[2] == 'o') {
-    int center_x = content_x + content_w / 2;
-    int center_y = content_y + content_h / 2;
-    int radius = 60;
-
-    /* Clock face - white circle */
-    for (int dy = -radius; dy <= radius; dy++) {
-      for (int dx = -radius; dx <= radius; dx++) {
-        if (dx * dx + dy * dy <= radius * radius) {
-          uint32_t color = (dx * dx + dy * dy <= (radius - 3) * (radius - 3))
-                               ? 0xFFFFFF
-                               : 0x3B82F6;
-          draw_pixel(center_x + dx, center_y + dy, color);
-        }
-      }
-    }
-
-    /* Hour markers */
-    for (int h = 0; h < 12; h++) {
-      /* Simple markers at 12, 3, 6, 9 positions */
-      int mx = center_x + (h == 3 ? 50 : (h == 9 ? -50 : 0));
-      int my = center_y + (h == 0 ? -50 : (h == 6 ? 50 : 0));
-      if (h == 0 || h == 3 || h == 6 || h == 9) {
-        gui_draw_rect(mx - 3, my - 3, 6, 6, 0x3B82F6);
-      }
-    }
-
-    /* Clock hands - hour (short) pointing to ~10:10 */
-    for (int i = 0; i < 25; i++) {
-      draw_pixel(center_x - i / 2, center_y - i * 3 / 4, 0x222222);
-      draw_pixel(center_x - i / 2 + 1, center_y - i * 3 / 4, 0x222222);
-    }
-    /* Minute hand (long) */
-    for (int i = 0; i < 40; i++) {
-      draw_pixel(center_x + i / 3, center_y - i, 0x444444);
-    }
-    /* Center dot */
-    for (int dy = -3; dy <= 3; dy++) {
-      for (int dx = -3; dx <= 3; dx++) {
-        if (dx * dx + dy * dy <= 9) {
-          draw_pixel(center_x + dx, center_y + dy, 0xEF4444);
-        }
-      }
-    }
-
-    /* Time display below */
-    gui_draw_string(center_x - 28, center_y + radius + 15, "12:10", 0xFFFFFF,
-                    THEME_BG);
-  }
-  /* Game window */
-  else if (win->title[0] == 'G' && win->title[1] == 'a' &&
-           win->title[2] == 'm') {
-    int yy = content_y + 15;
-
-    /* Header */
-    if (snake_game_over) {
-      gui_draw_string(content_x + 12, yy, "GAME OVER! Press any key", 0xEF4444,
-                      THEME_BG);
-    } else {
-      gui_draw_string(content_x + 12, yy, "Snake Game - WASD to move", 0x89B4FA,
-                      THEME_BG);
-    }
-    yy += 28;
-
-    /* Game area with border */
-    int game_w = content_w - 24;
-    int game_h = 180;
-    int game_x = content_x + 12;
-    int game_y = yy;
-    gui_draw_rect_outline(game_x, game_y, game_w, game_h, 0x3B82F6, 2);
-    gui_draw_rect(game_x + 2, game_y + 2, game_w - 4, game_h - 4, 0x101018);
-
-    /* Calculate cell size */
-    int cell_w = (game_w - 4) / SNAKE_GRID_W;
-    int cell_h = (game_h - 4) / SNAKE_GRID_H;
-
-    /* Draw food */
-    int fx = game_x + 2 + snake_food_x * cell_w + 2;
-    int fy = game_y + 2 + snake_food_y * cell_h + 2;
-    gui_draw_rect(fx, fy, cell_w - 4, cell_h - 4, 0xEF4444);
-
-    /* Draw snake */
-    for (int i = 0; i < snake_len; i++) {
-      int sx = game_x + 2 + snake_x[i] * cell_w + 1;
-      int sy = game_y + 2 + snake_y[i] * cell_h + 1;
-      uint32_t color = (i == 0) ? 0x22C55E : 0x16A34A; /* Head is brighter */
-      if (i == snake_len - 1)
-        color = 0x15803D; /* Tail is darker */
-      gui_draw_rect(sx, sy, cell_w - 2, cell_h - 2, color);
-    }
-
-    /* Score display */
-    char score_str[32];
-    score_str[0] = 'S';
-    score_str[1] = 'c';
-    score_str[2] = 'o';
-    score_str[3] = 'r';
-    score_str[4] = 'e';
-    score_str[5] = ':';
-    score_str[6] = ' ';
-    /* Convert score to string */
-    int s = snake_score;
-    int pos = 7;
-    if (s == 0) {
-      score_str[pos++] = '0';
-    } else {
-      int temp[10], ti = 0;
-      while (s > 0) {
-        temp[ti++] = s % 10;
-        s /= 10;
-      }
-      while (ti > 0) {
-        score_str[pos++] = '0' + temp[--ti];
-      }
-    }
-    score_str[pos] = '\0';
-
-    yy += game_h + 8;
-    gui_draw_string(game_x + 8, yy - 16, score_str, 0xFFFFFF, 0x101018);
-
-    /* Controls hint */
-    gui_draw_string(content_x + 12, yy, "WASD or Arrow keys", 0x6C7086,
-                    THEME_BG);
+  else if (win->title[0] == 'C' && win->title[1] == 'l' && win->title[2] == 'o') {
+    qapps_clock_draw(win, content_x, content_y, content_w, content_h);
   }
   /* Terminal - use term_render from terminal.c for proper output display */
   else if (win->title[0] == 'T' && win->title[1] == 'e' &&
@@ -2063,10 +1784,11 @@ static void draw_window(struct window *win) {
   }
   /* Notepad - Modern Design with Full Toolbar */
 
-  else if ((win->title[0] == 'N' && win->title[1] == 'o' &&
-            win->title[2] == 't') ||
-           (win->title[0] == 'R' && win->title[1] == 'e' &&
-            win->title[2] == 'n')) {
+  else if (win->title[0] == 'N' && win->title[1] == 'o' && win->title[2] == 't') {
+    qapps_notepad_draw(win, content_x, content_y, content_w, content_h);
+  }
+  /* Rename dialog */
+  else if (win->title[0] == 'R' && win->title[1] == 'e' && win->title[2] == 'n') {
 
     /* Modern dark toolbar */
     int toolbar_h = 36;
@@ -2290,63 +2012,6 @@ static void draw_window(struct window *win) {
                       "Arrow keys to move", 0x6C7086, THEME_BG);
     }
   }
-  /* Clock */
-  else if (win->title[0] == 'C' && win->title[1] == 'l' &&
-           win->title[2] == 'o') {
-    int cx = content_x + content_w / 2;
-    int cy = content_y + content_h / 2;
-    int r = (content_w < content_h ? content_w : content_h) / 2 - 16;
-
-    /* Draw Clock Face */
-    gui_draw_circle(cx, cy, r, 0xF0F0F0, true);  /* Face */
-    gui_draw_circle(cx, cy, r, 0x808080, false); /* Outline */
-    gui_draw_circle(cx, cy, 3, 0x000000, true);  /* Center dot */
-
-    /* Hour markings */
-    for (int i = 0; i < 12; i++) {
-      int idx = i * 5;
-      int x1 = cx + (r - 10) * clock_sin[idx] / 256;
-      int y1 = cy + (r - 10) * clock_cos[idx] / 256;
-      int x2 = cx + r * clock_sin[idx] / 256;
-      int y2 = cy + r * clock_cos[idx] / 256;
-      gui_draw_line(x1, y1, x2, y2, 0x303030);
-    }
-
-    /* Get time from PL031 RTC at 0x09010000 (QEMU virt) */
-    /* This provides Unix timestamp (seconds since 1970) */
-    volatile uint32_t *pl031_data = (volatile uint32_t *)0x09010000;
-    uint64_t secs = *pl031_data;
-
-    /* Apply timezone offset (e.g. -5 for EST) */
-    /* Default to UTC for now, or maybe -5 for user */
-    int tz_offset = -5;
-    secs += tz_offset * 3600;
-
-    int s = secs % 60;
-    int m = (secs / 60) % 60;
-    int h = (secs / 3600) % 12;
-    if (h == 0)
-      h = 12;
-
-    /* Hour Hand */
-    int h_idx = (h * 5 + m / 12) % 60;
-    int hx = cx + (r * 60 / 100) * clock_sin[h_idx] / 256;
-    int hy = cy + (r * 60 / 100) * clock_cos[h_idx] / 256;
-    gui_draw_line(cx, cy, hx, hy, 0x202020); /* Simple line for now */
-    /* Draw thicker by drawing parallel lines? Simple line is fine for low-res
-     */
-
-    /* Minute Hand */
-    int mx = cx + (r * 85 / 100) * clock_sin[m] / 256;
-    int my = cy + (r * 85 / 100) * clock_cos[m] / 256;
-    gui_draw_line(cx, cy, mx, my, 0x404040);
-
-    /* Second Hand */
-    int sx = cx + (r * 90 / 100) * clock_sin[s] / 256;
-    int sy = cy + (r * 90 / 100) * clock_cos[s] / 256;
-    gui_draw_line(cx, cy, sx, sy, 0xD02020); /* Red */
-  }
-
   /* Background Settings Window */
   else if (win->title[0] == 'B' && win->title[1] == 'a' &&
            win->title[2] == 'c') {
@@ -2472,60 +2137,27 @@ static void draw_menu_bar(void) {
   /* Vib-OS name (bold) */
   gui_draw_string(36, 6, "QOS", 0xFFFFFF, 0x303038);
 
-  /* Clock on right - compute from PL031 RTC */
+  /* Clock on right: real time in the zone chosen in Settings */
   {
-    /* Read PL031 RTC at 0x09010000 */
-    volatile uint32_t *pl031_data = (volatile uint32_t *)0x09010000;
-    uint64_t secs = *pl031_data;
-
-    /* Timezone offset */
-    int tz_offset = -5;
-    secs += tz_offset * 3600;
-
-    /* Convert to HH:MM */
-    int hrs = (secs / 3600) % 24;
-    int mins = (secs / 60) % 60;
-
-    char time_str[6];
-    time_str[0] = '0' + (hrs / 10);
-    time_str[1] = '0' + (hrs % 10);
-    time_str[2] = ':';
-    time_str[3] = '0' + (mins / 10);
-    time_str[4] = '0' + (mins % 10);
-    time_str[5] = '\0';
-
-    gui_draw_string(primary_display.width - 52, 6, time_str, 0xFFFFFF,
+    char time_str[16];
+    qos_format_time(time_str, 0);
+    int tl = 0; while (time_str[tl]) tl++;
+    gui_draw_string(primary_display.width - 12 - tl * 8, 6, time_str, 0xFFFFFF,
                     0x3E3E55);
   }
 
-  /* WiFi Icon (Static Connected) */
+  /* Network indicator: real state of the QOS network stack */
   {
-    int wx = primary_display.width - 86;
+    extern int qnet_ready(void);
+    int wx = primary_display.width - 112;
     int wy = 12;
-    /* Draw arcs using simple lines/pixels */
-    /* Center dot */
-    gui_draw_rect(wx, wy + 6, 2, 2, 0xFFFFFF);
-    /* Middle arc */
-    gui_draw_line(wx - 3, wy + 3, wx, wy, 0xFFFFFF);
-    gui_draw_line(wx, wy, wx + 3, wy + 3, 0xFFFFFF);
-    /* Top arc */
-    gui_draw_line(wx - 6, wy, wx, wy - 3, 0xFFFFFF);
-    gui_draw_line(wx, wy - 3, wx + 6, wy, 0xFFFFFF);
-  }
-
-  /* WiFi Icon (Static Connected) */
-  {
-    int wx = primary_display.width - 86;
-    int wy = 12;
-    /* Draw arcs using simple lines/pixels */
-    /* Center dot */
-    gui_draw_rect(wx, wy + 6, 2, 2, 0xFFFFFF);
-    /* Middle arc */
-    gui_draw_line(wx - 3, wy + 3, wx, wy, 0xFFFFFF);
-    gui_draw_line(wx, wy, wx + 3, wy + 3, 0xFFFFFF);
-    /* Top arc */
-    gui_draw_line(wx - 6, wy, wx, wy - 3, 0xFFFFFF);
-    gui_draw_line(wx, wy - 3, wx + 6, wy, 0xFFFFFF);
+    uint32_t c = qnet_ready() ? 0xFFFFFF : 0x777788;
+    gui_draw_rect(wx, wy + 6, 2, 2, c);
+    gui_draw_line(wx - 3, wy + 3, wx, wy, c);
+    gui_draw_line(wx, wy, wx + 3, wy + 3, c);
+    gui_draw_line(wx - 6, wy, wx, wy - 3, c);
+    gui_draw_line(wx, wy - 3, wx + 6, wy, c);
+    if (!qnet_ready()) gui_draw_line(wx - 6, wy + 8, wx + 6, wy - 4, 0xF38BA8);
   }
 
   /* Draw dropdown if open */
@@ -2533,7 +2165,7 @@ static void draw_menu_bar(void) {
     int dropdown_x = 8;
     int dropdown_y = MENU_BAR_HEIGHT;
     int dropdown_w = 160;
-    int dropdown_h = 80;
+    int dropdown_h = 100;
 
     /* Dropdown shadow */
     gui_draw_rect(dropdown_x + 3, dropdown_y + 3, dropdown_w, dropdown_h,
@@ -2556,6 +2188,8 @@ static void draw_menu_bar(void) {
     gui_draw_string(dropdown_x + 12, dropdown_y + 40, "Settings...", 0xCCCCCC,
                     0x404050);
     gui_draw_string(dropdown_x + 12, dropdown_y + 58, "Restart", 0xCCCCCC,
+                    0x404050);
+    gui_draw_string(dropdown_x + 12, dropdown_y + 78, "Shut Down", 0xCCCCCC,
                     0x404050);
   }
 }
@@ -3290,7 +2924,7 @@ void gui_handle_key_event(int key) {
     else if (focused_window->title[0] == 'N' &&
              focused_window->title[1] == 'o' &&
              focused_window->title[2] == 't') {
-      notepad_key(key);
+      /* handled by on_key (qapps_notepad_key) */
     }
     /* Check if it's a Rename window */
     else if (focused_window->title[0] == 'R' &&
@@ -3516,7 +3150,7 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
 
     /* Check menu bar dropdown BEFORE desktop icons (dropdown overlaps desktop
      * area) */
-    if (menu_open == 1 && y >= MENU_BAR_HEIGHT && y < MENU_BAR_HEIGHT + 80 &&
+    if (menu_open == 1 && y >= MENU_BAR_HEIGHT && y < MENU_BAR_HEIGHT + 100 &&
         x >= 8 && x < 168) {
       int dropdown_y = MENU_BAR_HEIGHT;
       int rel_y = y - dropdown_y;
@@ -3526,7 +3160,7 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
       /* About Vib-OS (y+10) */
       if (rel_y >= 2 && rel_y < 32) {
         printk("Opening About window\\n");
-        gui_create_window("About", 280, 180, 420, 260);
+        gui_create_window("About", 280, 150, 440, 330);
         menu_open = 0;
         return;
       }
@@ -3538,11 +3172,16 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
         return;
       }
       /* Restart (y+58) */
-      if (rel_y >= 58 && rel_y < 80) {
+      if (rel_y >= 58 && rel_y < 76) {
         printk("Restart requested\\n");
-        extern void arch_halt(void);
-        arch_halt();
         menu_open = 0;
+        qos_reboot();
+        return;
+      }
+      /* Shut Down (y+78) */
+      if (rel_y >= 76 && rel_y < 100) {
+        menu_open = 0;
+        qos_poweroff();
         return;
       }
       /* Click in dropdown but not on item - close menu */
@@ -3600,13 +3239,13 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
 
   /* Check menu bar and dropdown clicks */
   if (y < MENU_BAR_HEIGHT ||
-      (menu_open && y < MENU_BAR_HEIGHT + 80 && x < 170)) {
+      (menu_open && y < MENU_BAR_HEIGHT + 100 && x < 170)) {
 
     printk("MENU DEBUG: x=%d y=%d menu_open=%d MBH=%d\\n", x, y, menu_open,
            MENU_BAR_HEIGHT);
 
     /* If dropdown is open, check dropdown item clicks */
-    if (menu_open == 1 && y >= MENU_BAR_HEIGHT && y < MENU_BAR_HEIGHT + 80 &&
+    if (menu_open == 1 && y >= MENU_BAR_HEIGHT && y < MENU_BAR_HEIGHT + 100 &&
         x >= 8 && x < 168) {
       int dropdown_y = MENU_BAR_HEIGHT;
       int rel_y = y - dropdown_y;
@@ -3617,7 +3256,7 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
       /* About Vib-OS (y+10) - expanded range */
       if (rel_y >= 2 && rel_y < 32) {
         printk("MENU: Opening About window\\n");
-        gui_create_window("About", 280, 180, 420, 260);
+        gui_create_window("About", 280, 150, 440, 330);
         menu_open = 0;
         return;
       }
@@ -3629,11 +3268,16 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
         return;
       }
       /* Restart (y+58) - expanded range */
-      if (rel_y >= 58 && rel_y < 80) {
+      if (rel_y >= 58 && rel_y < 76) {
         printk("MENU: Restart requested\\n");
-        extern void arch_halt(void);
-        arch_halt();
         menu_open = 0;
+        qos_reboot();
+        return;
+      }
+      /* Shut Down (y+78) */
+      if (rel_y >= 76 && rel_y < 100) {
+        menu_open = 0;
+        qos_poweroff();
         return;
       }
       menu_open = 0;
@@ -3769,55 +3413,6 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
         }
       }
 
-      /* Handle clicks inside Calculator window */
-      if (win->title[0] == 'C' && win->title[1] == 'a' &&
-          win->title[2] == 'l') {
-        /* Calculate content area */
-        int content_x = win->x + BORDER_WIDTH;
-        int content_y = win->y + BORDER_WIDTH + TITLEBAR_HEIGHT;
-        int content_w = win->width - BORDER_WIDTH * 2;
-        int content_h = win->height - BORDER_WIDTH * 2 - TITLEBAR_HEIGHT;
-
-        /* Button layout - 5x4 grid matching render */
-        static const char btns[5][4] = {
-            {'C', 'N', '%', '/'}, /* N = +/- (negate) */
-            {'7', '8', '9', '*'},
-            {'4', '5', '6', '-'},
-            {'1', '2', '3', '+'},
-            {'0', '0', '.', '='}};
-
-        int disp_h = 70;
-        int grid_x = content_x + 12;
-        int grid_y = content_y + disp_h + 20;
-        int grid_w = content_w - 24;
-        int grid_h = content_h - disp_h - 32;
-        int bw = (grid_w - 12) / 4;
-        int bh = (grid_h - 16) / 5;
-        int gap = 4;
-
-        /* Check if click is in button area */
-        if (x >= grid_x && y >= grid_y) {
-          int col = (x - grid_x) / (bw + gap);
-          int row = (y - grid_y) / (bh + gap);
-          if (row >= 0 && row < 5 && col >= 0 && col < 4) {
-            char btn = btns[row][col];
-            /* Handle special buttons */
-            if (btn == 'N') {
-              /* +/- button - negate display */
-              calc_display = -calc_display;
-            } else if (btn == '%') {
-              /* Percent - divide by 100 */
-              calc_display = calc_display / 100;
-            } else if (btn == '.') {
-              /* Decimal point - ignore for integers */
-            } else {
-              calc_button_click(btn);
-            }
-          }
-        }
-        break;
-      }
-
       /* Handle clicks inside Background Settings window */
       if (win->title[0] == 'B' && win->title[1] == 'a' &&
           win->title[2] == 'c') {
@@ -3906,7 +3501,7 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
           gui_create_window("Settings", spawn_x + 20, spawn_y + 30, 380, 320);
           break;
         case 5: /* Clock */
-          gui_create_window("Clock", spawn_x + 50, spawn_y + 40, 260, 200);
+          gui_create_window("Clock", spawn_x + 50, spawn_y + 40, 280, 300);
           break;
         case 6: /* DOOM - Direct call test */
         {
@@ -3957,7 +3552,7 @@ void gui_handle_mouse_event(int x, int y, int buttons) {
           gui_create_window("Snake", spawn_x + 70, spawn_y + 50, 340, 280);
         } break;
         case 8: /* Help */
-          gui_create_window("Help", spawn_x + 120, spawn_y + 80, 350, 280);
+          gui_create_window("Help", spawn_x + 120, spawn_y + 60, 420, 400);
           break;
         case 9: /* Browser */
         {
@@ -4179,40 +3774,8 @@ static void notepad_on_mouse(struct window *win, int x, int y, int buttons) {
 }
 
 void gui_open_notepad(const char *path) {
-  /* Clear existing state */
-  notepad_text[0] = '\0';
-  notepad_cursor = 0;
-  notepad_filepath[0] = '\0';
-
-  if (path) {
-    /* Copy path */
-    int i = 0;
-    while (path[i] && i < 255) {
-      notepad_filepath[i] = path[i];
-      i++;
-    }
-    notepad_filepath[i] = '\0';
-
-    /* Read file */
-    struct file *f = vfs_open(path, O_RDONLY, 0);
-    if (f) {
-      /* Read up to max */
-      extern ssize_t vfs_read(struct file * file, char *buf, size_t count);
-      int bytes = vfs_read(f, notepad_text, NOTEPAD_MAX_TEXT - 1);
-      if (bytes >= 0) {
-        notepad_text[bytes] = '\0';
-        if (bytes < NOTEPAD_MAX_TEXT)
-          notepad_text[bytes] = '\0';
-        notepad_cursor = bytes;
-      }
-      vfs_close(f);
-    }
-  }
-
-  struct window *win = gui_create_window("Notepad", 150, 80, 450, 350);
-  if (win) {
-    win->on_mouse = notepad_on_mouse;
-  }
+  qapps_notepad_open(path);
+  gui_create_window("Notepad", 150, 80, 520, 380);
 }
 
 static void rename_on_mouse(struct window *win, int x, int y, int buttons) {

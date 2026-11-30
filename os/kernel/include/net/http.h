@@ -13,4 +13,5 @@ int http_status(void);
 const char *http_body(size_t *len);
 const char *http_content_type(void);
 size_t http_progress(void);
+int http_header(const char *name, char *out, size_t cap);
 #endif

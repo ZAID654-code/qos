@@ -25,6 +25,7 @@ static struct {
   char *body; size_t body_len;
   char ctype[64];
   char err[96];
+  char hdrs[2048];
 } H;
 
 static int lower(int c) { return (c >= 'A' && c <= 'Z') ? c + 32 : c; }
@@ -90,6 +91,7 @@ static void finish(void) {
     hdr = le + 1;
   }
   if (!body) body = end;
+  { size_t hl = (size_t)(body - s); if (hl >= sizeof(H.hdrs)) hl = sizeof(H.hdrs) - 1; memcpy(H.hdrs, s, hl); H.hdrs[hl] = 0; }
   /* redirect */
   if ((H.status == 301 || H.status == 302 || H.status == 303 || H.status == 307 || H.status == 308) && loc[0]) {
     if (++H.redirects > 5) { seterr("Too many redirects"); return; }
@@ -144,3 +146,13 @@ int http_poll(void) {
 }
 
 int http_state(void) { return H.state; }
+
+/* Copy a response header's value (case-insensitive name, without ':'); returns length or -1 */
+int http_header(const char *name, char *out, size_t cap) {
+  const char *p = H.hdrs; size_t nl = strlen(name);
+  while (*p) {
+    if (starts_ci(p, name) && p[nl] == ':') { const char *v = p + nl + 1; while (*v == ' ') v++; size_t k = 0; while (*v && *v != '\r' && *v != '\n' && k + 1 < cap) out[k++] = *v++; out[k] = 0; return (int)k; }
+    while (*p && *p != '\n') p++; if (*p) p++;
+  }
+  if (cap) out[0] = 0; return -1;
+}

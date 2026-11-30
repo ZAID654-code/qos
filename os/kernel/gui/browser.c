@@ -9,6 +9,7 @@
 #include "mm/kmalloc.h"
 #include "net/http.h"
 #include "gui/browser.h"
+#include "media/media.h"
 
 void *memset(void *s, int c, size_t n);
 void *memcpy(void *dest, const void *src, size_t n);
@@ -18,6 +19,7 @@ extern void gui_draw_char(int x, int y, char c, uint32_t fg, uint32_t bg);
 extern const uint8_t font_data[256][16];
 extern uint64_t arch_timer_get_ms(void);
 extern int mouse_get_wheel(void);
+extern void gui_blit(int x, int y, int w, int h, const uint32_t *px, int stride);
 
 #define FW 8
 #define FH 16
@@ -74,6 +76,7 @@ static struct {
 static int lower(int c) { return (c >= 'A' && c <= 'Z') ? c + 32 : c; }
 static int starts_ci(const char *s, const char *p) { while (*p) { if (lower(*s) != lower(*p)) return 0; s++; p++; } return 1; }
 static void scopy(char *d, const char *s, size_t cap) { size_t i = 0; while (s && s[i] && i + 1 < cap) { d[i] = s[i]; i++; } d[i] = 0; }
+static int strchr_c(const char *s, char c) { while (*s) if (*s++ == c) return 1; return 0; }
 static void scat(char *d, const char *s, size_t cap) { size_t l = strlen(d); scopy(d + l, s, cap - l); }
 
 /* ------------------------------------------------------------------ text helpers */
@@ -347,8 +350,89 @@ static void show_html(const char *html, size_t len, const char *base) {
   free_links(); parse_html(html, len, base, plain); layout_w = -1; B.scroll = 0; set_title();
 }
 
+
+static void go(const char *target, int push);
+/* ------------------------------------------------------------------ QOS Web Engine
+ * Any website: a real Chromium on the host computer (tools/qos-web-bridge.py) renders the page
+ * and streams it into QOS as JPEG frames over plain HTTP; clicks, scrolling and typing go back.
+ * Guest address of the host under QEMU user networking: 10.0.2.2. */
+#define ENG_BASE "http://10.0.2.2:8090"
+#define ENG_Q 16
+static struct {
+  int probed, on, busy, frame_req; char inflight[URL_MAX];
+  char q[ENG_Q][URL_MAX]; int qn;
+  uint32_t *px; int fw, fh; uint64_t last_act, next_poll, t_sent; int last_ms; int wheel;
+  int reqw, reqh; char loading;
+} E;
+
+static void eng_sz(char *u, size_t cap) {
+  char nb[24]; int k; int v;
+  scat(u, (strchr_c(u, '?') ? "&w=" : "?w="), cap);
+  v = E.reqw; k = 0; { char t[12]; int ti = 0; do { t[ti++] = (char)('0' + v % 10); v /= 10; } while (v); while (ti) nb[k++] = t[--ti]; } nb[k] = 0; scat(u, nb, cap);
+  scat(u, "&h=", cap); v = E.reqh; k = 0; { char t[12]; int ti = 0; do { t[ti++] = (char)('0' + v % 10); v /= 10; } while (v); while (ti) nb[k++] = t[--ti]; } nb[k] = 0; scat(u, nb, cap);
+  scat(u, "&q=60", cap);
+}
+static void eng_push(const char *path) {
+  if (!path) return;
+  /* coalesce typing */
+  if (E.qn && starts_ci(path, "/type?t=") && starts_ci(E.q[E.qn - 1], "/type?t=")) { scat(E.q[E.qn - 1], path + 8, URL_MAX); return; }
+  if (E.qn && starts_ci(path, "/scroll?") && starts_ci(E.q[E.qn - 1], "/scroll?")) { scopy(E.q[E.qn - 1], path, URL_MAX); return; }
+  if (E.qn == ENG_Q) { for (int i = 1; i < ENG_Q; i++) scopy(E.q[i - 1], E.q[i], URL_MAX); E.qn--; }
+  scopy(E.q[E.qn++], path, URL_MAX);
+}
+static void eng_send(const char *path) {
+  char u[URL_MAX]; scopy(u, ENG_BASE, sizeof(u)); scat(u, path, sizeof(u)); eng_sz(u, sizeof(u));
+  scopy(E.inflight, path, sizeof(E.inflight)); E.frame_req = starts_ci(path, "/frame");
+  http_start(u); E.busy = 1; E.t_sent = arch_timer_get_ms();
+  if (!starts_ci(path, "/frame") && !starts_ci(path, "/scroll") && !starts_ci(path, "/type")) { B.loading = 1; B.load_start = E.t_sent; }
+}
+static void eng_act(const char *path) { E.last_act = arch_timer_get_ms(); eng_push(path); }
+static void eng_open(const char *target) {
+  char enc[URL_MAX], p[URL_MAX]; urlencode(target && target[0] ? target : "https://www.bing.com/", enc, sizeof(enc));
+  scopy(p, "/open?url=", sizeof(p)); scat(p, enc, sizeof(p)); eng_act(p);
+  scopy(B.addr, target, sizeof(B.addr)); scopy(B.status, "QOS Web Engine - opening...", sizeof(B.status));
+}
+static void url_decode_into(const char *s, char *o, size_t cap) {
+  size_t k = 0; while (*s && k + 1 < cap) { if (*s == '%' && s[1] && s[2]) { int a = s[1], b = s[2]; a = a <= '9' ? a - '0' : (a | 32) - 'a' + 10; b = b <= '9' ? b - '0' : (b | 32) - 'a' + 10; o[k++] = (char)(a * 16 + b); s += 3; } else o[k++] = *s++; } o[k] = 0;
+}
+static void eng_done(int r) {
+  E.busy = 0; E.last_ms = (int)(arch_timer_get_ms() - E.t_sent);
+  if (!E.probed) {
+    E.probed = 1; B.loading = 0;
+    if (r > 0) { size_t n; const char *b = http_body(&n); if (n >= 2 && b[0] == 'o' && b[1] == 'k') { E.on = 1; scopy(B.status, "QOS Web Engine connected - any website works", sizeof(B.status)); if (!E.qn) eng_open("https://www.bing.com/"); return; } }
+    scopy(B.status, "Native mode (start tools/qos-web-bridge.py on the host for any website)", sizeof(B.status));
+    go("qos:start", 1); return;
+  }
+  if (!starts_ci(E.inflight, "/frame")) B.loading = 0;
+  if (r < 0) { scopy(B.status, "QOS Web Engine: ", sizeof(B.status)); scat(B.status, http_error(), sizeof(B.status)); E.next_poll = arch_timer_get_ms() + 3000; return; }
+  size_t n; const char *b = http_body(&n);
+  if (!starts_ci(http_content_type(), "image/jpeg")) { E.next_poll = arch_timer_get_ms() + 1500; return; }
+  if (!E.px) E.px = kmalloc(1024 * 768 * 4);
+  media_image_t img; img.pixels = 0;
+  if (E.px && media_decode_jpeg_buffer((const uint8_t *)b, n, &img, E.px, 1024 * 768 * 4) == 0) { E.fw = (int)img.width; E.fh = (int)img.height; }
+  char t[URL_MAX];
+  if (http_header("X-Url", t, sizeof(t)) > 0) { char d[URL_MAX]; url_decode_into(t, d, sizeof(d)); scopy(B.url, d, sizeof(B.url)); if (!B.editing) scopy(B.addr, d, sizeof(B.addr)); }
+  if (http_header("X-Title", t, sizeof(t)) >= 0) { char d[96]; url_decode_into(t, d, sizeof(d)); scopy(B.title, d, sizeof(B.title)); set_title(); }
+  E.loading = (http_header("X-Loading", t, sizeof(t)) > 0 && t[0] == '1');
+  { char s2[128]; scopy(s2, "QOS Web Engine  -  ", sizeof(s2)); char nb[16]; int k = 0, v = (int)(n / 1024); char tt[12]; int ti = 0; do { tt[ti++] = (char)('0' + v % 10); v /= 10; } while (v); while (ti) nb[k++] = tt[--ti]; nb[k] = 0;
+    scat(s2, nb, sizeof(s2)); scat(s2, " KB frame, ", sizeof(s2)); k = 0; v = E.last_ms; ti = 0; do { tt[ti++] = (char)('0' + v % 10); v /= 10; } while (v); while (ti) nb[k++] = tt[--ti]; nb[k] = 0; scat(s2, nb, sizeof(s2)); scat(s2, " ms", sizeof(s2));
+    scopy(B.status, s2, sizeof(B.status)); }
+  uint64_t now = arch_timer_get_ms();
+  E.next_poll = now + ((E.loading || now - E.last_act < 8000) ? 900 : 4000);
+}
+static void eng_tick(void) {
+  if (E.busy) { int r = http_poll(); if (r == 0) { if (!E.frame_req && B.loading) scopy(B.status, "QOS Web Engine - loading page...", sizeof(B.status)); return; } eng_done(r); return; }
+  if (!E.on) return;
+  if (E.wheel) { char p[48]; int dy = -E.wheel * 120; E.wheel = 0; scopy(p, "/scroll?dy=", sizeof(p)); if (dy < 0) { scat(p, "-", sizeof(p)); dy = -dy; } char nb[12]; int k = 0; char t[12]; int ti = 0; do { t[ti++] = (char)('0' + dy % 10); dy /= 10; } while (dy); while (ti) nb[k++] = t[--ti]; nb[k] = 0; scat(p, nb, sizeof(p)); eng_push(p); }
+  if (E.qn) { char p[URL_MAX]; scopy(p, E.q[0], sizeof(p)); for (int i = 1; i < E.qn; i++) scopy(E.q[i - 1], E.q[i], URL_MAX); E.qn--; eng_send(p); return; }
+  if (B.win && arch_timer_get_ms() >= E.next_poll) eng_send("/frame");
+}
+static void eng_probe(void) { if (E.probed || E.busy) return; scopy(E.inflight, "/state", sizeof(E.inflight)); char u[64]; scopy(u, ENG_BASE "/state", sizeof(u)); http_start(u); E.busy = 1; E.t_sent = arch_timer_get_ms(); B.loading = 1; B.load_start = E.t_sent; scopy(B.status, "Looking for the QOS Web Engine...", sizeof(B.status)); }
+
 static void go(const char *target, int push) {
   ensure_init();
+  if (E.on && !starts_ci(target, "qos:")) { eng_open(target); B.editing = 0; return; }
+  if (E.on && starts_ci(target, "qos:")) { eng_open("https://www.bing.com/"); B.editing = 0; return; }
   char url[URL_MAX];
   if (starts_ci(target, "qos:") || !target[0]) {
     scopy(B.url, "qos:start", sizeof(B.url)); scopy(B.addr, "", sizeof(B.addr));
@@ -369,10 +453,12 @@ static void go(const char *target, int push) {
   B.editing = 0;
 }
 
-static void back(void) { if (B.hist_n > 1) { B.hist_n--; char t[URL_MAX]; scopy(t, B.hist[B.hist_n - 1], sizeof(t)); go(t, 0); } }
+static void back(void) {
+  if (E.on) { eng_act("/back"); return; } if (B.hist_n > 1) { B.hist_n--; char t[URL_MAX]; scopy(t, B.hist[B.hist_n - 1], sizeof(t)); go(t, 0); } }
 
 /* Called every frame from the GUI loop */
 void browser_tick(void) {
+  if (E.busy || E.on) { eng_tick(); return; }
   if (!B.loading) return;
   int r = http_poll();
   if (r == 0) {
@@ -407,7 +493,7 @@ void browser_tick(void) {
   scopy(B.status, s, sizeof(B.status));
 }
 
-void browser_open(struct window *win) { B.win = win; ensure_init(); if (!B.url[0]) go("qos:start", 1); else set_title(); }
+void browser_open(struct window *win) { B.win = win; ensure_init(); if (!E.probed) { eng_probe(); return; } if (!B.url[0]) go("qos:start", 1); else set_title(); }
 
 /* ------------------------------------------------------------------ drawing */
 static int clip_x0, clip_y0, clip_x1, clip_y1;
@@ -449,7 +535,7 @@ void browser_draw(struct window *win, int cx, int cy, int cw, int chh) {
   int maxc = (aw - 20) / FW;
   const char *shown = B.editing ? B.addr : (B.addr[0] ? B.addr : "Search or enter website");
   if (!B.editing && B.addr[0]) { if (starts_ci(shown, "http://")) shown += 7; }
-  int sl = (int)strlen(shown); const char *from = sl > maxc ? shown + (sl - maxc) : shown;
+  int sl = (int)strlen(shown); const char *from = (B.editing && sl > maxc) ? shown + (sl - maxc) : shown;
   uint32_t fieldbg = B.editing ? 0xFFFFFF : 0xE5E5EA;
   if (B.editing && B.sel) { int n = (int)strlen(from); if (n > maxc) n = maxc; gui_draw_rect(ax + 9, cy + 11, n * FW + 2, 18, 0xB3D7FF); fieldbg = 0xB3D7FF; }
   str(ax + 10, cy + 12, from, B.addr[0] || B.editing ? C_TEXT : C_DIM, fieldbg, maxc);
@@ -458,6 +544,18 @@ void browser_draw(struct window *win, int cx, int cy, int cw, int chh) {
 
   /* content */
   int vy = cy + TOOLBAR_H, vh = chh - TOOLBAR_H - STATUS_H, vw = cw - SCROLLBAR_W; B.view_h = vh;
+  if (E.on || (!E.probed)) {
+    int pw = cw & ~15, ph = vh & ~15; E.reqw = pw; E.reqh = ph;
+    gui_draw_rect(cx, vy, cw, vh, C_BG);
+    if (E.on && E.fw && E.px) { int w = E.fw < cw ? E.fw : cw, hh = E.fh < vh ? E.fh : vh; gui_blit(cx, vy, w, hh, E.px, E.fw); }
+    else { const char *m = E.on ? "Opening the page..." : "Starting QOS Web Engine..."; str(cx + (cw - (int)strlen(m) * FW) / 2, vy + vh / 2 - 8, m, C_DIM, C_BG, 60); }
+    clip_y0 = cy; clip_y1 = cy + chh;
+    int sy = cy + chh - STATUS_H; gui_draw_rect(cx, sy, cw, STATUS_H, C_BAR); gui_draw_rect(cx, sy, cw, 1, C_BAR_LINE);
+    if (E.on) { round_rect(cx + cw - 150, sy + 3, 142, 15, 0x0A84FF); str(cx + cw - 146, sy + 2, "QOS Web Engine", 0xFFFFFF, 0x0A84FF, 17); }
+    str(cx + 8, sy + 2, B.status, B.loading ? C_ACCENT : C_DIM, C_BAR, (cw - (E.on ? 170 : 16)) / FW);
+    int wd = mouse_get_wheel(); if (wd && E.on) E.wheel += wd;
+    return;
+  }
   gui_draw_rect(cx, vy, cw, vh, C_BG);
   if (layout_w != vw) layout(vw);
   if (B.scroll > doc_h - vh) B.scroll = doc_h - vh; if (B.scroll < 0) B.scroll = 0;
@@ -495,10 +593,16 @@ void browser_on_mouse(struct window *win, int x, int y, int buttons) {
   int cw = B.last_w, chh = B.last_h;
   if (y >= 0 && y < TOOLBAR_H) {
     if (x < 30) { back(); return; }
+    if (E.on && x < 58) { eng_act("/reload"); return; }
+    if (E.on && x < 88) { eng_open("https://www.bing.com/"); return; }
     if (x < 58) { if (B.loading) { http_cancel(); B.loading = 0; scopy(B.status, "Stopped", sizeof(B.status)); } else if (B.hist_n) { char t[URL_MAX]; scopy(t, B.hist[B.hist_n - 1], sizeof(t)); go(t, 0); } return; }
     if (x < 88) { go("qos:start", 1); return; }
     if (!B.editing) { B.editing = 1; B.sel = B.addr[0] != 0; } else B.sel = 0; B.addr_len = (int)strlen(B.addr); return;
   }
+  B.editing = 0;
+  if (E.on) { int vh2 = chh - TOOLBAR_H - STATUS_H; if (y >= TOOLBAR_H && y < TOOLBAR_H + vh2) { int px = x, py = y - TOOLBAR_H; if (E.fw && E.reqw && E.fw != E.reqw) px = px * E.fw / E.reqw;
+      char p[64]; char nb[12]; scopy(p, "/click?x=", sizeof(p)); int k = 0, v = px < 0 ? 0 : px; char t[12]; int ti = 0; do { t[ti++] = (char)('0' + v % 10); v /= 10; } while (v); while (ti) nb[k++] = t[--ti]; nb[k] = 0; scat(p, nb, sizeof(p));
+      scat(p, "&y=", sizeof(p)); k = 0; v = py < 0 ? 0 : py; ti = 0; do { t[ti++] = (char)('0' + v % 10); v /= 10; } while (v); while (ti) nb[k++] = t[--ti]; nb[k] = 0; scat(p, nb, sizeof(p)); eng_act(p); } return; }
   B.editing = 0;
   int vh = chh - TOOLBAR_H - STATUS_H, vw = cw - SCROLLBAR_W;
   if (y >= TOOLBAR_H && y < TOOLBAR_H + vh) {
@@ -518,6 +622,14 @@ void browser_on_key(struct window *win, int key) {
     if (key == '\b' || key == 127) { if (B.sel) { B.addr[0] = 0; B.sel = 0; } else if (l) B.addr[l - 1] = 0; return; }
     if (key == 0x102 || key == 0x103) { B.sel = 0; return; }
     if (key >= 32 && key < 127) { if (B.sel) { B.addr[0] = 0; l = 0; B.sel = 0; } if (l < URL_MAX - 1) { B.addr[l] = (char)key; B.addr[l + 1] = 0; } }
+    return;
+  }
+  if (E.on) {
+    const char *k = 0;
+    if (key == '\n' || key == '\r') k = "Enter"; else if (key == '\b' || key == 127) k = "Backspace"; else if (key == '\t') k = "Tab"; else if (key == 27) k = "Escape";
+    else if (key == 0x100) k = "ArrowUp"; else if (key == 0x101) k = "ArrowDown"; else if (key == 0x102) k = "ArrowLeft"; else if (key == 0x103) k = "ArrowRight"; else if (key == 0x104) k = "PageDown"; else if (key == 0x105) k = "PageUp";
+    if (k) { char p[48]; scopy(p, "/key?k=", sizeof(p)); scat(p, k, sizeof(p)); eng_act(p); return; }
+    if (key >= 32 && key < 127) { char c[2] = {(char)key, 0}; char enc[8]; urlencode(c, enc, sizeof(enc)); if (c[0] == '/' ) scopy(enc, "%2F", sizeof(enc)); else if (c[0] == ':') scopy(enc, "%3A", sizeof(enc)); char p[24]; scopy(p, "/type?t=", sizeof(p)); scat(p, enc, sizeof(p)); E.last_act = arch_timer_get_ms(); eng_push(p); }
     return;
   }
   int vh = B.view_h > 40 ? B.view_h : 300;

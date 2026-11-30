@@ -227,6 +227,14 @@ static void init_subsystems(void *dtb) {
   extern const unsigned char hd_wallpaper_city_jpg[];
   extern const unsigned int hd_wallpaper_city_jpg_len;
 
+  /* QOS Jordan wallpapers (Wikimedia Commons photos) */
+  extern const unsigned char qos_wall_wadirum_jpg[], qos_wall_petra_jpg[], qos_wall_aqaba_jpg[], qos_wall_amman_jpg[];
+  extern const unsigned int qos_wall_wadirum_jpg_len, qos_wall_petra_jpg_len, qos_wall_aqaba_jpg_len, qos_wall_amman_jpg_len;
+  ramfs_create_file_bytes("Pictures/wadirum.jpg", 0644, qos_wall_wadirum_jpg, qos_wall_wadirum_jpg_len);
+  ramfs_create_file_bytes("Pictures/petra.jpg", 0644, qos_wall_petra_jpg, qos_wall_petra_jpg_len);
+  ramfs_create_file_bytes("Pictures/aqaba.jpg", 0644, qos_wall_aqaba_jpg, qos_wall_aqaba_jpg_len);
+  ramfs_create_file_bytes("Pictures/amman.jpg", 0644, qos_wall_amman_jpg, qos_wall_amman_jpg_len);
+
   /* Use HD wallpapers for main images */
   ramfs_create_file_bytes("Pictures/landscape.jpg", 0644,
                           hd_wallpaper_landscape_jpg,

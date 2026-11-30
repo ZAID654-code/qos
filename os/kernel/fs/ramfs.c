@@ -200,6 +200,11 @@ static ssize_t ramfs_write(struct file *file, const char *buf, size_t count,
 static int ramfs_open(struct inode *vfs_inode, struct file *file) {
   /* Store ramfs inode in file private data */
   file->private_data = vfs_inode->i_private;
+  /* O_TRUNC: start the file over (used by Notepad "Save") */
+  if ((file->f_flags & O_TRUNC) && file->private_data) {
+    ((struct ramfs_inode *)file->private_data)->size = 0;
+    vfs_inode->i_size = 0;
+  }
   return 0;
 }
 
