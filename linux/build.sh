@@ -7,24 +7,33 @@ cp -a base/. $R/
 [ -d overlay ] && cp -a overlay/. $R/
 mkdir -p $R/usr/share/qos/www
 if [ -f /home/claude/qos/v7/dist/app/index.html ]; then cp -a /home/claude/qos/v7/dist/app/. $R/usr/share/qos/www/; fi
-chmod +x $R/usr/local/bin/* 2>/dev/null || true
+# the Linux shell build (wallpapers as files, Linux-only code) wins over the web build
+if [ -f /home/claude/qos/v7/dist/linux/index.html ]; then cp -rL /home/claude/qos/v7/dist/linux/. $R/usr/share/qos/www/; fi
+chmod +x $R/usr/local/bin/* $R/usr/local/sbin/* 2>/dev/null || true
+grep -q "^NoDisplay=true" $R/usr/share/applications/install-debian.desktop 2>/dev/null || echo "NoDisplay=true" >> $R/usr/share/applications/install-debian.desktop
+# hide helper/duplicate launchers from the app list
+for f in vlc-openbd vlc-opencda vlc-opendvd vlc-openvcd libreoffice-xsltfilter org.xfce.mousepad-settings debian-uxterm debian-xterm display-im6.q16 im-config lxterminal-preferences; do d=$R/usr/share/applications/$f.desktop; [ -f "$d" ] && (grep -q '^NoDisplay=true' "$d" || echo 'NoDisplay=true' >> "$d"); done
+rm -f $R/usr/local/bin/qos-session-extras
+rm -f $R/etc/resolv.conf; ln -sf /run/NetworkManager/resolv.conf $R/etc/resolv.conf
+find $R/tmp -mindepth 1 -delete 2>/dev/null || true
 chroot $R chown -R qos:qos /home/qos
 cat > $R/etc/os-release <<'X'
-PRETTY_NAME="QOS Linux 1.0 (based on Debian 12)"
+PRETTY_NAME="QOS Linux 1.2 (based on Debian 12)"
 NAME="QOS Linux"
-VERSION_ID="1.0"
-VERSION="1.0"
+VERSION_ID="1.2"
+VERSION="1.2"
 ID=qos
 ID_LIKE=debian
 HOME_URL="https://project55541.websitepublisher.ai"
 X
-echo 'QOS Linux 1.0 \n \l' > $R/etc/issue
+echo 'QOS Linux 1.2 \n \l' > $R/etc/issue
 rm -rf iso && mkdir -p iso/live iso/boot/grub
 cp $(ls -1 $R/boot/vmlinuz-* | tail -1) iso/live/vmlinuz
-cp $(ls -1 $R/boot/initrd.img-* | tail -1) iso/live/initrd.img
+# xz initrd keeps the ISO under GitHub's 2 GiB release-asset limit
+zcat $(ls -1 $R/boot/initrd.img-* | tail -1) | xz --check=crc32 -9 -T2 > iso/live/initrd.img
 cp grub-bg.png iso/boot/grub/bg.png
 cat > iso/boot/grub/grub.cfg <<'X'
-set timeout=4
+set timeout=2
 set default=0
 insmod all_video
 insmod gfxterm
@@ -46,6 +55,6 @@ menuentry "QOS Linux (safe graphics)" {
 }
 X
 rm -f iso/live/filesystem.squashfs
-mksquashfs $R iso/live/filesystem.squashfs -comp xz -b 1M -noappend -wildcards -e 'boot/vmlinuz-*' 'boot/initrd.img-*' 'var/cache/apt/archives/*.deb' 'tmp/*' >/tmp/mksq.log 2>&1
+mksquashfs $R iso/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -b 1M -noappend -wildcards -e 'boot/vmlinuz-*' 'boot/initrd.img-*' 'var/cache/apt/archives/*.deb' 'tmp/*' 'usr/share/help/*' 'usr/share/doc/*/changelog*' 'usr/share/doc/*/examples' 'usr/share/doc/*/NEWS*' >/tmp/mksq.log 2>&1
 grub-mkrescue -o QOS-Linux.iso iso -- -volid QOS_LINUX >/tmp/mkrescue.log 2>&1
 ls -la QOS-Linux.iso
