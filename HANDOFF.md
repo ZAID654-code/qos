@@ -1,0 +1,34 @@
+# QOS: handoff for a new chat (1 Dec 2026)
+
+Owner: Zaid (Jordan). Wants terse, honest answers, no yes-man. Low on credits: few steps.
+
+## What QOS is
+- **Linux**: Debian 12 live ISO. Openbox plus Chromium kiosk shows the QOS shell. User qos/qos.
+- **Web**: https://project55541.websitepublisher.ai (loads app/qos.css and app/qos.js via jsDelivr @sha).
+- **Phone**: Android APK and iPhone web app.
+
+## Code (branch main)
+- `linux/shell-src/`: shell source plus `build.py` (concatenates into dist/linux/index.html and dist/app/index.html). Later files override earlier ones. Linux-only code is gated on `linuxMode()` (html.qoslinux). The 1.3 desktop is `desk13-*` (html.desk13).
+- `linux/build.sh`: builds the ISO (Linux or WSL, root, ~15 GB). mksquashfs zstd 19, xz initrd, ISO ~2.13 GB.
+- `linux/overlay/usr/local/bin/qos-daemon.py`: daemon on 127.0.0.1:7777, X-QOS-Token. Endpoints: /launch /run (Wine) /apps /icon /sys /hw /set /power /wifi /flatpak /install /updates.
+
+## Versions
+- **1.2**, branch `iso12`: preinstalled apps (LibreOffice, GIMP, VSCodium, Firefox, VLC, Wine…), new Store, Software Update, Lite mode in VMs.
+- **1.3**, branch `iso13`, current: laptop desktop instead of the phone UI.
+  - Menu bar, dock, Launchpad.
+  - Real draggable/resizable windows.
+  - Desktop Control Centre drop-down.
+  - Desktop login screen.
+  - New icons, with a letter fallback for Linux app icons.
+  - Get it: download the iso13 ZIP, unzip, run join-windows.bat. Boots in QEMU.
+
+## Zaid's PC (Windows)
+- VirtualBox VM "QOS": 4 GB, 4 CPU, VMSVGA, 3D acceleration on.
+- It still has the 1.2 ISO attached. Attach the joined 1.3 ISO in Settings → Storage.
+- Don't accept the QOS Terms for him.
+
+## Known problems / next
+- Install-to-disk is broken (boots to a GRUB prompt). Run it live from the ISO.
+- Setup screens and app pages are still phone-style inside windows.
+- Ideas: a file manager with desktop icons, keyboard shortcuts.
+- GitHub Releases are blocked (403) and assets must be under 2 GiB, so the ISO is split into parts.
