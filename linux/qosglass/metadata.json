@@ -1,0 +1,18 @@
+{
+ "KPlugin": {
+  "Category": "Appearance",
+  "Description": "Blur plus lens refraction at the edges of docks, panels and menus (QOS)",
+  "EnabledByDefault": false,
+  "Id": "qosglass",
+  "License": "GPL",
+  "Name": "QOS Liquid Glass",
+  "Authors": [
+   {
+    "Name": "Zaid (QOS), based on KWin blur by KDE contributors"
+   }
+  ]
+ },
+ "org.kde.kwin.effect": {
+  "enabledByDefaultMethod": true
+ }
+}

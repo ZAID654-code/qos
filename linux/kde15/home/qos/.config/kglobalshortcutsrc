@@ -1,0 +1,11 @@
+[org.kde.krunner.desktop]
+_launch=Meta+Space	Alt+Space	Alt+F2,Alt+Space	Alt+F2,KRunner
+
+[org.kde.spectacle.desktop]
+FullScreenScreenShot=Meta+Shift+3,Shift+Print,Capture Entire Desktop
+RectangularRegionScreenShot=Meta+Shift+4,Meta+Shift+Print,Capture Rectangular Region
+_launch=Meta+Shift+5	Print,Print,Spectacle
+
+[kwin]
+Overview=Meta+W	Meta+Up,Meta+W,Toggle Overview
+Walk Through Windows=Alt+Tab	Meta+Tab,Alt+Tab,Walk Through Windows

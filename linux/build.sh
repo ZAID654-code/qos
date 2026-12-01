@@ -18,15 +18,15 @@ rm -f $R/etc/resolv.conf; ln -sf /run/NetworkManager/resolv.conf $R/etc/resolv.c
 find $R/tmp -mindepth 1 -delete 2>/dev/null || true
 chroot $R chown -R qos:qos /home/qos
 cat > $R/etc/os-release <<'X'
-PRETTY_NAME="QOS Linux 1.3 (based on Debian 12)"
+PRETTY_NAME="QOS Linux 1.5 (based on Debian 12)"
 NAME="QOS Linux"
-VERSION_ID="1.3"
-VERSION="1.3"
+VERSION_ID="1.5"
+VERSION="1.5"
 ID=qos
 ID_LIKE=debian
 HOME_URL="https://project55541.websitepublisher.ai"
 X
-echo 'QOS Linux 1.3 \n \l' > $R/etc/issue
+echo 'QOS Linux 1.5 \n \l' > $R/etc/issue
 rm -rf iso && mkdir -p iso/live iso/boot/grub
 cp $(ls -1 $R/boot/vmlinuz-* | tail -1) iso/live/vmlinuz
 # xz initrd keeps the ISO under GitHub's 2 GiB release-asset limit
@@ -55,6 +55,6 @@ menuentry "QOS Linux (safe graphics)" {
 }
 X
 rm -f iso/live/filesystem.squashfs
-mksquashfs $R iso/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -b 1M -noappend -wildcards -e 'boot/vmlinuz-*' 'boot/initrd.img-*' 'var/cache/apt/archives/*.deb' 'tmp/*' 'usr/share/help/*' 'usr/share/doc/*/changelog*' 'usr/share/doc/*/examples' 'usr/share/doc/*/NEWS*' >/tmp/mksq.log 2>&1
+mksquashfs $R iso/live/filesystem.squashfs -comp zstd -Xcompression-level 9 -b 1M -noappend -wildcards -e 'boot/vmlinuz-*' 'boot/initrd.img-*' 'var/cache/apt/archives/*.deb' 'tmp/*' 'usr/share/help/*' 'usr/share/doc/*/changelog*' 'usr/share/doc/*/examples' 'usr/share/doc/*/NEWS*' >/tmp/mksq.log 2>&1
 grub-mkrescue -o QOS-Linux.iso iso -- -volid QOS_LINUX >/tmp/mkrescue.log 2>&1
 ls -la QOS-Linux.iso

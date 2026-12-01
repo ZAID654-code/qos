@@ -45,6 +45,19 @@ xfwm4 can't blur. **Switch the desktop to KDE Plasma 5.27 on X11** (it's in Debi
    - Setup Assistant and OTA updates.
 10. **README:** screenshots, features, build steps, VM steps.
 
+## Status (1.5)
+Done in 1.5:
+- Phases 1, 2 and 4, plus a first cut of 3, 5 and 6.
+- Phase 8 is fixed in code but not tested.
+
+Not yet:
+- Genie minimize (KWin Magic Lamp is enabled instead)
+- Bounce on launch
+- Dock magnification
+- Desktop widgets and dynamic wallpaper
+- Setup Assistant
+- OTA updates beyond Discover
+
 ## Honest cost
 Phases 1–2 are one build-and-test cycle each. Phases 4–5 (the custom KWin glass plugin) are the most work.
 The whole plan won't fit in one session at the current usage level. Order by value: 1 → 2 → 4 → 3 → 6 → 8 → 5 → 7 → 9.

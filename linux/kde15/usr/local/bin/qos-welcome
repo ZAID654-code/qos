@@ -1,0 +1,6 @@
+#!/bin/sh
+# QOS Welcome (first login only; run again any time from the menu)
+F=$HOME/.config/qos-welcome-done
+[ "$1" = "--once" ] && [ -f "$F" ] && exit 0
+touch "$F"
+exec chromium --app=file:///usr/share/qos/welcome/index.html --class=qos-welcome --window-size=900,620 --user-data-dir=$HOME/.config/qos-welcome --allow-file-access-from-files --no-first-run --enable-gpu-rasterization --enable-unsafe-swiftshader

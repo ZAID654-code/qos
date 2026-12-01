@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Welcome
+Exec=/usr/local/bin/qos-welcome --once
+NoDisplay=true
+X-KDE-autostart-phase=2

@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=QOS session
+Exec=/usr/local/bin/qos-session-start
+NoDisplay=true
+X-KDE-autostart-phase=1

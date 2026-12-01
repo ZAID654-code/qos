@@ -1,0 +1,18 @@
+#!/bin/sh
+# QOS session start: VM tuning (Reduced Transparency on software rendering), startup chime.
+R=$(glxinfo -B 2>/dev/null | grep -i "OpenGL renderer" | tr 'A-Z' 'a-z')
+case "$R" in *llvmpipe*|*softpipe*|*swrast*|"")
+  kwriteconfig5 --file kwinrc --group Plugins --key qosglassEnabled false
+  kwriteconfig5 --file kwinrc --group Plugins --key contrastEnabled false
+  kwriteconfig5 --file kwinrc --group Plugins --key magiclampEnabled false
+  kwriteconfig5 --file kdeglobals --group KDE --key AnimationDurationFactor 0.25
+  kwriteconfig5 --file Kvantum/kvantum.kvconfig --group General --key theme WhiteSur-opaque
+  qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 ;;
+*)
+  kwriteconfig5 --file kwinrc --group Plugins --key qosglassEnabled true
+  kwriteconfig5 --file kwinrc --group Plugins --key contrastEnabled true
+  kwriteconfig5 --file Kvantum/kvantum.kvconfig --group General --key theme WhiteSur
+  qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 ;;
+esac
+[ -f "$HOME/.config/qos-nosound" ] || paplay /usr/share/sounds/qos/startup.wav >/dev/null 2>&1 &
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)

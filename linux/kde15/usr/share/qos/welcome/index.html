@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Welcome to QOS</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font:15px Inter,system-ui,sans-serif;overflow:hidden}
+#stage{position:absolute;inset:0}
+.card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,86vw);padding:40px 44px;border-radius:40px}
+h1{margin:0 0 8px;font-size:40px;letter-spacing:-.03em}p{margin:0 0 22px;opacity:.85;font-size:17px;line-height:1.45}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+a{color:#fff;text-decoration:none;font-weight:600;padding:12px 20px;border-radius:999px}
+.small{position:absolute;bottom:18px;left:0;right:0;text-align:center;opacity:.55;font-size:12px}
+</style>
+<section id="stage">
+  <div class="card" data-glass>
+    <h1>Welcome to QOS</h1>
+    <p>Drag your mouse around: the glass bends the light behind it. Get your apps from the App Store. Chrome and VS Code are one click away.</p>
+    <div class="row">
+      <a data-glass href="appstream://com.google.Chrome">Get Chrome</a>
+      <a data-glass href="appstream://com.visualstudio.code">Get VS Code</a>
+    </div>
+  </div>
+</section>
+<div class="small">QOS © 2026 Zaid · Liquid Glass kit by DivveFlow</div>
+<script src="liquid-glass.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.png', bend: 1.5, rim: 40, rainbow: 0.22, zoom: 1.06, shine: 0.9, shadow: 0.4 });
+</script></html>

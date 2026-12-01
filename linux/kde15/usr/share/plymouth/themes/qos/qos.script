@@ -1,0 +1,17 @@
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+logo = Sprite(Image("logo.png"));
+logo.SetX(Window.GetWidth() / 2 - logo.GetImage().GetWidth() / 2);
+logo.SetY(Window.GetHeight() / 2 - logo.GetImage().GetHeight() / 2 - 30);
+track = Sprite(Image("track.png"));
+track.SetX(Window.GetWidth() / 2 - 100); track.SetY(Window.GetHeight() / 2 + 70);
+bar_img = Image("bar.png"); bar = Sprite();
+bar.SetX(Window.GetWidth() / 2 - 100); bar.SetY(Window.GetHeight() / 2 + 70);
+progress = 0;
+fun refresh() {
+  progress = progress + 0.004; if (progress > 0.95) progress = 0.95;
+  bar.SetImage(bar_img.Scale(Math.Int(200 * progress) + 1, 4));
+}
+Plymouth.SetRefreshFunction(refresh);
+fun boot_progress(duration, p) { if (p > progress) progress = p; }
+Plymouth.SetBootProgressFunction(boot_progress);
