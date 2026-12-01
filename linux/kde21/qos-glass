@@ -1,0 +1,6 @@
+#!/bin/sh
+# Toggle QOS Liquid Glass. Usage: qos-glass [on|off]
+f="$HOME/.config/qos-glass-off"; case "$1" in on) rm -f "$f";; off) touch "$f";; *) [ -f "$f" ] && rm -f "$f" || touch "$f";; esac
+[ -f "$f" ] && v=false || v=true
+kwriteconfig5 --file kwinrc --group Plugins --key qosglassEnabled $v; qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+notify-send -a QOS "Liquid Glass $( [ $v = true ] && echo on || echo off )" 2>/dev/null

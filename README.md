@@ -9,12 +9,14 @@ Android app: QOS.apk
 Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso21.zip (unzip, run join-windows.bat, boot the ISO).
 
 ![desktop](docs/qos21-desktop.png)
+![apps](docs/qos21-apps.png)
 
 - **Layout:** glass top bar with global menu, magnifying + bouncing Latte dock, traffic-light windows, Launchpad grid (Super+F1).
-- **QOS Liquid Glass:** KWin lens effect on dock, menus, popups, notifications (needs 3D acceleration).
-- **New apps:** Notes (search, autosave, word count) and Clock (world clock, stopwatch with laps, timer), both with WebGL liquid glass.
-- **Chromium fix:** software-GL flags in VMs so it no longer renders black or crashes.
-- **Lighter:** file indexing off, Discover update notifier off.
+- **QOS Liquid Glass, always on:** KWin lens effect on top bar, dock, menus, popups, notifications. Lighter lens on software graphics. Toggle: "Liquid Glass" app.
+- **From other OSes:** wobbly windows + glide (LunariaOS smooth motion), auto-tiling toggle (COSMIC, Bismuth), hot corners: top-left overview, bottom-right desktop (elementary / Nitrux), day/night dynamic wallpaper (deepin), zram swap (Garuda), global menu + centered dock (Cutefish / Lingmo).
+- **New apps:** Notes, Clock (world clock, stopwatch, timer), Paint (daedalOS / ryOS style), all with WebGL liquid glass.
+- **Chromium fix:** software-GL flags in VMs.
+- **Lighter:** file indexing off, Discover notifier off.
 - **Config and source:** `linux/kde21/`, `linux/apps21/`.
 
 ## QOS Linux 2.0: QOS Night

@@ -1,0 +1,9 @@
+#!/bin/sh
+# Dynamic wallpaper (deepin-style): aurora by day, night scene after dark. Disable: touch ~/.config/qos-dynwall-off
+last=""
+while true; do
+  [ -f "$HOME/.config/qos-dynwall-off" ] && exit 0
+  h=$(date +%H); if [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then w=qos-aurora.jpg; else w=qos-night.jpg; fi
+  [ "$w" != "$last" ] && plasma-apply-wallpaperimage /usr/share/backgrounds/qos/$w >/dev/null 2>&1 && last=$w
+  sleep 600
+done

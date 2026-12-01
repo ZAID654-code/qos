@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Paint</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#eef3ff;font:14px Inter,system-ui,sans-serif}
+#c{position:absolute;left:18px;top:84px;width:calc(100% - 36px);height:calc(100% - 102px);border-radius:20px;background:#fff;cursor:crosshair;touch-action:none;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#stage{position:absolute;inset:0}
+.bar{position:absolute;left:50%;top:14px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:10px 16px;border-radius:999px;pointer-events:auto}
+.sw{width:26px;height:26px;border-radius:50%;border:2px solid rgba(255,255,255,.6);cursor:pointer;transition:transform .15s}.sw.on{transform:scale(1.25);border-color:#fff}
+button{border:0;border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.14);color:#fff;font:600 13px Inter,sans-serif;cursor:pointer;transition:transform .15s}button:active{transform:scale(.94)}button.on{background:#3b82f6}
+input[type=range]{width:90px}
+</style>
+<section id="stage"><div class="bar" data-glass id="bar"></div><canvas id="c"></canvas></section>
+<script src="liquid-glass.js"></script>
+<script>
+const c = document.getElementById('c'), x = c.getContext('2d'), bar = document.getElementById('bar');
+let col = '#111827', size = 6, tool = 'pen', draw = false, lx = 0, ly = 0, hist = [];
+let W = 0, H = 0;
+function fit() { const d = c.width ? c.toDataURL() : null; W = c.clientWidth; H = c.clientHeight; c.width = W * devicePixelRatio; c.height = H * devicePixelRatio; x.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); if (d) { const i = new Image(); i.onload = () => x.drawImage(i, 0, 0, W, H); i.src = d; } }
+fit(); addEventListener('resize', fit);
+['#111827','#ef4444','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'].forEach((k, i) => { const s = document.createElement('div'); s.className = 'sw' + (i ? '' : ' on'); s.style.background = k; s.onclick = () => { col = k; tool = 'pen'; mark(); document.querySelectorAll('.sw').forEach(e => e.classList.remove('on')); s.classList.add('on'); }; bar.appendChild(s); });
+const r = document.createElement('input'); r.type = 'range'; r.min = 1; r.max = 40; r.value = size; r.oninput = () => size = +r.value; r.setAttribute('aria-label', 'Brush size'); bar.appendChild(r);
+const mk = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; bar.appendChild(b); return b; };
+const er = mk('Eraser', () => { tool = tool === 'eraser' ? 'pen' : 'eraser'; mark(); });
+mk('Undo', () => { const d = hist.pop(); if (d) x.putImageData(d, 0, 0); });
+mk('Clear', () => { hist.push(x.getImageData(0, 0, c.width, c.height)); x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); });
+mk('Save', () => { const a = document.createElement('a'); a.download = 'qos-paint.png'; a.href = c.toDataURL('image/png'); a.click(); });
+function mark() { er.classList.toggle('on', tool === 'eraser'); }
+c.onpointerdown = e => { c.setPointerCapture(e.pointerId); hist.push(x.getImageData(0, 0, c.width, c.height)); if (hist.length > 30) hist.shift(); draw = true; const p = pos(e); lx = p.x; ly = p.y; line(e); };
+c.onpointermove = e => { if (draw) line(e); };
+c.onpointerup = c.onpointercancel = () => draw = false;
+function line(e) { x.strokeStyle = tool === 'eraser' ? '#fff' : col; x.lineWidth = size * (e.pressure && e.pointerType === 'pen' ? e.pressure * 2 : 1); x.lineCap = x.lineJoin = 'round'; const p = pos(e); x.beginPath(); x.moveTo(lx, ly); x.lineTo(p.x, p.y); x.stroke(); lx = p.x; ly = p.y; }
+function pos(e) { const b = c.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 24, rainbow: 0.16, shadow: 0.3 });
+</script></html>
