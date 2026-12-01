@@ -1,0 +1,10 @@
+[Common]
+ShadowSize=ShadowLarge
+ShadowStrength=170
+OutlineCloseButton=false
+DrawBorderOnMaximizedWindows=false
+
+[Windeco]
+DrawTitleBarSeparator=false
+TitleAlignment=AlignCenterFullWidth
+ButtonSize=ButtonDefault

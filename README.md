@@ -4,7 +4,22 @@
 QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
 Android app: QOS.apk
 
-## QOS Linux 1.5: macOS-style desktop with Liquid Glass
+## QOS Linux 2.0: QOS Night
+
+![desktop](docs/qos20-desktop.png)
+![start](docs/qos20-start.png)
+![weather](docs/qos20-weather.png)
+
+- **QOS Night design:** navy and blue colour scheme, original wave wallpaper, Papirus-Dark icons, and nothing macOS-styled.
+- **Dock:** one floating glass dock with the start button, pinned apps, tray, clock and trash. No top bar.
+- **Start menu:** a glass grid launcher with categories and search. Super opens it.
+- **QOS Liquid Glass:** the KWin effect refracts real windows behind the dock, menus, popups and notifications.
+- **New app, QOS Weather:** a real forecast (Open-Meteo, no key), with WebGL liquid-glass cards and saved cities.
+- **No lock screen:** autologin, never locks.
+- **Black-screen fixes:** a working splash, software Plasma drawing on VirtualBox, and a "no 3D" boot entry.
+- **Config:** `linux/kde20/`.
+
+## QOS Linux 1.5 (previous)
 
 ![QOS 1.5 desktop](docs/qos15-desktop.png)
 ![QOS icons](docs/qos15-icons.png)

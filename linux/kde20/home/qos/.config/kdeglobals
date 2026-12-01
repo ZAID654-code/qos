@@ -1,0 +1,17 @@
+[General]
+ColorScheme=QOSNight
+font=Inter,10,-1,5,50,0,0,0,0,0
+menuFont=Inter,10,-1,5,50,0,0,0,0,0
+smallestReadableFont=Inter,8,-1,5,50,0,0,0,0,0
+toolBarFont=Inter,10,-1,5,50,0,0,0,0,0
+fixed=Monospace,10,-1,5,50,0,0,0,0,0
+AccentColor=59,130,246
+
+[Icons]
+Theme=Papirus-Dark
+
+[KDE]
+LookAndFeelPackage=org.qos.desktop
+widgetStyle=Breeze
+AnimationDurationFactor=0.85
+SingleClick=false

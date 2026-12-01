@@ -1,0 +1,2 @@
+#!/bin/sh
+exec chromium --app=file:///usr/share/qos/weather/index.html --class=qos-weather --window-size=1060,700 --user-data-dir=$HOME/.config/qos-weather --allow-file-access-from-files --no-first-run --enable-unsafe-swiftshader "$@"

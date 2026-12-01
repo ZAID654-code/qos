@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+Comment=Forecasts with liquid glass
+Exec=qos-weather
+Icon=weather-few-clouds
+Categories=Utility;
+StartupWMClass=qos-weather
