@@ -44,9 +44,9 @@ function linuxMode(p) { window.QOS_LINUX = p; const d = document.documentElement
   APPS.files.reopen = function (ctx, arg) { if (arg && arg.path) ctx.push(fsView(ctx, arg.path, arg.filter)); };
 
   // ---------- new apps ----------
-  G.app_windows = '<rect x="2" y="2" width="20" height="20" rx="5" fill="#0a64d6" stroke="none"/><path d="M6 7.2 11 6.5v5H6zM12 6.4 18 5.5v6h-6zM6 12.5h5v5L6 16.8zM12 12.5h6v6l-6-.9z" fill="#fff" stroke="none"/>';
+  G.app_windows = '<rect x="2" y="2" width="20" height="20" rx="5" fill="#0a64d6" stroke="none"/><rect x="5.5" y="6.5" width="13" height="11" rx="1.5" fill="none" stroke="#fff" stroke-width="1.6"/><path d="M5.5 9.5h13" stroke="#fff" stroke-width="1.6"/><text x="12" y="15.6" text-anchor="middle" font-size="4.6" font-weight="700" fill="#fff" stroke="none" font-family="sans-serif">EXE</text>';
   G.app_lxapps = '<rect x="2" y="2" width="20" height="20" rx="5" fill="#2b2b30" stroke="none"/><rect x="5.5" y="5.5" width="5" height="5" rx="1.4" fill="#ffd23f" stroke="none"/><rect x="13.5" y="5.5" width="5" height="5" rx="1.4" fill="#34c759" stroke="none"/><rect x="5.5" y="13.5" width="5" height="5" rx="1.4" fill="#0a84ff" stroke="none"/><rect x="13.5" y="13.5" width="5" height="5" rx="1.4" fill="#ff453a" stroke="none"/>';
-  app({ id: 'windows', name: 'Windows', icon: 'app_windows', color: ['#1e88ff', '#0a64d6'], core: true, group: 'Tools', desc: 'Run Windows programs (.exe) with Wine', open(ctx) { ctx.push(windowsView(ctx)); } });
+  app({ id: 'windows', name: 'EXE Apps', icon: 'app_windows', color: ['#1e88ff', '#0a64d6'], core: true, group: 'Tools', desc: 'Run Windows programs (.exe) with Wine', open(ctx) { ctx.push(windowsView(ctx)); } });
   app({ id: 'lxapps', name: 'Linux Apps', icon: 'app_lxapps', color: ['#3a3a40', '#1c1c1e'], core: true, group: 'Tools', desc: 'Every program installed on this computer', open(ctx) { ctx.push(lxAppsView(ctx)); } });
   ['windows', 'lxapps'].forEach(id => { if (!S.installed.includes(id)) S.installed.push(id); });
   if (!S.lxHome) { S.lxHome = true; S.dock = ['web', 'files', 'windows', 'store'].filter(id => APPS[id]); save(); }
@@ -114,7 +114,7 @@ function fsView(ctx, path, filter) { return { title: path.split('/').filter(Bool
 function editView(full) { return { title: full.split('/').pop(), large: false, actions: [{ icon: 'check', label: 'Save', fn: async () => { const t = $('#lxed'); const r = await qd('/write', { path: full }, { method: 'POST', body: t.value }); toast(r.ok ? 'Saved' : r.error); } }],
   render(b, v) { v.vb.style.paddingBottom = '0'; b.innerHTML = `<textarea id="lxed" spellcheck="false" style="width:calc(100% - 32px);margin:0 16px;height:calc(100% - 20px);min-height:300px;font:14px/1.5 var(--mono);border:0;border-radius:var(--r-md);padding:12px;background:var(--surface);color:var(--ink)"></textarea>`;
     qd('/read', { path: full }).then(t => { $('#lxed', b).value = typeof t === 'string' ? t : (t.error || ''); }); } }; }
-function windowsView(ctx) { return { title: 'Windows', render(b, v) { const home = (QOS_LINUX && QOS_LINUX.home) || '~';
+function windowsView(ctx) { return { title: 'EXE Apps', render(b, v) { const home = (QOS_LINUX && QOS_LINUX.home) || '~';
   b.innerHTML = `<div class="netoff">${svg('app_windows', 'style="width:40px;height:40px"')}<b>Run Windows programs</b><p>QOS runs .exe and .msi files with Wine, the free Windows layer used by Steam Deck. Most apps and many games work; anti-cheat games and some big apps don’t.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" data-dl>Download programs</button><button class="btn" data-files>Open Downloads</button></div></div>
     <div class="lab">Windows programs in Downloads</div><div class="wl"></div>`;
   $('[data-dl]', b).onclick = () => qd('/launch', { app: 'browser', url: 'https://www.google.com/search?q=download+windows+exe' });

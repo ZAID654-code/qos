@@ -32,14 +32,14 @@ function d13menuBar() {
     mb.addEventListener('click', e => { const b = e.target.closest('[data-mb]'); if (!b) return; const k = b.dataset.mb, r = b.getBoundingClientRect();
       if (k === 'logo') return d13menu(r, [['About QOS', () => launch('settings')], ['System Settings…', () => launch('settings')], ['App Store…', () => launch('store')], ['Software Update…', () => { launch('settings'); const w = WM.wins.settings; if (w) makeCtx(w).push(updatesView(makeCtx(w))); }], null,
         ['Lock Screen', () => lockScreen()], ['Sleep', () => d13power('suspend')], ['Restart…', () => d13power('reboot')], ['Shut Down…', () => d13power('shutdown')]]);
-      if (k === 'app') { const id = WM.cur; if (!id) return d13menu(r, [['Launchpad', () => d13launchpad()], ['Files', () => launch('files')], ['Browser', () => launch('web')]]);
+      if (k === 'app') { const id = WM.cur; if (!id) return d13menu(r, [['All Apps', () => d13launchpad()], ['Files', () => launch('files')], ['Browser', () => launch('web')]]);
         const a = APPS[id]; return d13menu(r, [['About ' + a.name, () => launch('store', { app: id })], null, ['Minimize', () => d13min(id)], ['Zoom', () => d13zoom(id)], null, ['Quit ' + a.name, () => d13close(id)]]); }
       if (k === 'cc' || k === 'net' || k === 'vol' || k === 'bat') return openCC();
       if (k === 'clock') return openCC(); }); }
   const d = new Date(), id = WM.cur, a = id && APPS[id];
   const net = SYS && SYS.wifi_ssid ? M13.wifi : navigator.onLine ? (SYS && SYS.ip ? M13.wired : M13.wifi) : '<small>Offline</small>';
   mb.innerHTML = `<div class="l"><button data-mb="logo" class="lg13" aria-label="QOS menu">${M13.logo}</button><button data-mb="app" class="an13">${esc(a ? a.name : 'Desktop')}</button></div>
-    <div class="r"><button data-mb="bat" aria-label="Battery">${d13batt()}</button><button data-mb="net" aria-label="Network">${net}</button><button data-mb="vol" aria-label="Sound">${M13.vol}</button><button data-mb="cc" aria-label="Control Centre">${M13.cc}</button>
+    <div class="r"><button data-mb="bat" aria-label="Battery">${d13batt()}</button><button data-mb="net" aria-label="Network">${net}</button><button data-mb="vol" aria-label="Sound">${M13.vol}</button><button data-mb="cc" aria-label="Quick Settings">${M13.cc}</button>
     <button data-mb="clock" class="ck13 num">${d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}&nbsp;&nbsp;${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</button></div>`;
 }
 function d13menu(r, items) { d13closeMenus(); const m = h(`<div class="mn13" role="menu">${items.map((it, i) => it ? `<button data-i="${i}" role="menuitem">${esc(it[0])}</button>` : '<hr>').join('')}</div>`);
@@ -61,7 +61,7 @@ function d13dock() {
       d13menu(b.getBoundingClientRect(), [['Open', () => launch(id)], [inDock ? 'Remove from Dock' : 'Keep in Dock', () => { S.dock = inDock ? S.dock.filter(x => x !== id) : S.dock.concat(id); save(); d13dock(); }], ...(WM.wins[id] ? [null, ['Quit', () => d13close(id)]] : [])]); }); }
   const pinned = S.dock.filter(id => APPS[id]), running = Object.keys(WM.wins).filter(id => APPS[id] && !pinned.includes(id));
   const item = id => `<button class="di13 ${WM.wins[id] ? 'run' : ''}" data-dk="${id}" aria-label="${esc(APPS[id].name)}">${iconHTML(id)}<span class="tip">${esc(APPS[id].name)}</span></button>`;
-  dk.innerHTML = `<button class="di13" data-dk="__lp" aria-label="Launchpad"><span class="ic lp13">${M13.rocket}</span><span class="tip">Launchpad</span></button>${pinned.map(item).join('')}${running.length ? '<i class="sep13"></i>' + running.map(item).join('') : ''}`;
+  dk.innerHTML = `<button class="di13" data-dk="__lp" aria-label="All Apps"><span class="ic lp13">${M13.rocket}</span><span class="tip">All Apps</span></button>${pinned.map(item).join('')}${running.length ? '<i class="sep13"></i>' + running.map(item).join('') : ''}`;
 }
 
 // ---------- Launchpad ----------
@@ -117,7 +117,7 @@ function d13cc() { if ($('#cc13')) return closeCC(); d13closeMenus(); d13closeLP
   const dark = document.documentElement.dataset.theme === 'night', s = SYS || {}, now = (window.NowPlaying && NowPlaying()) || null;
   const net = s.wifi_ssid ? s.wifi_ssid : navigator.onLine ? (s.ip ? 'Wired network' : 'Connected') : 'Not connected';
   const slider = (k, ic, label, val) => `<div class="cm13 sl13"><b>${label}</b><label class="rg13 ${val == null ? 'off' : ''}">${ic}<input type="range" min="${k === 'brightness' ? 5 : 0}" max="100" value="${val == null ? 100 : val}" data-set="${k}" ${val == null ? 'disabled' : ''}></label>${val == null ? `<small>${k === 'brightness' ? 'This screen’s brightness is set by the computer' : 'No sound device found'}</small>` : ''}</div>`;
-  const cc = h(`<div id="cc13" role="dialog" aria-label="Control Centre"><div class="ccr13">
+  const cc = h(`<div id="cc13" role="dialog" aria-label="Quick Settings"><div class="ccr13">
       <div class="cm13 big13"><button class="tg13 ${navigator.onLine ? 'on' : ''}" data-k="wifi">${M13.wifi}<span><b>Network</b><small>${esc(net)}</small></span></button>
         <button class="tg13 ${dark ? 'on' : ''}" data-k="theme">${M13.moon}<span><b>Dark Mode</b><small>${dark ? 'On' : 'Off'}</small></span></button>
         <button class="tg13 ${S.lite ? 'on' : ''}" data-k="lite">${M13.speed}<span><b>Speed Mode</b><small>${S.lite ? 'On: fewer effects' : 'Off: full effects'}</small></span></button></div>

@@ -1,5 +1,18 @@
-QOS Mobile
+QOS
 Copyright (c) 2026 Zaid. All rights reserved.
 
-No part of this software may be copied, modified or distributed without written permission from the author.
-Fonts: Pixelify Sans and VT323 are loaded from Google Fonts under the SIL Open Font License 1.1.
+This licence covers only QOS's own code, design, artwork and name (the shell in
+linux/shell-src, app/, os/, the QOS daemon and build scripts). No part of these may
+be copied, modified or distributed without written permission from the author,
+except as allowed by law.
+
+Third-party parts keep their own licences, which take priority for those parts:
+- QOS Linux is based on Debian GNU/Linux. Every Debian package in it is under its
+  own free-software licence (see /usr/share/doc/*/copyright and
+  /usr/share/qos/SOURCE.txt on QOS Linux, including the offer of source code).
+- Liquid-glass effect: MIT licence, see CREDITS-glass.txt.
+- Wallpapers: credits shown in Settings.
+- Fonts: Inter, Pixelify Sans and VT323 under the SIL Open Font License 1.1.
+
+QOS is not affiliated with Apple, Google, Microsoft or Debian. Their product names
+are trademarks of their owners and are used only to describe compatibility.

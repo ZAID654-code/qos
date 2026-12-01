@@ -1,0 +1,27 @@
+QOS Linux: source code and licences
+===================================
+
+QOS Linux is based on Debian GNU/Linux 12 ("bookworm"). Almost every program in it
+is free and open-source software from Debian, each under its own licence (GNU GPL,
+LGPL, MPL, MIT, BSD and others). The licence and copyright of each package is in
+/usr/share/doc/<package>/copyright on this system.
+
+Getting the source code
+-----------------------
+1. Debian packages: the exact source for every Debian package in this release is
+   available from https://snapshot.debian.org and https://sources.debian.org
+   (run `dpkg -l` to see the package names and versions in this image).
+2. Written offer: for at least three years from the date you received this copy of
+   QOS Linux, the author will provide the complete corresponding source code of any
+   GPL- or LGPL-licensed program in it, on request, for no more than the cost of
+   physically performing the distribution. Ask through the QOS GitHub repository:
+   https://github.com/ZAID654-code/qos/issues
+3. QOS's own files (the desktop shell, qos-daemon and build scripts) are published at
+   https://github.com/ZAID654-code/qos.
+
+Trademarks
+----------
+QOS is not affiliated with or endorsed by Debian, Apple, Google, Microsoft or any
+other company. Product names mentioned (for example Windows, Android, YouTube,
+Chromium, Firefox, LibreOffice) belong to their owners and are used only to describe
+compatibility. Debian is a registered trademark of Software in the Public Interest, Inc.

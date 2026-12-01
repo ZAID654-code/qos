@@ -21,14 +21,21 @@ chroot $R chown -R qos:qos /home/qos
 # so the installed disk had no kernel and GRUB stopped at its prompt). Calamares rebuilds the initrd.
 # Also make sure both GRUB flavours are in the image so it installs offline on BIOS and UEFI.
 ls $R/boot/vmlinuz-* >/dev/null
-MISS=""; for p in grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed; do chroot $R dpkg -s $p >/dev/null 2>&1 || MISS="$MISS $p"; done
+# daily-driver basics: GRUB for install-to-disk, Wi-Fi/GPU firmware, printing, USB drives, Bluetooth, auto security updates
+PKGS="grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed firmware-linux firmware-iwlwifi firmware-realtek firmware-atheros firmware-amd-graphics intel-microcode amd64-microcode cups system-config-printer printer-driver-all udisks2 gvfs ntfs-3g exfatprogs bluez blueman unattended-upgrades"
+# Debian 12 keeps firmware in the non-free-firmware component
+for f in $R/etc/apt/sources.list $R/etc/apt/sources.list.d/*.sources; do [ -f "$f" ] && sed -i -E '/^deb /{/non-free-firmware/!s/main( |$)/main non-free-firmware\1/}; /^Components:/{/non-free-firmware/!s/$/ non-free-firmware/}' "$f"; done
+MISS=""; for p in $PKGS; do chroot $R dpkg -s $p >/dev/null 2>&1 || MISS="$MISS $p"; done
 if [ -n "$MISS" ]; then
   mount --bind /dev $R/dev; mount -t proc proc $R/proc; mount -t sysfs sys $R/sys; cp -L /etc/resolv.conf $R/etc/resolv.conf.build
   mv $R/etc/resolv.conf $R/etc/resolv.conf.qos; cp $R/etc/resolv.conf.build $R/etc/resolv.conf
-  chroot $R sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $MISS && apt-get clean" || echo "WARN: could not add$MISS (install-to-disk may fail)"
+  chroot $R sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $MISS || for p in $MISS; do apt-get install -y --no-install-recommends \$p || echo WARN: could not add \$p; done; apt-get clean" || echo "WARN: apt failed"
   rm -f $R/etc/resolv.conf; mv $R/etc/resolv.conf.qos $R/etc/resolv.conf
   rm -f $R/etc/resolv.conf.build; for d in sys proc dev; do umount -l $R/$d 2>/dev/null || true; done
 fi
+# install security updates automatically (Debian-Security only)
+mkdir -p $R/etc/apt/apt.conf.d
+printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > $R/etc/apt/apt.conf.d/20auto-upgrades
 cat > $R/etc/os-release <<'X'
 PRETTY_NAME="QOS Linux 1.4 (based on Debian 12)"
 NAME="QOS Linux"
