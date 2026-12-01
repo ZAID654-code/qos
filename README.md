@@ -4,6 +4,19 @@
 QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
 Android app: QOS.apk
 
+## QOS Linux 2.1
+
+Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso21.zip (unzip, run join-windows.bat, boot the ISO).
+
+![desktop](docs/qos21-desktop.png)
+
+- **Layout:** glass top bar with global menu, magnifying + bouncing Latte dock, traffic-light windows, Launchpad grid (Super+F1).
+- **QOS Liquid Glass:** KWin lens effect on dock, menus, popups, notifications (needs 3D acceleration).
+- **New apps:** Notes (search, autosave, word count) and Clock (world clock, stopwatch with laps, timer), both with WebGL liquid glass.
+- **Chromium fix:** software-GL flags in VMs so it no longer renders black or crashes.
+- **Lighter:** file indexing off, Discover update notifier off.
+- **Config and source:** `linux/kde21/`, `linux/apps21/`.
+
 ## QOS Linux 2.0: QOS Night
 
 ![desktop](docs/qos20-desktop.png)

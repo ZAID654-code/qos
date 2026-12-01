@@ -1,0 +1,6 @@
+# QOS: stable rendering in VMs / software GL
+if grep -qiE 'virtualbox|vmware|qemu|kvm' /sys/class/dmi/id/product_name /sys/class/dmi/id/sys_vendor 2>/dev/null || glxinfo -B 2>/dev/null | grep -qi llvmpipe; then
+  export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --disable-gpu-compositing --use-gl=angle --use-angle=swiftshader --enable-unsafe-swiftshader --disable-features=Vulkan --password-store=basic --no-default-browser-check"
+else
+  export CHROMIUM_FLAGS="$CHROMIUM_FLAGS --password-store=basic --no-default-browser-check"
+fi

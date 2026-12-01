@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Clock</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#eef3ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-rows:auto 1fr;gap:16px}
+.tabs{justify-self:center;display:flex;gap:4px;padding:5px;border-radius:999px}
+.tabs button{border:0;background:none;color:inherit;font:600 14px Inter,sans-serif;padding:9px 18px;border-radius:999px;cursor:pointer;transition:background .25s}
+.tabs button.on{background:#3b82f6}
+.panel{border-radius:26px;padding:24px;display:none;flex-direction:column;align-items:center;justify-content:center;gap:18px;min-height:0}.panel.on{display:flex}
+.big{font:700 86px Inter,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;width:100%}
+.city{padding:16px;border-radius:18px;background:rgba(255,255,255,.06)}.city b{font-size:30px;display:block;font-variant-numeric:tabular-nums}.city small{color:rgba(238,243,255,.55)}
+.row{display:flex;gap:10px}.row button,.row input{border:0;border-radius:16px;padding:12px 22px;font:600 15px Inter,sans-serif;color:#fff;background:#3b82f6;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.row button:active{transform:scale(.94)}.row button.g{background:rgba(255,255,255,.12)}.row input{width:90px;background:rgba(255,255,255,.08);text-align:center;cursor:text}
+#laps{max-height:180px;overflow:auto;width:280px;color:rgba(238,243,255,.75);font-variant-numeric:tabular-nums}
+</style>
+<section id="stage">
+  <nav class="tabs" data-glass><button data-t="world" class="on">World</button><button data-t="sw">Stopwatch</button><button data-t="timer">Timer</button></nav>
+  <div class="panel on" id="world" data-glass><div class="big" id="now"></div><div class="grid" id="cities"></div></div>
+  <div class="panel" id="sw" data-glass><div class="big" id="swv">00:00.00</div><div class="row"><button id="sws">Start</button><button class="g" id="swl">Lap</button><button class="g" id="swr">Reset</button></div><div id="laps"></div></div>
+  <div class="panel" id="timer" data-glass><div class="big" id="tv">05:00</div><div class="row"><input id="tm" type="number" min="1" max="600" value="5" aria-label="Minutes"><button id="ts">Start</button><button class="g" id="tr">Reset</button></div></div>
+</section>
+<script src="liquid-glass.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 30, rainbow: 0.16, shadow: 0.3 });
+const $ = s => document.querySelector(s);
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { document.querySelectorAll('.tabs button,.panel').forEach(e => e.classList.remove('on')); b.classList.add('on'); $('#' + b.dataset.t).classList.add('on'); });
+const Z = [['Amman','Asia/Amman'],['Dubai','Asia/Dubai'],['London','Europe/London'],['New York','America/New_York'],['Tokyo','Asia/Tokyo'],['Sydney','Australia/Sydney']];
+const pad = n => String(n).padStart(2, '0');
+function tick() { const d = new Date(); $('#now').textContent = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  $('#cities').innerHTML = Z.map(([n, z]) => `<div class="city"><small>${n}</small><b>${d.toLocaleTimeString([], { timeZone: z, hour: '2-digit', minute: '2-digit' })}</b><small>${d.toLocaleDateString([], { timeZone: z, weekday: 'short' })}</small></div>`).join(''); }
+tick(); setInterval(tick, 1000);
+let sw0 = 0, swAcc = 0, swOn = false, laps = [];
+const fmt = ms => pad(Math.floor(ms / 60000)) + ':' + pad(Math.floor(ms / 1000) % 60) + '.' + pad(Math.floor(ms / 10) % 100);
+const swNow = () => swAcc + (swOn ? performance.now() - sw0 : 0);
+(function f() { $('#swv').textContent = fmt(swNow()); requestAnimationFrame(f); })();
+$('#sws').onclick = () => { if (swOn) { swAcc = swNow(); swOn = false; $('#sws').textContent = 'Start'; } else { sw0 = performance.now(); swOn = true; $('#sws').textContent = 'Stop'; } };
+$('#swl').onclick = () => { if (!swOn) return; laps.unshift(fmt(swNow())); $('#laps').innerHTML = laps.map((l, i) => `<div>Lap ${laps.length - i}: ${l}</div>`).join(''); };
+$('#swr').onclick = () => { swOn = false; swAcc = 0; laps = []; $('#laps').innerHTML = ''; $('#sws').textContent = 'Start'; };
+let tEnd = 0, tLeft = 300000, tOn = false, beep = null;
+const tShow = ms => { const s = Math.ceil(ms / 1000); $('#tv').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60); };
+$('#tm').oninput = () => { if (!tOn) { tLeft = Math.max(1, +$('#tm').value || 1) * 60000; tShow(tLeft); } };
+$('#ts').onclick = () => { if (tOn) { tLeft = tEnd - Date.now(); tOn = false; $('#ts').textContent = 'Start'; } else { tEnd = Date.now() + tLeft; tOn = true; $('#ts').textContent = 'Pause'; } };
+$('#tr').onclick = () => { tOn = false; tLeft = Math.max(1, +$('#tm').value || 1) * 60000; tShow(tLeft); $('#ts').textContent = 'Start'; };
+setInterval(() => { if (!tOn) return; const l = tEnd - Date.now(); tShow(Math.max(0, l)); if (l <= 0) { tOn = false; $('#ts').textContent = 'Start'; tLeft = Math.max(1, +$('#tm').value || 1) * 60000;
+  try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = 880; o.connect(g); g.connect(c.destination); g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + 1.5); o.start(); o.stop(c.currentTime + 1.5); } catch (_) {}
+  try { new Notification('Timer done') } catch (_) {} } }, 200);
+</script></html>

@@ -1,0 +1,41 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Notes</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#eef3ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-columns:260px 1fr;gap:16px}
+.side,.ed{border-radius:22px;padding:14px;display:flex;flex-direction:column;gap:8px;min-height:0}
+.top{display:flex;gap:8px}.top input{flex:1;min-width:0;padding:10px 14px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:inherit;font:inherit;outline:none}
+button{border:0;border-radius:14px;padding:0 14px;background:#3b82f6;color:#fff;font:600 14px Inter,sans-serif;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1)}button:active{transform:scale(.94)}
+#list{overflow:auto;display:flex;flex-direction:column;gap:4px}
+.n{padding:10px 12px;border-radius:14px;cursor:pointer;transition:background .2s}.n:hover{background:rgba(255,255,255,.07)}.n.on{background:rgba(59,130,246,.35)}
+.n b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.n small{color:rgba(238,243,255,.55)}
+#title{font:700 26px Inter,sans-serif;background:none;border:0;color:inherit;outline:none;padding:4px 6px}
+#body{flex:1;resize:none;background:none;border:0;color:inherit;font:16px/1.6 Inter,sans-serif;outline:none;padding:6px}
+.bar{display:flex;justify-content:space-between;color:rgba(238,243,255,.5);font-size:12px;padding:0 6px}.bar button{background:rgba(248,113,113,.25);padding:6px 12px}
+</style>
+<section id="stage">
+  <aside class="side" data-glass><div class="top"><input id="q" placeholder="Search notes"><button id="add" title="New note">+</button></div><div id="list"></div></aside>
+  <main class="ed" data-glass><input id="title" placeholder="Title"><textarea id="body" placeholder="Start writing…"></textarea><div class="bar"><span id="info"></span><button id="del">Delete</button></div></main>
+</section>
+<script src="liquid-glass.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 30, rainbow: 0.16, shadow: 0.3 });
+const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let notes; try { notes = JSON.parse(localStorage.getItem('qos.notes')) } catch (_) {}
+if (!Array.isArray(notes) || !notes.length) notes = [{ id: Date.now(), t: 'Welcome to Notes', b: 'Everything saves as you type.', at: Date.now() }];
+let cur = notes[0].id, tm = 0;
+const save = () => { try { localStorage.setItem('qos.notes', JSON.stringify(notes)) } catch (_) {} };
+const note = () => notes.find(n => n.id === cur);
+function draw() {
+  const q = $('#q').value.toLowerCase();
+  $('#list').innerHTML = notes.filter(n => (n.t + n.b).toLowerCase().includes(q)).sort((a, b) => b.at - a.at)
+    .map(n => `<div class="n ${n.id === cur ? 'on' : ''}" data-id="${n.id}"><b>${esc(n.t || 'Untitled')}</b><small>${new Date(n.at).toLocaleString()}</small></div>`).join('');
+  document.querySelectorAll('.n').forEach(e => e.onclick = () => { cur = +e.dataset.id; open(); });
+}
+function open() { const n = note(); if (!n) return; $('#title').value = n.t; $('#body').value = n.b; info(); draw(); }
+function info() { const n = note(); $('#info').textContent = n ? (n.b.trim() ? n.b.trim().split(/\s+/).length : 0) + ' words' : ''; }
+function edit() { const n = note(); if (!n) return; n.t = $('#title').value; n.b = $('#body').value; n.at = Date.now(); info(); clearTimeout(tm); tm = setTimeout(() => { save(); draw(); }, 300); }
+$('#title').oninput = edit; $('#body').oninput = edit; $('#q').oninput = draw;
+$('#add').onclick = () => { const n = { id: Date.now(), t: '', b: '', at: Date.now() }; notes.unshift(n); cur = n.id; save(); open(); $('#title').focus(); };
+$('#del').onclick = () => { if (notes.length < 2) { notes[0].t = ''; notes[0].b = ''; } else { notes = notes.filter(n => n.id !== cur); cur = notes[0].id; } save(); open(); };
+open();
+</script></html>
