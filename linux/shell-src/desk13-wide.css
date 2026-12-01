@@ -1,0 +1,51 @@
+/* QOS 1.4 · desktop layouts for setup and app pages (html.desk13 only) */
+
+/* first-boot setup: centred two-pane card over the wallpaper */
+html.desk13 .setup{padding:0!important;background:var(--wall) center/cover no-repeat}
+html.desk13 .setup:before{content:"";position:absolute;inset:0;background:rgba(0,0,0,.25);-webkit-backdrop-filter:blur(30px) saturate(140%);backdrop-filter:blur(30px) saturate(140%)}
+html.desk13.lite .setup:before{background:rgba(0,0,0,.45);-webkit-backdrop-filter:none;backdrop-filter:none}
+html.desk13 .st-step{inset:0;margin:auto;width:min(940px,92%);max-width:none;height:min(620px,88%);display:block;padding:56px 40px 96px 380px;border-radius:18px;overflow:auto;box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 0 .5px rgba(0,0,0,.3)}
+html.desk13 .st-step:before{content:"";position:absolute;left:0;top:0;bottom:0;width:340px;background:var(--surface2);border-right:1px solid var(--line)}
+html.desk13 .st-step>.ico,html.desk13 .st-step>h1,html.desk13 .st-step>.sub{position:relative;float:left;clear:left;width:280px;margin-left:-350px;text-align:left}
+html.desk13 .st-step>.ico{width:72px;height:72px;margin-top:10px;margin-bottom:18px}
+html.desk13 .st-step>h1{font-size:30px;margin-top:0!important;margin-bottom:10px}
+html.desk13 .st-step>.sub{font-size:15px;margin-right:0}
+html.desk13 .st-step>*:not(.ico):not(h1):not(.sub):not(.foot):not(.st-back){margin-bottom:14px}
+html.desk13 .st-step>.fgroup,html.desk13 .st-step>.terms,html.desk13 .st-step>.choice{width:100%}
+html.desk13 .st-step>.terms{max-height:none;height:calc(100% - 4px)}
+html.desk13 .st-step>.foot{position:absolute;left:380px;right:40px;bottom:28px;margin:0;padding:0;flex-direction:row-reverse;align-items:center;gap:12px}
+html.desk13 .st-step>.foot .btn.blk{width:auto;min-width:160px;height:38px;border-radius:9px;font-size:14px}
+html.desk13 .st-step>.foot .skip{font-size:14px;margin-right:auto}
+html.desk13 .st-step>.foot>small{margin-right:auto}
+html.desk13 .st-step .st-back{top:14px;left:14px}
+html.desk13 .st-step .pin{margin-top:6px}
+html.desk13 .st-dots{top:calc(50% - min(310px,44%) + 20px);left:auto;right:calc(50% - min(470px,46%) + 24px);z-index:3}
+/* welcome + done steps stay centred, one column */
+html.desk13 .st-step:has(>.hello),html.desk13 .st-step:has(>.done-check){display:flex;padding:40px;text-align:center}
+html.desk13 .st-step:has(>.hello):before,html.desk13 .st-step:has(>.done-check):before{display:none}
+html.desk13 .st-step:has(>.hello)>*,html.desk13 .st-step:has(>.done-check)>*{float:none;margin-left:0;width:auto;text-align:center}
+html.desk13 .st-step:has(>.hello)>.foot,html.desk13 .st-step:has(>.done-check)>.foot{position:static;flex-direction:column;align-items:center}
+
+/* app pages: readable column centred in wide windows */
+html.desk13 .win.w13 .vb>.lt,html.desk13 .win.w13 .vb>.vc{max-width:860px;margin-left:auto;margin-right:auto}
+html.desk13 .win.w13 .vb>.lt{font-size:28px;padding-top:4px}
+html.desk13 .win.w13 .row{min-height:44px;padding:9px 16px}
+html.desk13 .win.w13 .row .tx b{font-size:14.5px}
+html.desk13 .win.w13 .row .tx small{font-size:12.5px}
+html.desk13 .win.w13 .btn{height:36px;border-radius:9px;font-size:14px}
+html.desk13 .win.w13 .row:hover{background:var(--sunk)}
+html.desk13 .win.w13 .vh .t{opacity:1;font-size:14px}
+html.desk13 .win.w13 .vh{min-height:44px}
+
+/* sidebar apps: first page is a fixed sidebar, pages it opens fill the right */
+html.desk13 .win.split13 .views>.view:first-child{right:auto;width:290px;border-right:1px solid var(--line);background:var(--surface2);transform:none!important;opacity:1!important;z-index:2}
+html.desk13 .win.split13 .views>.view:first-child .vh{background:var(--surface2)}
+html.desk13 .win.split13 .views>.view:first-child .vb>.lt{font-size:22px}
+html.desk13 .win.split13 .views>.view:first-child .vb>.vc{max-width:none}
+html.desk13 .win.split13 .views>.view:not(:first-child){left:290px}
+html.desk13 .win.split13 .views>.view.under:not(:first-child){transform:none;opacity:0}
+html.desk13 .win.split13 .views>.view:nth-child(2) .vh>[data-back]{visibility:hidden}
+html.desk13 .win.split13 .views:after{content:"Select an item";position:absolute;left:290px;right:0;top:0;bottom:0;display:grid;place-items:center;color:var(--ink3);font-size:15px;background:var(--bg)}
+html.desk13 .win.split13 .views>.view:not(:first-child){z-index:1}
+html.desk13 .win.split13 .views>.view.sel13{background:var(--sunk)}
+html.desk13 .win.split13{min-width:640px}

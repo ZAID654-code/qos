@@ -22,13 +22,19 @@ Owner: Zaid (Jordan). Wants terse, honest answers, no yes-man. Low on credits: f
   - New icons, with a letter fallback for Linux app icons.
   - Get it: download the iso13 ZIP, unzip, run join-windows.bat. Boots in QEMU.
 
+- **1.4**, branch `claude/qos-1.4` (code only, ISO NOT built yet):
+  - Setup wizard: centred two-pane card on the desktop (`desk13-wide.css`).
+  - App pages: centred column, desktop-size rows/buttons. Settings/Notes/Reminders: sidebar + detail pane (`desk13-wide.js`, `D13_SPLIT`).
+  - Shortcuts: Ctrl+M minimise, Ctrl+` next window, Ctrl+Alt+L lock, Super = Launchpad (plus existing Ctrl+Q/W, F4).
+  - Install-to-disk fix in `build.sh`: kernel no longer excluded from the squashfs (installed disk had no kernel → GRUB prompt); GRUB BIOS+UEFI packages ensured in rootfs. Untested until an ISO is built and installed in a VM.
+
 ## Zaid's PC (Windows)
 - VirtualBox VM "QOS": 4 GB, 4 CPU, VMSVGA, 3D acceleration on.
 - It still has the 1.2 ISO attached. Attach the joined 1.3 ISO in Settings → Storage.
 - Don't accept the QOS Terms for him.
 
 ## Known problems / next
-- Install-to-disk is broken (boots to a GRUB prompt). Run it live from the ISO.
-- Setup screens and app pages are still phone-style inside windows.
+- Build the 1.4 ISO (needs the rootfs at /home/claude/qos-linux, not in this repo) and test install-to-disk in VirtualBox (BIOS and EFI).
+- Other app pages (Store, Files, Music…) still single-column; add them to D13_SPLIT only if their first page is a list.
 - Ideas: a file manager with desktop icons, keyboard shortcuts.
 - GitHub Releases are blocked (403) and assets must be under 2 GiB, so the ISO is split into parts.

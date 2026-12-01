@@ -17,16 +17,28 @@ rm -f $R/usr/local/bin/qos-session-extras
 rm -f $R/etc/resolv.conf; ln -sf /run/NetworkManager/resolv.conf $R/etc/resolv.conf
 find $R/tmp -mindepth 1 -delete 2>/dev/null || true
 chroot $R chown -R qos:qos /home/qos
+# install-to-disk: Calamares copies the squashfs, so the kernel must be inside it (it was excluded,
+# so the installed disk had no kernel and GRUB stopped at its prompt). Calamares rebuilds the initrd.
+# Also make sure both GRUB flavours are in the image so it installs offline on BIOS and UEFI.
+ls $R/boot/vmlinuz-* >/dev/null
+MISS=""; for p in grub-pc-bin grub-efi-amd64-bin grub-efi-amd64-signed shim-signed; do chroot $R dpkg -s $p >/dev/null 2>&1 || MISS="$MISS $p"; done
+if [ -n "$MISS" ]; then
+  mount --bind /dev $R/dev; mount -t proc proc $R/proc; mount -t sysfs sys $R/sys; cp -L /etc/resolv.conf $R/etc/resolv.conf.build
+  mv $R/etc/resolv.conf $R/etc/resolv.conf.qos; cp $R/etc/resolv.conf.build $R/etc/resolv.conf
+  chroot $R sh -c "apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends $MISS && apt-get clean" || echo "WARN: could not add$MISS (install-to-disk may fail)"
+  rm -f $R/etc/resolv.conf; mv $R/etc/resolv.conf.qos $R/etc/resolv.conf
+  rm -f $R/etc/resolv.conf.build; for d in sys proc dev; do umount -l $R/$d 2>/dev/null || true; done
+fi
 cat > $R/etc/os-release <<'X'
-PRETTY_NAME="QOS Linux 1.3 (based on Debian 12)"
+PRETTY_NAME="QOS Linux 1.4 (based on Debian 12)"
 NAME="QOS Linux"
-VERSION_ID="1.3"
-VERSION="1.3"
+VERSION_ID="1.4"
+VERSION="1.4"
 ID=qos
 ID_LIKE=debian
 HOME_URL="https://project55541.websitepublisher.ai"
 X
-echo 'QOS Linux 1.3 \n \l' > $R/etc/issue
+echo 'QOS Linux 1.4 \n \l' > $R/etc/issue
 rm -rf iso && mkdir -p iso/live iso/boot/grub
 cp $(ls -1 $R/boot/vmlinuz-* | tail -1) iso/live/vmlinuz
 # xz initrd keeps the ISO under GitHub's 2 GiB release-asset limit
@@ -55,6 +67,6 @@ menuentry "QOS Linux (safe graphics)" {
 }
 X
 rm -f iso/live/filesystem.squashfs
-mksquashfs $R iso/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -b 1M -noappend -wildcards -e 'boot/vmlinuz-*' 'boot/initrd.img-*' 'var/cache/apt/archives/*.deb' 'tmp/*' 'usr/share/help/*' 'usr/share/doc/*/changelog*' 'usr/share/doc/*/examples' 'usr/share/doc/*/NEWS*' >/tmp/mksq.log 2>&1
+mksquashfs $R iso/live/filesystem.squashfs -comp zstd -Xcompression-level 19 -b 1M -noappend -wildcards -e 'boot/initrd.img-*' 'var/cache/apt/archives/*.deb' 'tmp/*' 'usr/share/help/*' 'usr/share/doc/*/changelog*' 'usr/share/doc/*/examples' 'usr/share/doc/*/NEWS*' >/tmp/mksq.log 2>&1
 grub-mkrescue -o QOS-Linux.iso iso -- -volid QOS_LINUX >/tmp/mkrescue.log 2>&1
 ls -la QOS-Linux.iso
