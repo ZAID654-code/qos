@@ -1,0 +1,8 @@
+#!/bin/sh
+# QOS Control Center (toggle with Meta+C)
+if pgrep -f 'class=qos-control' >/dev/null; then pkill -f 'class=qos-control'; exit 0; fi
+T=$HOME/.config/qos/token
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
+for i in $(seq 1 30); do [ -s "$T" ] && break; sleep 0.2; done
+W=$(xdpyinfo 2>/dev/null | awk '/dimensions/{split($2,a,"x");print a[1]}'); X=$(( ${W:-1280} - 380 ))
+exec chromium --app="file:///usr/share/qos/control/index.html#qtoken=$(cat "$T" 2>/dev/null)" --class=qos-control --user-data-dir=$HOME/.config/qos-control --allow-file-access-from-files --no-first-run --window-size=360,520 --window-position=$X,34 "$@"

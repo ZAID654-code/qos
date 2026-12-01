@@ -1,0 +1,54 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Music</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#f5f7ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-columns:300px 1fr;gap:16px}
+.list,.now{border-radius:24px;padding:14px;min-height:0;display:flex;flex-direction:column}
+.list h2{margin:4px 6px 10px;font-size:18px}
+#songs{overflow:auto;display:flex;flex-direction:column;gap:2px}
+.s{padding:10px 12px;border-radius:14px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .2s}.s:hover{background:rgba(255,255,255,.08)}.s.on{background:rgba(59,130,246,.4)}
+.empty{color:rgba(245,247,255,.6);padding:10px;line-height:1.5}
+.now{align-items:center;justify-content:center;gap:18px;text-align:center}
+.disc{width:220px;height:220px;border-radius:50%;background:conic-gradient(from 0deg,#1e3a8a,#3b82f6,#a855f7,#ec4899,#1e3a8a);box-shadow:0 20px 60px rgba(0,0,0,.45);display:grid;place-items:center;animation:spin 8s linear infinite;animation-play-state:paused}
+.disc::after{content:"";width:60px;height:60px;border-radius:50%;background:#060b1c;border:6px solid rgba(255,255,255,.2)}
+.playing .disc{animation-play-state:running}
+@keyframes spin{to{transform:rotate(360deg)}}
+#title{font:700 22px Inter,sans-serif;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{width:80%;display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums;color:rgba(245,247,255,.7);font-size:12px}
+.bar input{flex:1}
+.ctl{display:flex;gap:14px}.ctl button{width:56px;height:56px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:20px;cursor:pointer;transition:transform .15s}.ctl button:active{transform:scale(.92)}.ctl #pp{background:#3b82f6;width:68px;height:68px;font-size:24px}
+@media (prefers-reduced-motion:reduce){.disc{animation:none}}
+</style>
+<section id="stage">
+  <div class="list" data-glass><h2>Music</h2><div id="songs"></div></div>
+  <div class="now" data-glass><div class="disc"></div><div id="title">Nothing playing</div>
+    <div class="bar"><span id="cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Seek"><span id="dur">0:00</span></div>
+    <div class="ctl"><button id="pv" aria-label="Previous">⏮</button><button id="pp" aria-label="Play">▶</button><button id="nx" aria-label="Next">⏭</button></div></div>
+</section>
+<audio id="a"></audio>
+<script src="liquid-glass.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 30, rainbow: 0.18, shadow: 0.3 });
+const T = new URLSearchParams(location.hash.slice(1)).get('qtoken') || '', H = new URLSearchParams(location.hash.slice(1)).get('home') || '';
+const $ = s => document.getElementById(s), a = $('a'), esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let songs = [], i = -1;
+const fmt = t => isFinite(t) ? Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0') : '0:00';
+async function load() {
+  try {
+    const r = await fetch('http://127.0.0.1:7777/ls?path=' + encodeURIComponent(H + '/Music'), { headers: { 'X-QOS-Token': T } });
+    const j = await r.json(), list = Array.isArray(j) ? j : (j.data || j.result || []);
+    songs = list.filter(f => !f.dir && /\.(mp3|ogg|oga|opus|flac|wav|m4a|aac|webm)$/i.test(f.name)).map(f => f.name);
+  } catch (_) { songs = []; }
+  $('songs').innerHTML = songs.length ? songs.map((s, k) => `<div class="s" data-k="${k}">${esc(s.replace(/\.[^.]+$/, ''))}</div>`).join('') : '<div class="empty">Put songs in your Music folder and they show up here.</div>';
+  document.querySelectorAll('.s').forEach(e => e.onclick = () => play(+e.dataset.k));
+}
+function play(k) { if (!songs.length) return; i = (k + songs.length) % songs.length; a.src = 'file://' + H + '/Music/' + encodeURIComponent(songs[i]); a.play().catch(() => {}); $('title').textContent = songs[i].replace(/\.[^.]+$/, ''); document.querySelectorAll('.s').forEach(e => e.classList.toggle('on', +e.dataset.k === i)); }
+$('pp').onclick = () => { if (i < 0) return play(0); a.paused ? a.play() : a.pause(); };
+$('nx').onclick = () => play(i + 1); $('pv').onclick = () => play(a.currentTime > 3 ? i : i - 1);
+a.onplay = () => { document.body.classList.add('playing'); $('pp').textContent = '⏸'; };
+a.onpause = () => { document.body.classList.remove('playing'); $('pp').textContent = '▶'; };
+a.onended = () => play(i + 1);
+let dragging = false; $('seek').oninput = () => { dragging = true; }; $('seek').onchange = () => { if (a.duration) a.currentTime = $('seek').value / 1000 * a.duration; dragging = false; };
+a.ontimeupdate = () => { $('cur').textContent = fmt(a.currentTime); $('dur').textContent = fmt(a.duration); if (!dragging && a.duration) $('seek').value = a.currentTime / a.duration * 1000; };
+addEventListener('keydown', e => { if (e.code === 'Space') { e.preventDefault(); $('pp').click(); } });
+load();
+</script></html>

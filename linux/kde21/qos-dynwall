@@ -4,6 +4,6 @@ last=""
 while true; do
   [ -f "$HOME/.config/qos-dynwall-off" ] && exit 0
   h=$(date +%H); if [ "$h" -ge 7 ] && [ "$h" -lt 19 ]; then w=qos-aurora.jpg; else w=qos-night.jpg; fi
-  [ "$w" != "$last" ] && plasma-apply-wallpaperimage /usr/share/backgrounds/qos/$w >/dev/null 2>&1 && last=$w
+  if [ "$w" != "$last" ]; then plasma-apply-wallpaperimage /usr/share/backgrounds/qos/$w >/dev/null 2>&1; [ $w = qos-night.jpg ] && c=WhiteSurLiquidDark || c=WhiteSurLiquid; plasma-apply-colorscheme $c >/dev/null 2>&1; last=$w; fi
   sleep 600
 done

@@ -1,0 +1,5 @@
+#!/bin/sh
+T=$HOME/.config/qos/token; mkdir -p "$HOME/Music"
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
+for i in $(seq 1 30); do [ -s "$T" ] && break; sleep 0.2; done
+exec chromium --app="file:///usr/share/qos/music/index.html#qtoken=$(cat "$T" 2>/dev/null)&home=$HOME" --class=qos-music --user-data-dir=$HOME/.config/qos-music --allow-file-access-from-files --autoplay-policy=no-user-gesture-required --no-first-run --window-size=900,560 "$@"

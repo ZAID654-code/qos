@@ -4,6 +4,19 @@
 QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
 Android app: QOS.apk
 
+## QOS Linux 2.21
+
+Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso221.zip (unzip, run join-windows.bat, boot the ISO).
+
+![control center](docs/qos221-control.png)
+![music](docs/qos221-music.png)
+
+- **Control Center (Meta+C or dock):** liquid-glass tiles for Liquid Glass, Dark Mode, Tiling, Auto Look, Focus (do not disturb), UI sounds; display and sound sliders; sleep / restart / shut down. Reads the real system state.
+- **Music:** iPod-style player for your Music folder (syaOS / ryOS idea), spinning disc, seek, next/prev, space to play.
+- **Auto Look:** light theme + aurora by day, dark theme + night wallpaper after 7 pm (macOS / deepin).
+- **Spotlight:** centered search on Meta+Space or Alt+Space, or just start typing on the desktop.
+- **Dock:** Notes, Clock, Paint, Music, Control Center; duplicate search icon removed.
+
 ## QOS Linux 2.1
 
 Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso21.zip (unzip, run join-windows.bat, boot the ISO).
