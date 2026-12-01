@@ -28,6 +28,9 @@ Owner: Zaid (Jordan). Wants terse, honest answers, no yes-man. Low on credits: f
   - Shortcuts: Ctrl+M minimise, Ctrl+` next window, Ctrl+Alt+L lock, Super = Launchpad (plus existing Ctrl+Q/W, F4).
   - Install-to-disk fix in `build.sh`: kernel no longer excluded from the squashfs (installed disk had no kernel → GRUB prompt); GRUB BIOS+UEFI packages ensured in rootfs. Untested until an ISO is built and installed in a VM.
 
+- 1.4 also: own window style (buttons on the right, monochrome, not macOS), flatter dock; Settings → Bluetooth / Printers / USB & drives (open blueman, system-config-printer, file manager at /media); licence cleanup + /usr/share/qos/SOURCE.txt (GPL written offer, 3 years).
+- Trademark (Dec 2026 quick search, not legal advice): no live US "QOS" mark for an OS found; "Q-OS" (US serial 87821140) lists operating systems, status unconfirmed; "Q:OS" (QOMPLX, registered) is business SaaS. EU not checked. Check USPTO TSDR + EUIPO eSearch before a wide release.
+
 ## Zaid's PC (Windows)
 - VirtualBox VM "QOS": 4 GB, 4 CPU, VMSVGA, 3D acceleration on.
 - It still has the 1.2 ISO attached. Attach the joined 1.3 ISO in Settings → Storage.

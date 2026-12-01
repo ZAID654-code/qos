@@ -49,3 +49,23 @@ html.desk13 .win.split13 .views:after{content:"Select an item";position:absolute
 html.desk13 .win.split13 .views>.view:not(:first-child){z-index:1}
 html.desk13 .win.split13 .views>.view.sel13{background:var(--sunk)}
 html.desk13 .win.split13{min-width:640px}
+
+/* QOS 1.4 own window style (not macOS): controls on the right, monochrome glyphs */
+html.desk13 .tl13{left:auto;right:8px;gap:2px}
+html.desk13 .tl13 button,html.desk13 .win.w13:not(.focus13) .tl13 button{width:30px;height:26px;border-radius:7px;background:transparent!important;box-shadow:none;opacity:1;color:var(--ink2)}
+html.desk13 .tl13 button:before,html.desk13 .tl13:hover button:before{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:500;line-height:26px;color:currentColor}
+html.desk13 .tl13 [data-wb=m]{order:1}html.desk13 .tl13 [data-wb=z]{order:2}html.desk13 .tl13 [data-wb=c]{order:3}
+html.desk13 .tl13 [data-wb=m]:before,html.desk13 .tl13:hover [data-wb=m]:before{content:"\2013"}
+html.desk13 .tl13 [data-wb=z]:before,html.desk13 .tl13:hover [data-wb=z]:before{content:"\25A2";font-size:13px}
+html.desk13 .tl13 [data-wb=c]:before,html.desk13 .tl13:hover [data-wb=c]:before{content:"\2715";font-size:13px}
+html.desk13 .tl13 button:hover{background:var(--sunk)!important;color:var(--ink)}
+html.desk13 .tl13 [data-wb=c]:hover{background:#e5484d!important;color:#fff}
+html.desk13 .tb13{justify-content:flex-start;padding-left:16px}
+html.desk13 .tb13 b{font-size:13.5px}
+html.desk13 .win.w13{border-radius:10px}
+/* dock: flat bar, running app = short line */
+html.desk13 #dk13{border-radius:16px;gap:4px;padding:6px}
+html.desk13 .di13 .ic{border-radius:11px!important;width:50px!important;height:50px!important}
+html.desk13 .di13:hover{transform:translateY(-3px)}
+html.desk13 .di13:hover+.di13,html.desk13 .di13:has(+.di13:hover){transform:none}
+html.desk13 .di13.run:after{width:14px;height:3px;border-radius:2px;bottom:-4px}
