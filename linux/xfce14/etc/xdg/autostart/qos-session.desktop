@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=QOS session setup
+Exec=/usr/local/bin/qos-session-setup
+OnlyShowIn=XFCE;
+NoDisplay=true

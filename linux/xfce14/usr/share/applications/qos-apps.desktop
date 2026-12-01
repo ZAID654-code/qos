@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Apps
+Comment=The QOS app collection: YouTube, notes, games and more
+Exec=qos-apps
+Icon=/usr/share/pixmaps/qos-apps.svg
+Categories=Utility;
+StartupWMClass=qos-apps

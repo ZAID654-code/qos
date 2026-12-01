@@ -1,0 +1,12 @@
+#!/bin/sh
+# wallpaper on every monitor, keyboard layouts, no screen blanking, QOS daemon (Store, Wine, updates)
+IMG=/usr/share/backgrounds/qos/qos-aurora.jpg
+for m in $(xrandr --listmonitors 2>/dev/null | awk 'NR>1{print $NF}'); do
+  for ws in 0 1 2 3; do
+    xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor$m/workspace$ws/last-image -n -t string -s "$IMG"
+    xfconf-query -c xfce4-desktop -p /backdrop/screen0/monitor$m/workspace$ws/image-style -n -t int -s 5
+  done
+done
+setxkbmap -layout us,ara -option grp:alt_shift_toggle
+xset s off; xset -dpms; xset s noblank
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)

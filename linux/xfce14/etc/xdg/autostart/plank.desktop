@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=Plank
+Exec=sh -c "sleep 2; for i in 1 2 3 4 5; do XDG_SESSION_TYPE=x11 plank; sleep 2; done"
+OnlyShowIn=XFCE;
+NoDisplay=true

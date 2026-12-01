@@ -1,0 +1,12 @@
+button-title=QOS
+button-icon=/usr/share/pixmaps/qos-logo.svg
+show-button-title=false
+show-button-icon=true
+launcher-show-name=true
+launcher-show-description=false
+position-search-alternate=true
+position-categories-horizontal=false
+default-category=2
+menu-width=520
+menu-height=520
+favorites=thunar.desktop,chromium.desktop,com.visualstudio.CodeOSS.desktop,libreoffice-writer.desktop,xfce4-terminal.desktop,qos-apps.desktop,xfce-settings-manager.desktop
