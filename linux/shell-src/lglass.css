@@ -1,0 +1,50 @@
+/* QOS · LGlass material layer
+ * Built on liquid-glass-react (© 2025 Max Rovensky, MIT) and apple-liquid-glass-ui-skill (© 2026, MIT).
+ * See CREDITS-glass.txt. Sits on top of glass.css — keeps its tints/legibility, adds refraction + rim. */
+:root{
+  --lgx-ring-a:.55;--lgx-ring-b:.16;--lgx-glow:.30;--lgx-fringe:.30;
+  --lgmx:30%;--lgmy:0%;--lgang:135deg;
+}
+:root[data-theme=night]{--lgx-ring-a:.34;--lgx-ring-b:.08;--lgx-glow:.18;--lgx-fringe:.22}
+.lgx-rel{position:relative}
+
+/* refraction — Chromium: blur/saturate first, then the per-size displacement lens (crisp bent rim) */
+html:is(.lgx-t1,.lgx-t2):not([data-theme=bit]) .lgx.lgx-r{
+  -webkit-backdrop-filter:var(--lgx-bf,var(--lg-blur)) var(--lgf)!important;
+  backdrop-filter:var(--lgx-bf,var(--lg-blur)) var(--lgf)!important;
+}
+.sheet.lgx,.dlg.lgx{--lgx-bf:blur(30px) saturate(190%)}
+.g9.lgx{--lgx-bf:blur(24px) saturate(180%)}
+.toast.lgx,.banner.lgx{--lgx-bf:blur(20px) saturate(180%)}
+
+/* rim light: masked 1.5px ring whose sheen angle + hotspot follow the pointer (from liquid-glass-react's border layers),
+   plus a faint red/blue fringe on the sides — the chromatic edge for engines without SVG backdrop filters */
+html:is(.lgx-t1,.lgx-t2) .lgx::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3;padding:1.5px;
+  background:
+    radial-gradient(120px 120px at var(--lgmx) var(--lgmy),rgba(255,255,255,calc(var(--lgx-ring-a) + .25)),transparent 70%),
+    linear-gradient(var(--lgang),rgba(255,255,255,0) 0%,rgba(255,255,255,var(--lgx-ring-b)) 33%,rgba(255,255,255,var(--lgx-ring-a)) 66%,rgba(255,255,255,0) 100%),
+    linear-gradient(90deg,rgba(255,64,110,var(--lgx-fringe)),transparent 12%,transparent 88%,rgba(64,150,255,var(--lgx-fringe)));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;
+  mix-blend-mode:screen;opacity:.9;transition:opacity .3s;
+}
+/* engines with real refraction already get fringe from the filter */
+html.lg-refract .lgx-r::after{--lgx-fringe:.10}
+/* specular hotspot inside the glass on hover / press (tier 2 only) */
+html.lgx-t2 .lgx.lgx-h{background-image:radial-gradient(160px 120px at var(--lgmx) var(--lgmy),rgba(255,255,255,var(--lgx-glow)),transparent 70%),linear-gradient(165deg,var(--lg-tint),var(--lg-tint-2) 60%)!important}
+html.lgx-t2 :is(.sheet,.dlg,.toast,.g9,.lg-thumb).lgx.lgx-h{background-image:none!important}
+html.lgx-t2 .lgx.lgx-d{filter:brightness(1.1)}
+/* JS springs own the press motion at tier 2 — drop glass.css's :active transform so they don't stack */
+html.lgx-t2 .lgx-p:active{transform:none}
+html.lgx-t2 .lgx-p{transition:filter .2s}
+
+/* Safari / iOS / no url() backdrop: richer static stack — inner shadow + top highlight + soft lower rim */
+html:not(.lg-refract):is(.lgx-t1,.lgx-t2) :is(.dock,.hsearch,.cct,.ccw,.wg,.banner,.lock .ln,.vh .vbtn,.lg-btn).lgx{
+  box-shadow:var(--lg-rim),inset 0 0 14px rgba(255,255,255,.10),inset 0 -1px 1px rgba(0,0,0,.06),var(--lg-lift)!important;
+}
+
+/* lite / a11y: nothing extra */
+html.lgx-t0 .lgx::after{content:none}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.lgx::after{content:none!important}}
+@media (forced-colors:active){.lgx::after{content:none!important}.lgx{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+:root[data-theme=bit] .lgx::after{content:none!important}

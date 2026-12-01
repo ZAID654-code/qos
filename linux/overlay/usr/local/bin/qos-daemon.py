@@ -83,7 +83,8 @@ def browser_argv(url, app=False):
 
 def desktop_entries():
     out = {}
-    dirs = ['/usr/share/applications', '/usr/local/share/applications', os.path.join(HOME, '.local/share/applications')]
+    dirs = ['/usr/share/applications', '/usr/local/share/applications', '/var/lib/flatpak/exports/share/applications',
+            os.path.join(HOME, '.local/share/flatpak/exports/share/applications'), os.path.join(HOME, '.local/share/applications')]
     for d in dirs:
         for f in sorted(glob.glob(os.path.join(d, '*.desktop'))):
             cp = configparser.RawConfigParser(strict=False, interpolation=None)
@@ -99,6 +100,38 @@ def desktop_entries():
     return out
 
 ICON_DIRS = ['/usr/share/icons/hicolor', '/usr/share/icons/Papirus', '/usr/share/icons/Adwaita', '/usr/share/icons/gnome', '/usr/share/pixmaps']
+ICON_PATHS = {}
+def icon_path(name):
+    if not name: return ''
+    if name in ICON_PATHS: return ICON_PATHS[name]
+    path = ''
+    if os.path.isabs(name) and os.path.exists(name): path = name
+    else:
+        for size in ('scalable', '256x256', '128x128', '96x96', '64x64', '48x48'):
+            for base in ICON_DIRS + ['/var/lib/flatpak/exports/share/icons/hicolor', os.path.join(HOME, '.local/share/flatpak/exports/share/icons/hicolor')]:
+                for ext in ('svg', 'png'):
+                    c = os.path.join(base, size, 'apps', name + '.' + ext)
+                    if os.path.exists(c): path = c; break
+                if path: break
+            if path: break
+        if not path:
+            for ext in ('svg', 'png', 'xpm'):
+                c = os.path.join('/usr/share/pixmaps', name + '.' + ext)
+                if os.path.exists(c) and ext != 'xpm': path = c; break
+    ICON_PATHS[name] = path
+    return path
+
+CATS = [('Office', ('Office', 'WordProcessor', 'Spreadsheet', 'Presentation')), ('Internet', ('Network', 'WebBrowser', 'Email', 'Chat', 'FileTransfer', 'P2P')),
+        ('Media', ('AudioVideo', 'Audio', 'Video', 'Player', 'Recorder')), ('Graphics', ('Graphics', 'Photography', '2DGraphics', 'VectorGraphics', 'RasterGraphics')),
+        ('Development', ('Development', 'IDE', 'TextEditor')), ('Games', ('Game',)), ('Tools', ('Utility', 'System', 'Settings', 'Accessories', 'FileManager', 'TerminalEmulator', 'Archiving', 'Calculator', 'Monitor'))]
+def category_of(cats, name=''):
+    parts = [c for c in (cats or '').split(';') if c]
+    for label, keys in CATS:
+        if label in ('Tools',): continue
+        if any(k in parts for k in keys): return label
+    if 'wine' in name.lower() or 'windows' in name.lower(): return 'Windows apps'
+    return 'Tools'
+
 def icon_data(name):
     if not name: return ''
     path = None
@@ -126,11 +159,28 @@ def icon_data(name):
     except Exception:
         return ''
 
+FAKE_APPS = [('libreoffice-writer', 'LibreOffice Writer', 'Office', 'Write documents'), ('libreoffice-calc', 'LibreOffice Calc', 'Office', 'Spreadsheets'),
+             ('libreoffice-impress', 'LibreOffice Impress', 'Office', 'Presentations'), ('mupdf', 'MuPDF', 'Office', 'PDF viewer'),
+             ('firefox-esr', 'Firefox ESR', 'Internet', 'Web browser'), ('chromium', 'Chromium', 'Internet', 'Web browser'), ('thunderbird', 'Thunderbird', 'Internet', 'Email'),
+             ('transmission-gtk', 'Transmission', 'Internet', 'Torrents'), ('vlc', 'VLC media player', 'Media', 'Plays everything'), ('audacity', 'Audacity', 'Media', 'Record and edit audio'),
+             ('simplescreenrecorder', 'SimpleScreenRecorder', 'Media', 'Record your screen'), ('gimp', 'GIMP', 'Graphics', 'Edit photos'), ('inkscape', 'Inkscape', 'Graphics', 'Vector drawing'),
+             ('ristretto', 'Ristretto', 'Graphics', 'Image viewer'), ('codium', 'VSCodium', 'Development', 'Code editor'), ('mousepad', 'Mousepad', 'Development', 'Text editor'),
+             ('lxterminal', 'Terminal', 'Tools', 'Command line'), ('pcmanfm', 'File Manager', 'Tools', 'Files'), ('keepassxc', 'KeePassXC', 'Tools', 'Passwords'),
+             ('xarchiver', 'Xarchiver', 'Tools', 'Archives'), ('baobab', 'Disk Usage', 'Tools', 'See what fills your disk'), ('xfce4-taskmanager', 'Task Manager', 'Tools', 'Running programs'),
+             ('gnome-mines', 'Mines', 'Games', 'Minesweeper'), ('sol', 'Solitaire', 'Games', 'Card games'), ('gnome-sudoku', 'Sudoku', 'Games', 'Number puzzles'),
+             ('wine', 'Wine', 'Windows apps', 'Run Windows programs')]
 APPS_CACHE = {'t': 0, 'v': []}
 def list_apps():
     if time.time() - APPS_CACHE['t'] < 60: return APPS_CACHE['v']
-    v = [{'id': k, 'name': e.get('name', k), 'icon': icon_data(e.get('icon', '')), 'exec': e.get('exec', ''),
-          'comment': e.get('comment', '')} for k, e in desktop_entries().items()]
+    v = []
+    for k, e in desktop_entries().items():
+        ip = icon_path(e.get('icon', ''))
+        v.append({'id': k, 'name': e.get('name', k), 'icon': ('http://127.0.0.1:%d/icon?id=%s' % (PORT, k)) if ip else '', 'exec': e.get('exec', ''),
+                  'comment': e.get('comment', ''), 'category': category_of(e.get('categories', ''), e.get('name', k)), 'flatpak': 'flatpak' in e.get('exec', '') or 'X-Flatpak' in str(e.keys()).lower() or bool(e.get('x-flatpak'))})
+    if TEST:
+        have = {a['id'] for a in v}
+        for did, name, cat, com in FAKE_APPS:
+            if did not in have: v.append({'id': did, 'name': name, 'icon': '', 'exec': did, 'comment': com, 'category': cat, 'flatpak': False})
     v.sort(key=lambda a: a['name'].lower())
     APPS_CACHE.update(t=time.time(), v=v)
     return v
@@ -255,7 +305,7 @@ class H(BaseHTTPRequestHandler):
             # Only the QOS shell (a file:// page, Origin "null"/absent) holding the session token may use the daemon.
             # Web pages opened in the browser can't read the token, so they can't read files or start programs.
             origin = self.headers.get('Origin')
-            if u.path != '/ping':
+            if u.path not in ('/ping', '/icon'):
                 if origin not in (None, 'null', 'file://'): return self.send({'ok': False, 'error': 'forbidden origin'}, 403)
                 if (self.headers.get('X-QOS-Token') or q.get('t')) != TOKEN: return self.send({'ok': False, 'error': 'bad token'}, 403)
             r = fn(self, q, method)
@@ -264,7 +314,7 @@ class H(BaseHTTPRequestHandler):
             log('error', u.path, repr(e))
             self.send({'ok': False, 'error': str(e)}, 500)
 
-def r_ping(h, q, m): return {'ok': True, 'host': 'qos-linux', 'version': '1', 'test': TEST, 'home': HOME, 'user': os.environ.get('USER', '')}
+def r_ping(h, q, m): return {'ok': True, 'host': 'qos-linux', 'version': '1.3', 'test': TEST, 'home': HOME, 'user': os.environ.get('USER', '')}
 
 def r_launch(h, q, m):
     app = q.get('app', '')
@@ -379,11 +429,163 @@ def r_power(h, q, m):
     ok, err = spawn(cmd)
     return {'ok': ok, 'error': err} if not ok else {'ok': True}
 
+# ---------- v1.1: hardware, Flathub, installer ----------
+import threading
+def r_hw(h, q, m):
+    total = 0
+    for l in readf('/proc/meminfo').splitlines():
+        if l.startswith('MemTotal:'): total = int(l.split()[1]) // 1024
+    cores = os.cpu_count() or 1
+    gpu = ''
+    out = run(['lspci'])
+    for l in out.splitlines():
+        if re.search(r'VGA|3D|Display', l): gpu = l.split(': ', 1)[-1].strip(); break
+    virt = (run(['systemd-detect-virt']) or 'none').strip() or 'none'
+    gl = ''
+    for l in run(['glxinfo', '-B'], timeout=6).splitlines():
+        if 'renderer string' in l: gl = l.split(':', 1)[1].strip(); break
+    accel = bool(gl) and not re.search(r'llvmpipe|softpipe|swrast|software', gl, re.I)
+    if TEST and os.environ.get('QOS_FAKE_VIRT'): virt, gl, accel = os.environ['QOS_FAKE_VIRT'], 'llvmpipe (LLVM 15, 256 bits)', False
+    return {'ok': True, 'ram_mb': total, 'cores': cores, 'cpu': cpu_name(), 'gpu': gpu, 'virt': virt, 'gl_renderer': gl, 'accel': accel,
+            'lite_recommended': total < 6000 or cores <= 2 or virt != 'none' or not accel}
+
+FP_JOBS = {}
+FAKE_FP = [('org.libreoffice.LibreOffice', 'LibreOffice', 'The LibreOffice productivity suite'), ('org.gimp.GIMP', 'GNU Image Manipulation Program', 'Create images and edit photographs'),
+           ('com.obsproject.Studio', 'OBS Studio', 'Live streaming and video recording software'), ('com.discordapp.Discord', 'Discord', 'Messaging, voice and video client'),
+           ('com.spotify.Client', 'Spotify', 'Online music streaming service'), ('org.telegram.desktop', 'Telegram Desktop', 'Fast and secure messaging'),
+           ('com.valvesoftware.Steam', 'Steam', 'Launcher for the Steam software distribution service'), ('org.blender.Blender', 'Blender', 'Free and open source 3D creation suite'),
+           ('org.inkscape.Inkscape', 'Inkscape', 'Vector graphics editor'), ('org.kde.krita', 'Krita', 'Digital painting, creative freedom'),
+           ('com.vscodium.codium', 'VSCodium', 'Telemetry-less code editing'), ('org.mozilla.firefox', 'Firefox', 'Fast, private and safe web browser')]
+def fp_icon(i): return 'https://dl.flathub.org/repo/appstream/x86_64/icons/128x128/%s.png' % i
+def fp_ok():
+    return TEST or which('flatpak')
+def r_fp_search(h, q, m):
+    term = (q.get('q') or '').strip()
+    if not term: return []
+    if TEST:
+        t = term.lower(); return [{'id': i, 'name': n, 'summary': d, 'icon': fp_icon(i)} for i, n, d in FAKE_FP if t in (i + n + d).lower()]
+    if not which('flatpak'): return {'ok': False, 'error': 'Flatpak is not installed'}
+    out = run(['flatpak', 'search', '--columns=application,name,description', term], timeout=40)
+    res, seen = [], set()
+    for l in out.splitlines():
+        parts = l.split('\t')
+        if len(parts) < 2 or parts[0] in seen or not re.match(r'^[\w.-]+\.[\w.-]+$', parts[0]): continue
+        seen.add(parts[0]); res.append({'id': parts[0], 'name': parts[1], 'summary': parts[2] if len(parts) > 2 else '', 'icon': fp_icon(parts[0])})
+    return res[:40]
+def _fp_worker(appid, action):
+    j = FP_JOBS[appid]; j['state'] = 'running'
+    if TEST:
+        for p in range(0, 101, 20): j['pct'] = p; time.sleep(0.4)
+        j['state'] = 'done'; return
+    if action == 'install': run(['flatpak', 'remote-add', '--user', '--if-not-exists', 'flathub', 'https://dl.flathub.org/repo/flathub.flatpakrepo'], timeout=60)
+    argv = ['flatpak', 'install', '-y', '--noninteractive', '--user', 'flathub', appid] if action == 'install' else ['flatpak', 'uninstall', '-y', '--noninteractive', '--user', appid]
+    try:
+        pr = subprocess.Popen(argv, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+        for line in pr.stdout:
+            line = line.strip()
+            if not line: continue
+            j['log'].append(line); del j['log'][:-20]
+            mm = re.findall(r'(\d{1,3})%', line)
+            if mm: j['pct'] = max(j['pct'], min(99, int(mm[-1])))
+        pr.wait(); j['state'] = 'done' if pr.returncode == 0 else 'error'
+        if j['state'] == 'done': j['pct'] = 100
+    except Exception as e:
+        j['state'] = 'error'; j['log'].append(str(e))
+def r_fp_install(h, q, m, action='install'):
+    appid = q.get('id', '')
+    if not re.match(r'^[\w.-]+\.[\w.-]+$', appid): return {'ok': False, 'error': 'bad id'}
+    if not fp_ok(): return {'ok': False, 'error': 'Flatpak is not installed'}
+    j = FP_JOBS.get(appid)
+    if j and j['state'] in ('queued', 'running'): return {'ok': True, 'state': j['state']}
+    FP_JOBS[appid] = {'state': 'queued', 'pct': 0, 'log': [], 'action': action}
+    threading.Thread(target=_fp_worker, args=(appid, action), daemon=True).start()
+    log('flatpak', action, appid)
+    return {'ok': True, 'state': 'queued'}
+def r_fp_remove(h, q, m): return r_fp_install(h, q, m, 'remove')
+def r_fp_status(h, q, m):
+    j = FP_JOBS.get(q.get('id', ''))
+    if not j: return {'ok': True, 'state': 'none', 'pct': 0, 'log_tail': ''}
+    return {'ok': True, 'state': j['state'], 'pct': j['pct'], 'action': j['action'], 'log_tail': '\n'.join(j['log'][-3:])}
+def r_fp_list(h, q, m):
+    if TEST: return [{'id': i, 'name': i.split('.')[-1]} for i, jj in FP_JOBS.items() if jj['state'] == 'done' and jj['action'] == 'install']
+    if not which('flatpak'): return []
+    out = run(['flatpak', 'list', '--app', '--columns=application,name'], timeout=20)
+    return [{'id': l.split('\t')[0], 'name': (l.split('\t') + [''])[1]} for l in out.splitlines() if '\t' in l]
+def installer():
+    return which('qos-install', 'calamares')
+def r_inst_avail(h, q, m): return {'ok': bool(TEST or installer())}
+def r_inst_start(h, q, m):
+    i = installer()
+    if not i and not TEST: return {'ok': False, 'error': 'Installer not available'}
+    argv = ['pkexec', i] if i and os.path.basename(i) == 'calamares' and which('pkexec') and os.geteuid() != 0 else [i or 'calamares']
+    if i and os.path.basename(i) == 'calamares' and which('sudo') and not which('pkexec'): argv = ['sudo', '-E', i]
+    ok, err = spawn(argv)
+    return {'ok': ok, 'error': err} if not ok else {'ok': True}
+
+UPD = {'state': 'idle', 'pct': 0, 'log': [], 'debian': None, 'flatpak': None, 'checked': 0}
+def _sudo(): return [] if os.geteuid() == 0 else ['sudo', '-n']
+def r_upd_check(h, q, m):
+    if TEST:
+        UPD.update(debian=7, flatpak=2, checked=time.time()); return {'ok': True, 'debian': 7, 'flatpak': 2, 'test': True}
+    deb = fp = 0
+    if which('apt-get'):
+        run(_sudo() + ['apt-get', 'update', '-qq'], timeout=180)
+        out = run(['apt-get', '-s', 'upgrade'], timeout=60)
+        deb = len([l for l in out.splitlines() if l.startswith('Inst ')])
+    if which('flatpak'):
+        out = run(['flatpak', 'remote-ls', '--updates', '--columns=application'], timeout=90)
+        fp = len([l for l in out.splitlines() if l.strip()])
+    UPD.update(debian=deb, flatpak=fp, checked=time.time())
+    return {'ok': True, 'debian': deb, 'flatpak': fp}
+def _upd_worker():
+    UPD.update(state='running', pct=0, log=[])
+    if TEST:
+        for p in range(0, 101, 10): UPD['pct'] = p; UPD['log'].append('Updating package %d…' % (p // 10)); time.sleep(0.3)
+        UPD.update(state='done', debian=0, flatpak=0); return
+    steps = []
+    if which('apt-get'): steps.append(_sudo() + ['env', 'DEBIAN_FRONTEND=noninteractive', 'apt-get', '-y', '-o', 'Dpkg::Options::=--force-confold', 'upgrade'])
+    if which('flatpak'): steps.append(['flatpak', 'update', '-y', '--noninteractive'])
+    ok = True
+    for i, argv in enumerate(steps):
+        try:
+            pr = subprocess.Popen(argv, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+            n = 0
+            for line in pr.stdout:
+                line = line.strip()
+                if not line: continue
+                UPD['log'].append(line); del UPD['log'][:-30]; n += 1
+                mm = re.findall(r'(\d{1,3})%', line)
+                base, span = i * 100 // len(steps), 100 // len(steps)
+                UPD['pct'] = min(99, base + (int(mm[-1]) * span // 100 if mm else min(span - 1, n // 4)))
+            pr.wait(); ok = ok and pr.returncode == 0
+        except Exception as e:
+            ok = False; UPD['log'].append(str(e))
+    UPD.update(state='done' if ok else 'error', pct=100 if ok else UPD['pct'])
+    if ok: UPD.update(debian=0, flatpak=0)
+def r_upd_run(h, q, m):
+    if UPD['state'] == 'running': return {'ok': True, 'state': 'running'}
+    threading.Thread(target=_upd_worker, daemon=True).start(); log('updates run')
+    return {'ok': True, 'state': 'running'}
+def r_upd_status(h, q, m):
+    return {'ok': True, 'state': UPD['state'], 'pct': UPD['pct'], 'log_tail': '\n'.join(UPD['log'][-3:]), 'debian': UPD['debian'], 'flatpak': UPD['flatpak'], 'checked': UPD['checked']}
+
+def r_icon(h, q, m):
+    e = desktop_entries().get(q.get('id', ''))
+    p = icon_path(e.get('icon', '')) if e else ''
+    if not p or os.path.getsize(p) > 1500000: return h.send({'ok': False}, 404)
+    with open(p, 'rb') as f: data = f.read()
+    h.send_response(200); h.send_header('Content-Type', 'image/svg+xml' if p.endswith('.svg') else 'image/png')
+    h.send_header('Content-Length', str(len(data))); h.send_header('Cache-Control', 'max-age=86400'); h.send_header('Access-Control-Allow-Origin', '*')
+    h.end_headers(); h.wfile.write(data); return None
+
 def r_log(h, q, m): return LOG[-50:]
 
 ROUTES = {'/ping': r_ping, '/launch': r_launch, '/run': r_run, '/open': r_open, '/apps': r_apps, '/ls': r_ls,
           '/read': r_read, '/write': r_write, '/sys': r_sys, '/wifi/scan': r_wscan, '/wifi/connect': r_wconn,
-          '/set': r_set, '/power': r_power, '/log': r_log}
+          '/set': r_set, '/power': r_power, '/log': r_log,
+          '/hw': r_hw, '/flatpak/search': r_fp_search, '/flatpak/install': r_fp_install, '/flatpak/status': r_fp_status,
+          '/flatpak/list': r_fp_list, '/flatpak/remove': r_fp_remove, '/install/available': r_inst_avail, '/install/start': r_inst_start,
+          '/updates/check': r_upd_check, '/updates/run': r_upd_run, '/updates/status': r_upd_status, '/icon': r_icon}
 
 if __name__ == '__main__':
     for a in sys.argv[1:]:

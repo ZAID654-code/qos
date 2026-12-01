@@ -1,0 +1,17 @@
+/* QOS on real phones (iPhone / Android browsers): the phone already has a status bar and home indicator */
+html,body{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+#os{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#os input,#os textarea,#os [contenteditable]{-webkit-user-select:text;user-select:text}
+html.ios #os input,html.ios #os select,html.ios #os textarea{font-size:16px!important}
+html.realphone #sb>*{visibility:hidden}
+html.realphone #island{display:none!important}
+html.realphone #os .win .wbar{height:calc(22px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);box-sizing:border-box}
+html.realphone #home .homebar{padding-bottom:env(safe-area-inset-bottom);height:calc(22px + env(safe-area-inset-bottom))}
+html.standalone #os .win::before{content:"";position:absolute;top:0;left:0;right:0;height:max(env(safe-area-inset-top),20px);background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,0));z-index:30;pointer-events:none}
+html.realphone .lock .lbtm{bottom:calc(40px + env(safe-area-inset-bottom))}
+#os{touch-action:manipulation}
+@media (max-height:760px){#home .wg.wide{display:none}#home .wg{min-height:0}#home .widgets{gap:10px}}
+@media (max-height:680px){#home .widgets{display:none}}
+/* Control centre: blur what's behind with a plain filter too (works even where backdrop blur is off) */
+#os:has(> #cc:not(.out)) > #home,#os:has(> #cc:not(.out)) > .win:not(.hide){filter:blur(16px) brightness(.85) saturate(1.2);transition:filter .25s}
+@media (max-height:760px){.st-step .pin{grid-template-columns:repeat(3,60px);gap:10px;margin-top:8px}.st-step .pin button{height:60px;font-size:24px}.st-step{padding-top:56px;gap:10px}.st-step .ico{width:56px;height:56px;margin:2px auto 0}.st-step h1{font-size:30px}}

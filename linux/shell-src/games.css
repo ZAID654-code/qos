@@ -1,0 +1,63 @@
+/* games, styled for QOS 6 */
+.pad{display:flex;flex-direction:column;padding:16px;gap:10px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.hero{background:var(--surface);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:10px 14px}
+.hero small{color:var(--ink2);font-weight:700;font-size:11px}
+.tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--sunk)}
+.tabs button{flex:1;height:34px;border-radius:10px;font-weight:600;font-size:14px;color:var(--ink2)}
+.tabs button.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh-1)}
+.btn.def{background:var(--accent);color:var(--on-accent)}
+.gtop{align-self:stretch;display:flex;justify-content:space-between;align-items:center;padding:4px 18px 8px}
+.gtop>b{font-size:30px;font-weight:700}
+.gtop small{color:var(--ink2);font-weight:600}
+.gwrap{flex:1;min-height:0;display:grid;place-items:center;padding:6px;width:100%}
+.gwrap canvas{image-rendering:pixelated;border-radius:18px;box-shadow:var(--sh-2);touch-action:none;display:block;background:#fff}
+:root[data-theme=night] .gwrap canvas{filter:invert(1) hue-rotate(180deg)}
+:root[data-theme=bit] .gwrap canvas{border:3px solid #000;border-radius:6px;box-shadow:4px 4px 0 #000}
+.gctl{display:flex;gap:10px;padding:6px 14px 16px;align-self:stretch;justify-content:center}
+.gctl:empty{display:none}
+.gctl button{flex:1;max-width:76px;height:58px;border-radius:18px;background:var(--surface);box-shadow:var(--sh-1);font-size:22px;transition:transform .12s var(--ease)}
+.gctl button:active,.gctl button.press{transform:scale(.92);background:var(--sunk)}
+.sgrid{display:grid;grid-template-columns:repeat(9,1fr);width:min(350px,94vw);border-radius:14px;overflow:hidden;box-shadow:var(--sh-2);background:var(--surface)}
+.sgrid button{aspect-ratio:1;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:21px;font-variant-numeric:tabular-nums;color:var(--accent);font-weight:600}
+.sgrid button.g{color:var(--ink);font-weight:700}
+.sgrid button.br{border-right:2px solid var(--ink3)}.sgrid button.bb{border-bottom:2px solid var(--ink3)}
+.sgrid button.same{background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.sgrid button.sel{background:var(--accent);color:var(--on-accent)}
+.sgrid button.bad{color:var(--bad);text-decoration:line-through}
+.npad{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;width:min(350px,94vw)}
+.npad button{height:52px;border-radius:14px;background:var(--surface);box-shadow:var(--sh-1);font-size:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.npad button small{font-size:10px;color:var(--ink3)}
+.tttb{display:grid;grid-template-columns:repeat(3,92px);gap:8px}
+.tttb button{height:92px;border-radius:20px;background:var(--surface);box-shadow:var(--sh-1);font-size:52px;font-weight:300}
+.tttb button.win{background:var(--accent);color:var(--on-accent)}
+.memb{display:grid;grid-template-columns:repeat(4,74px);gap:10px}
+.memb button{height:74px;border-radius:18px;background:linear-gradient(160deg,var(--accent),color-mix(in srgb,var(--accent) 60%,#000));box-shadow:var(--sh-1);display:grid;place-items:center;color:var(--ink);transition:transform .25s var(--ease)}
+.memb button.up{background:var(--surface);transform:rotateY(180deg) scaleX(-1)}
+.memb button.done{opacity:.35}
+.memb svg{width:38px;height:38px}
+.wgrid{display:grid;grid-template-columns:repeat(5,54px);gap:6px}
+.wgrid span{height:54px;border-radius:10px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;font-size:28px;font-weight:700}
+.wgrid span.on{box-shadow:inset 0 0 0 2px var(--ink3)}
+.wgrid span.g{background:var(--good);color:#fff;box-shadow:none}
+.wgrid span.y{background:var(--warn);color:#fff;box-shadow:none}
+.wgrid span.x{background:var(--ink3);color:#fff;box-shadow:none}
+.kb{display:flex;flex-direction:column;gap:6px;align-self:stretch;padding:0 4px}
+.kb div{display:flex;gap:5px;justify-content:center}
+.kb button{flex:1;max-width:36px;height:52px;border-radius:8px;background:var(--surface);box-shadow:var(--sh-1);font-weight:700;font-size:15px}
+.kb button.wide{max-width:56px;flex:1.5}
+.kb button.g{background:var(--good);color:#fff}.kb button.y{background:var(--warn);color:#fff}.kb button.x{opacity:.35}
+.simon{display:grid;grid-template-columns:repeat(2,130px);gap:12px}
+.simon button{height:130px;opacity:.55;transition:opacity .1s,transform .1s}
+.simon button:nth-child(1){border-radius:100% 16px 16px 16px;background:#22c55e}.simon button:nth-child(2){border-radius:16px 100% 16px 16px;background:#ef4444}.simon button:nth-child(3){border-radius:16px 16px 16px 100%;background:#eab308}.simon button:nth-child(4){border-radius:16px 16px 100% 16px;background:#3b82f6}
+.simon button.lit{opacity:1;transform:scale(1.04);box-shadow:0 0 30px currentColor}
+.b2048{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:8px;border-radius:18px;width:min(330px,88vw);aspect-ratio:1;touch-action:none;background:var(--sunk)}
+.b2048 .t{display:grid;place-items:center;border-radius:12px;background:var(--surface);font-size:28px;font-weight:800}
+.b2048 .t.v0{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.b2048 .v4{background:#fde68a;color:#111}.b2048 .v8{background:#fdba74;color:#111}.b2048 .v16{background:#fb923c;color:#fff}.b2048 .v32{background:#f87171;color:#fff}.b2048 .v64{background:#ef4444;color:#fff}.b2048 .v128,.b2048 .v256{background:#facc15;color:#111;font-size:24px}.b2048 .v512,.b2048 .v1024{background:#eab308;color:#fff;font-size:22px}.b2048 .v2048,.b2048 .v4096{background:var(--accent);color:#fff;font-size:22px}
+.mgrid{display:grid;gap:3px;width:min(340px,92vw);touch-action:manipulation}
+.mgrid button{aspect-ratio:1;border-radius:6px;background:var(--surface);box-shadow:var(--sh-1);font-weight:800;font-size:16px}
+.mgrid button.o{background:var(--sunk);box-shadow:none}
+.mgrid button.b{background:var(--bad);color:#fff}
+.btn.ing{position:relative;overflow:hidden;background:var(--sunk)!important;color:var(--ink)!important}
+.btn.ing:before{content:"";position:absolute;inset:0;width:var(--p);background:var(--accent);opacity:.35;transition:width .05s}

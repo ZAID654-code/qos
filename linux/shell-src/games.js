@@ -1,0 +1,29 @@
+// QOS 6 · games registry + adapter · © 2026 Zaid
+// ---------- Snake (new) ----------
+APPG.snake = Object.assign({ open(w) { this.start(w); }, start(w) { const G = gameBox(w, 'snake', 160, 200, `<button data-k="L">◀</button><button data-k="U">▲</button><button data-k="D">▼</button><button data-k="R">▶</button>`);
+  let s = [[10, 12], [9, 12], [8, 12]], d = [1, 0], nd = [1, 0], food = [15, 8], t = 0, dead = false, sp = 9;
+  const place = () => { do food = [Math.floor(Math.random() * 20), Math.floor(Math.random() * 25)]; while (s.some(p => p[0] === food[0] && p[1] === food[1])); };
+  const turn = k => { if (dead) return this.start(w); const m = { L: [-1, 0], R: [1, 0], U: [0, -1], D: [0, 1] }[k]; if (m && (m[0] !== -d[0] || m[1] !== -d[1])) nd = m; };
+  $$('.gctl [data-k]', w.body).forEach(b => press(b, () => turn(b.dataset.k))); w.key = e => { const k = { ArrowLeft: 'L', ArrowRight: 'R', ArrowUp: 'U', ArrowDown: 'D' }[e.key]; if (k) { e.preventDefault(); turn(k); } };
+  let sx = null; G.c.onpointerdown = e => sx = [e.clientX, e.clientY]; G.c.onpointerup = e => { if (!sx) return; const dx = e.clientX - sx[0], dy = e.clientY - sx[1]; sx = null; if (Math.max(Math.abs(dx), Math.abs(dy)) < 20) return dead && this.start(w); turn(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : (dy > 0 ? 'D' : 'U')); };
+  G.score(0); G.loop(dt => { if (!dead) { t += dt; if (t > sp) { t = 0; d = nd; const h0 = [s[0][0] + d[0], s[0][1] + d[1]];
+      if (h0[0] < 0 || h0[1] < 0 || h0[0] >= 20 || h0[1] >= 25 || s.some(p => p[0] === h0[0] && p[1] === h0[1])) { dead = true; G.over(); } else { s.unshift(h0); if (h0[0] === food[0] && h0[1] === food[1]) { G.score(G.sc + 1); sp = Math.max(4, 9 - G.sc / 5); HW.beep(880, .04, .05); place(); } else s.pop(); } } }
+    G.cls(); G.dither(food[0] * 8 + 1, food[1] * 8 + 1, 6, 6); G.R(food[0] * 8 + 2, food[1] * 8 + 2, 4, 4); s.forEach((p, i) => G.R(p[0] * 8 + (i ? 1 : 0), p[1] * 8 + (i ? 1 : 0), i ? 6 : 8, i ? 6 : 8));
+    if (dead) banner(G, 'GAME OVER', 'tap to play again'); }); } }, gameClose);
+// ---------- Dice (new) ----------
+APPG.dice = { open(w) { const roll = () => { const n = Store.get('dicen', 2), v = Array.from({ length: n }, () => 1 + Math.floor(Math.random() * 6)); HW.buzz(20); HW.beep(300, .04, .05);
+    w.body.innerHTML = `<div style="display:flex;flex-direction:column;align-items:center;gap:20px;padding:30px 16px"><div style="display:flex;gap:16px;flex-wrap:wrap;justify-content:center">${v.map(x => `<div class="die" style="width:96px;height:96px;border-radius:22px;background:var(--surface);box-shadow:var(--sh-2);display:grid;grid-template-columns:repeat(3,1fr);padding:14px;gap:4px;animation:pop .35s var(--ease)">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(i => `<i style="border-radius:50%;background:${({ 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] })[x].includes(i) ? 'var(--ink)' : 'transparent'}"></i>`).join('')}</div>`).join('')}</div><b class="num" style="font-size:40px">${v.reduce((a, b) => a + b, 0)}</b><div class="seg" style="width:220px;margin:0">${[1, 2, 3].map(k => `<button data-n="${k}" class="${k === n ? 'on' : ''}">${k} ${k > 1 ? 'dice' : 'die'}</button>`).join('')}</div><button class="btn pri" data-r style="min-width:160px">Roll</button></div>`;
+    $('[data-r]', w.body).onclick = roll; $$('[data-n]', w.body).forEach(b => b.onclick = () => { Store.set('dicen', +b.dataset.n); roll(); }); }; roll(); } };
+
+// ---------- adapter: run a QOS 5 game inside a QOS 6 view ----------
+const GAMES = [['snake', 'Snake', 'snake', ['#4ade80', '#166534'], 'Classic snake, swipe to turn'], ['g2048', '2048', 'n2048', ['#fbbf24', '#d97706'], 'Slide and merge to 2048'], ['blocks', 'Blocks', 'blocks', ['#818cf8', '#4338ca'], 'Falling blocks: clear lines, chase the high score'],
+  ['flappy', 'Flappy', 'bird', ['#38bdf8', '#0369a1'], 'Tap to fly between the pipes'], ['bricks', 'Bricks', 'brick', ['#f87171', '#b91c1c'], 'Break every brick with the ball'], ['pong', 'Pong', 'pong', ['#94a3b8', '#334155'], 'Beat the computer to 7'],
+  ['runner', 'Runner', 'run', ['#fb923c', '#c2410c'], 'Jump the cacti, duck the birds'], ['invaders', 'Invaders', 'alien', ['#a3e635', '#3f6212'], 'Defend Earth from pixel aliens'], ['sudoku', 'Sudoku', 'sudoku', ['#60a5fa', '#1e40af'], 'Easy to hard, a new puzzle every time'],
+  ['ttt', 'Tic-tac-toe', 'ttt', ['#f472b6', '#9d174d'], 'Play a friend or the computer'], ['memory', 'Memory', 'cards', ['#c084fc', '#6b21a8'], 'Find the pairs'], ['word', 'Word', 'word', ['#34d399', '#047857'], 'Guess the 5-letter word in 6 tries'],
+  ['simon', 'Simon', 'simon', ['#facc15', '#a16207'], 'Repeat the pattern of lights and sounds'], ['mines', 'Mines', 'mine', ['#71717a', '#27272a'], 'Classic minesweeper'], ['dice', 'Dice', 'dice', ['#e879f9', '#a21caf'], 'Roll 1 to 3 dice']];
+GAMES.forEach(([id, name, icon, color, desc]) => app({ id, name, icon, color, desc, group: 'Games', size: '8 KB', open(ctx) { ctx.push({ title: name, large: false, render(b, v) {
+  v.vb.style.paddingBottom = '0'; b.style.cssText = 'height:100%;display:flex;flex-direction:column'; const winEl = v.win.el;
+  const w = { body: b, el: { get isConnected() { return winEl.isConnected; }, get hidden() { return winEl.classList.contains('hide'); } }, title: t => v.setTitle(t), action: (label, fn) => v.setActions([{ label, fn }]) };
+  ctx.win.g = w; APPG[id].open(w); } }); }, close(ctx) { const w = ctx.win.g; if (w && w.stopGame) w.stopGame(); if (w && APPG[ctx.id].close) APPG[ctx.id].close(w); } }));
+addEventListener('keydown', e => { const w = WM.cur && WM.wins[WM.cur] && WM.wins[WM.cur].g; if (w && w.key && !/input|textarea/i.test(document.activeElement.tagName)) w.key(e); });
+addEventListener('keyup', e => { const w = WM.cur === 'runner' && WM.wins.runner && WM.wins.runner.g; if (w && w.key && e.key === 'ArrowDown') w.key(e); });

@@ -1,0 +1,20 @@
+/* QOS Linux edition: a full-screen OS on laptops and desktops, not a phone in a frame */
+html.qoslinux body{background:#000}
+html.qoslinux #os{max-width:none!important;width:100%!important;height:100%!important;border-radius:0!important;box-shadow:none!important;inset:0!important}
+html.qoslinux #island{display:none!important}
+html.qoslinux #sb>*{visibility:visible!important}
+@media (min-width:700px){
+  html.qoslinux #home .page{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:26px 6px;padding:18px max(24px,6vw)}
+  html.qoslinux #home .widgets{grid-template-columns:repeat(4,minmax(0,1fr));padding:10px max(24px,6vw) 4px}
+  html.qoslinux #home .dock{max-width:640px;margin-left:auto;margin-right:auto}
+  html.qoslinux #home .hsearch{max-width:560px;margin-left:auto;margin-right:auto}
+  html.qoslinux .win .vb>*:not(iframe){max-width:980px;margin-left:auto;margin-right:auto}
+  html.qoslinux #cc{max-width:420px;left:auto;right:12px;top:44px;bottom:auto;max-height:calc(100% - 60px);border-radius:28px}
+  html.qoslinux .sheet,html.qoslinux .dlg{left:max(12px,calc(50% - 290px))!important;right:max(12px,calc(50% - 290px))!important}
+  html.qoslinux .lock .lnotes{max-width:520px;margin:0 auto}
+  html.qoslinux .st-step{max-width:560px;margin:0 auto;left:0;right:0}
+}
+html.qoslinux .lxcc input[type=range]{accent-color:#fff}
+@media (min-width:700px){html.qoslinux #home .page .ic,html.qoslinux #home .dock .ic{width:72px;height:72px}html.qoslinux #home .ai span{font-size:13px}}
+#os .btn.pri:disabled{opacity:.45}
+html.qoslinux #home .dock{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(0,104px);justify-content:center;max-width:720px}

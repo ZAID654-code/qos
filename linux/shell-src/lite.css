@@ -1,0 +1,33 @@
+/* QOS Lite mode — same look, no blur/refraction, lighter shadows and shorter animations. For older/slower computers and phones. */
+html.lite{--lg-blur:none;--blur:none;--lg-rim:inset 0 0 0 .5px rgba(255,255,255,.28);--lg-lift:0 1px 3px rgba(0,0,0,.16);--sh-2:0 1px 3px rgba(0,0,0,.14);--sh-3:0 2px 8px rgba(0,0,0,.22);--lg-ui:rgba(255,255,255,.95)}
+html.lite[data-theme=night]{--lg-ui:rgba(44,44,48,.96);--lg-rim:inset 0 0 0 .5px rgba(255,255,255,.12)}
+html.lite *,html.lite *::before,html.lite *::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html.lite .hello,html.lite .hello.out{filter:none!important}
+html.lite #home{filter:none!important}
+/* home surfaces sit on photos: give them a solid dark-glass fill so white text stays readable */
+html.lite :is(.wg,.hsearch,.dock){background:rgba(28,28,32,.52)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)!important}
+html.lite .dock{background:rgba(28,28,32,.46)!important}
+html.lite #home .ai .ic,html.lite .ic{box-shadow:0 1px 2px rgba(0,0,0,.22)!important}
+html.lite #home .ai span{text-shadow:0 1px 2px rgba(0,0,0,.6)}
+/* UI surfaces: near-solid */
+html.lite :is(.sheet,.dlg,.toast,.banner){background:var(--surface)!important;box-shadow:0 2px 10px rgba(0,0,0,.22)!important}
+html.lite .sheet .opts button{background:var(--surface2)!important}
+html.lite :is(.sbar,.vh .vbtn,.vh .acts,.seg){background:var(--lg-ui)!important;box-shadow:inset 0 0 0 .5px var(--line)!important}
+html.lite .seg .lg-thumb{box-shadow:0 1px 2px rgba(0,0,0,.18)!important}
+html.lite .vh::before{background:var(--bg)!important;-webkit-mask:none!important;mask:none!important}
+html.lite #cc{background:rgba(12,12,16,.86)!important}
+html.lite :is(.cct,.ccw){background:rgba(255,255,255,.12)!important;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14)!important}
+html.lite .cct.on{background:#fff!important}
+html.lite .lock .ln{background:rgba(255,255,255,.86)!important}
+html.lite[data-theme=night] .lock .ln{background:rgba(40,40,44,.9)!important}
+html.lite .lock .lbtm button{background:rgba(0,0,0,.5)!important}
+html.lite .lock .pinwrap{background:rgba(0,0,0,.82)!important}
+html.lite #recents{background:rgba(0,0,0,.72)!important}
+html.lite .scrim{background:rgba(0,0,0,.4)!important}
+html.lite .win.dragging{box-shadow:0 4px 16px rgba(0,0,0,.3)!important}
+html.lite .hero-card,html.lite .group,html.lite .fgroup,html.lite .aiw,html.lite .netoff{box-shadow:0 1px 2px rgba(0,0,0,.06)!important}
+/* animations: decorative ones off, functional ones short */
+html.lite *{transition-duration:.14s!important}
+html.lite :is(.skel,.island .bars i,#island .dot){animation:none!important}
+html.lite #home.edit .ai{animation-duration:.5s!important}
+html.lite .toast,html.lite .banner,html.lite .sheet,html.lite .dlg{animation-duration:.16s!important}
