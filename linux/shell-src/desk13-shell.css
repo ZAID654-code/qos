@@ -155,3 +155,6 @@ html.desk13 .win.w13 .vh .vbtn{height:30px;min-width:30px}
 html.desk13 .win.w13 .views>.view:first-child .vh>[data-back]{visibility:hidden}
 html.desk13 .lpg13 .ai span{color:#fff!important}
 html.desk13 .setup{padding-top:calc(var(--mb) + 14px)!important}
+/* real WebGL glass active: the canvas inside #home paints the wallpaper, the dock is see-through */
+html.lg13 #home{background:transparent!important}
+html.lg13 #dk13{box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}
