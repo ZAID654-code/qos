@@ -1,0 +1,20 @@
+#!/bin/sh
+# Switch the QOS desktop layout. Usage: qos-layout night|mac   (no argument: start the saved layout's dock)
+F=$HOME/.config/qos-layout; cur=$(cat "$F" 2>/dev/null || echo night)
+case "$1" in
+  night|mac)
+    echo "$1" > "$F"
+    qdbus org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript "$(cat /usr/share/qos/layouts/$1.js)" >/dev/null 2>&1
+    if [ "$1" = mac ]; then
+      kwriteconfig5 --file kdeglobals --group General --key ColorScheme WhiteSurLiquidDark
+      pgrep -x latte-dock >/dev/null || (latte-dock --layout QOS >/dev/null 2>&1 &)
+      kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+      kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+    else
+      pkill -x latte-dock
+      kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft ""
+      kwriteconfig5 --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight IAX
+    fi
+    qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1 ;;
+  *) [ "$cur" = mac ] && exec latte-dock --layout QOS ;;
+esac

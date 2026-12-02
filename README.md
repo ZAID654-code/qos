@@ -4,6 +4,18 @@
 QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
 Android app: QOS.apk
 
+## QOS Linux 2.5
+
+Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso25.zip (unzip, run join-windows.bat, boot the ISO).
+
+![desktop](docs/qos25-desktop.png)
+
+- **QOS Kernel:** Linux 6.1 built by QOS (`6.1.192-qos`): fully preemptive, 1000 Hz, MGLRU, BBR, zstd modules. Debian's kernel stays in the boot menu as "safe kernel". Config: `linux/kernel/`.
+- **Style first:** dark glass top bar and dark theme (Mac layout × LunariaOS dark), full animations and full glass even without 3D.
+- **Black screen fix:** on software graphics (VirtualBox/QEMU without 3D) Plasma now draws in software, so the desktop and bars always appear.
+- **Layout switch:** Control Center → Mac Layout off = LunariaOS-style single floating dock with Start.
+- **Smoother compositor:** KWin set to prefer smooth animations.
+
 ## QOS Linux 2.4
 
 Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso24.zip (unzip, run join-windows.bat, boot the ISO).

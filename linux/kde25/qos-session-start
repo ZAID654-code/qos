@@ -1,0 +1,17 @@
+#!/bin/sh
+# QOS session start: real liquid glass always on (lighter lens on software GL), dynamic wallpaper, chime.
+R=$(glxinfo -B 2>/dev/null | grep -i "OpenGL renderer" | tr 'A-Z' 'a-z')
+kwriteconfig5 --file kwinrc --group Plugins --key qosglassEnabled true
+kwriteconfig5 --file kwinrc --group Plugins --key blurEnabled false
+case "$R" in *llvmpipe*|*softpipe*|*swrast*|"")
+  kwriteconfig5 --file kwinrc --group Effect-qosglass --key Radius 20
+  kwriteconfig5 --file kdeglobals --group KDE --key AnimationDurationFactor 1 ;;
+*)
+  kwriteconfig5 --file kwinrc --group Effect-qosglass --key Radius 20
+  kwriteconfig5 --file kdeglobals --group KDE --key AnimationDurationFactor 1 ;;
+esac
+[ -f "$HOME/.config/qos-glass-off" ] && kwriteconfig5 --file kwinrc --group Plugins --key qosglassEnabled false
+qdbus org.kde.KWin /KWin reconfigure >/dev/null 2>&1
+pgrep -f qos-dynwall >/dev/null || (qos-dynwall >/dev/null 2>&1 &)
+[ -f "$HOME/.config/qos-nosound" ] || paplay /usr/share/sounds/qos/startup.wav >/dev/null 2>&1 &
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
