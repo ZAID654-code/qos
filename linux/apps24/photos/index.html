@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Photos</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#f5f7ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-rows:auto 1fr;gap:14px}
+.bar{justify-self:center;border-radius:999px;padding:10px 20px;font-weight:600}
+#grid{overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;align-content:start;border-radius:22px}
+#grid img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px;cursor:zoom-in;transition:transform .3s cubic-bezier(.2,.9,.25,1.12)}
+#grid img:hover{transform:scale(1.04)}
+.empty{grid-column:1/-1;padding:40px;text-align:center;color:rgba(245,247,255,.6)}
+#view{position:fixed;inset:0;background:rgba(4,8,20,.92);display:none;place-items:center;cursor:zoom-out}
+#view.on{display:grid}#view img{max-width:92%;max-height:90%;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+</style>
+<section id="stage"><div class="bar" data-glass id="title">Photos</div><div id="grid"></div></section>
+<div id="view"><img alt=""></div>
+<script src="liquid-glass.js"></script><script src="../motion.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 26, rainbow: 0.16, shadow: 0.3 });
+const P = new URLSearchParams(location.hash.slice(1)), T = P.get('qtoken') || '', H = P.get('home') || '';
+const grid = document.getElementById('grid'), view = document.getElementById('view'), big = view.querySelector('img');
+let pics = [], at = 0;
+const src = n => 'file://' + H + '/Pictures/' + encodeURIComponent(n);
+function open(i) { at = (i + pics.length) % pics.length; big.src = src(pics[at]); view.classList.add('on');
+  big.animate([{ transform: 'scale(.85)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(.2,.9,.25,1.12)' }); }
+view.onclick = () => view.classList.remove('on');
+addEventListener('keydown', e => { if (!view.classList.contains('on')) return;
+  if (e.key === 'Escape') view.classList.remove('on'); if (e.key === 'ArrowRight') open(at + 1); if (e.key === 'ArrowLeft') open(at - 1); });
+fetch('http://127.0.0.1:7777/ls?path=' + encodeURIComponent(H + '/Pictures'), { headers: { 'X-QOS-Token': T } })
+  .then(r => r.json()).catch(() => []).then(list => {
+    pics = (Array.isArray(list) ? list : []).filter(f => !f.dir && /\.(jpe?g|png|webp|gif|bmp|svg)$/i.test(f.name)).map(f => f.name).sort();
+    document.getElementById('title').textContent = pics.length ? pics.length + ' Photos' : 'Photos';
+    grid.innerHTML = pics.length ? '' : '<div class="empty">Put pictures in your Pictures folder and they show up here.</div>';
+    pics.forEach((n, i) => { const im = new Image(); im.loading = 'lazy'; im.src = src(n); im.alt = n; im.onclick = () => open(i); grid.appendChild(im); });
+  });
+</script></html>

@@ -1,0 +1,11 @@
+#!/bin/sh
+# QOS Backup: one-click copy of your home folder (documents, settings) to a folder or USB drive you pick.
+D=$(kdialog --title "QOS Backup" --getexistingdirectory /media 2>/dev/null) || exit 0
+[ -d "$D" ] || exit 0
+F="$D/QOS-Backup-$(date +%Y-%m-%d-%H%M).tar.zst"
+notify-send -a "QOS Backup" -i document-save "Backing up…" "to $D"
+if tar --zstd -cf "$F" -C "$HOME" --exclude=.cache --exclude='.local/share/Trash' --exclude='.local/share/qos-apps/*/cache' . 2>/tmp/qos-backup.err; then
+  notify-send -a "QOS Backup" -i dialog-ok "Backup done" "$(du -h "$F" | cut -f1) saved to $F"
+else
+  notify-send -a "QOS Backup" -i dialog-error "Backup failed" "$(tail -1 /tmp/qos-backup.err)"
+fi

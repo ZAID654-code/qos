@@ -1,0 +1,40 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Calculator</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#fff;font:16px Inter,system-ui,sans-serif;user-select:none}
+#stage{position:absolute;inset:0;padding:14px;display:grid;grid-template-rows:auto 1fr;gap:12px}
+.disp{border-radius:24px;padding:14px 20px;text-align:right;min-width:0}
+#expr{color:rgba(255,255,255,.55);font-size:15px;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#out{font:300 52px Inter,sans-serif;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:12px;border-radius:28px}
+.keys button{border:0;border-radius:999px;font:500 22px Inter,sans-serif;color:#fff;background:rgba(255,255,255,.14);cursor:pointer}
+.keys .op{background:#f59e0b}.keys .fn{background:rgba(255,255,255,.3);color:#0b1020}.keys .z{grid-column:span 2}
+</style>
+<section id="stage">
+  <div class="disp" data-glass><div id="expr"></div><div id="out">0</div></div>
+  <div class="keys" id="keys" data-glass></div>
+</section>
+<script src="liquid-glass.js"></script><script src="../motion.js"></script>
+<script>
+const K = [['AC','fn'],['±','fn'],['%','fn'],['÷','op'],['7'],['8'],['9'],['×','op'],['4'],['5'],['6'],['−','op'],['1'],['2'],['3'],['+','op'],['0','z'],['.'],['=','op']];
+const keys = document.getElementById('keys'), out = document.getElementById('out'), ex = document.getElementById('expr');
+let cur = '0', acc = null, op = null, fresh = true;
+const fmt = n => { if (!isFinite(n)) return 'Error'; const s = +n.toPrecision(12); return Math.abs(s) >= 1e12 ? s.toExponential(6) : s.toLocaleString('en', { maximumFractionDigits: 10 }); };
+const calc = (a, b, o) => o === '+' ? a + b : o === '−' ? a - b : o === '×' ? a * b : o === '÷' ? a / b : b;
+function show() { out.textContent = cur.includes('.') && !fresh ? cur : fmt(+cur); ex.textContent = acc != null && op ? fmt(acc) + ' ' + op : ''; }
+function press(k) {
+  if (/^[0-9]$/.test(k)) { cur = fresh || cur === '0' ? k : (cur.length < 15 ? cur + k : cur); fresh = false; }
+  else if (k === '.') { if (fresh) { cur = '0.'; fresh = false; } else if (!cur.includes('.')) cur += '.'; }
+  else if (k === 'AC') { cur = '0'; acc = null; op = null; fresh = true; }
+  else if (k === '±') cur = String(-+cur);
+  else if (k === '%') cur = String(+cur / 100);
+  else if (k === '=') { if (op != null) { cur = String(calc(acc, +cur, op)); acc = null; op = null; fresh = true; } }
+  else { if (op != null && !fresh) cur = String(calc(acc, +cur, op)); acc = +cur; op = k; fresh = true; }
+  show();
+}
+K.forEach(([k, c]) => { const b = document.createElement('button'); b.textContent = k; if (c) b.className = c; b.onclick = () => press(k); keys.appendChild(b); });
+const map = { '/': '÷', '*': '×', '-': '−', '+': '+', Enter: '=', '=': '=', Escape: 'AC', Backspace: 'BS', '%': '%', '.': '.', ',': '.' };
+addEventListener('keydown', e => { let k = /^[0-9]$/.test(e.key) ? e.key : map[e.key]; if (!k) return; e.preventDefault();
+  if (k === 'BS') { cur = fresh || cur.length < 2 ? '0' : cur.slice(0, -1); show(); return; } press(k); });
+show();
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 24, rainbow: 0.16, shadow: 0.3 });
+</script></html>

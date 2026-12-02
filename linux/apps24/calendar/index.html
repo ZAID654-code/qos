@@ -1,0 +1,47 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Calendar</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#f5f7ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-columns:1fr 280px;gap:16px}
+.cal,.side{border-radius:24px;padding:16px;display:flex;flex-direction:column;min-height:0}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:12px}.head h2{flex:1;margin:0;font-size:22px}
+.head button,.add button{border:0;border-radius:12px;padding:8px 12px;background:rgba(255,255,255,.14);color:#fff;font:600 14px Inter,sans-serif;cursor:pointer}
+.dow,.days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}.dow div{text-align:center;color:rgba(245,247,255,.55);font-size:12px;padding-bottom:6px}
+.days{flex:1;grid-auto-rows:1fr}
+.d{border-radius:14px;padding:8px;cursor:pointer;transition:background .2s;position:relative}.d:hover{background:rgba(255,255,255,.08)}
+.d.o{color:rgba(245,247,255,.3)}.d.t b{background:#ef4444;border-radius:999px;padding:2px 7px}.d.s{background:rgba(59,130,246,.35)}
+.d i{position:absolute;bottom:8px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#60a5fa}
+.side h3{margin:4px 0 10px}#ev{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.e{padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.08);display:flex;gap:8px;align-items:center}.e span{flex:1}.e button{border:0;background:none;color:#f87171;cursor:pointer;font-size:16px}
+.add{display:flex;gap:6px;margin-top:10px}.add input{flex:1;min-width:0;border:0;border-radius:12px;padding:10px;background:rgba(255,255,255,.1);color:#fff;font:inherit;outline:none}
+.add input[type=time]{flex:0 0 92px}.add button{background:#3b82f6}
+</style>
+<section id="stage">
+  <div class="cal" data-glass><div class="head"><h2 id="m"></h2><button id="p" aria-label="Previous month">‹</button><button id="td">Today</button><button id="n" aria-label="Next month">›</button></div>
+    <div class="dow"><div>Mon</div><div>Tue</div><div>Wed</div><div>Thu</div><div>Fri</div><div>Sat</div><div>Sun</div></div><div class="days" id="days"></div></div>
+  <div class="side" data-glass><h3 id="sd"></h3><div id="ev"></div><div class="add"><input id="tt" type="time" aria-label="Time"><input id="tx" placeholder="New event"><button id="ad">Add</button></div></div>
+</section>
+<script src="liquid-glass.js"></script><script src="../motion.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 28, rainbow: 0.16, shadow: 0.3 });
+const $ = s => document.getElementById(s), esc = s => s.replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let E = {}; try { E = JSON.parse(localStorage.getItem('qos.cal')) || {} } catch (_) {}
+const key = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(), today = new Date();
+let view = new Date(today.getFullYear(), today.getMonth(), 1), sel = new Date(today);
+function draw() {
+  $('m').textContent = view.toLocaleDateString([], { month: 'long', year: 'numeric' });
+  const start = new Date(view); start.setDate(1 - (view.getDay() + 6) % 7); let h = '';
+  for (let i = 0; i < 42; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const k = key(d);
+    h += `<div class="d${d.getMonth() !== view.getMonth() ? ' o' : ''}${k === key(today) ? ' t' : ''}${k === key(sel) ? ' s' : ''}" data-k="${k}"><b>${d.getDate()}</b>${(E[k] || []).length ? '<i></i>' : ''}</div>`; }
+  $('days').innerHTML = h; document.querySelectorAll('.d').forEach(e => e.onclick = () => { const [y, m, dd] = e.dataset.k.split('-'); sel = new Date(y, m - 1, dd); draw(); });
+  $('sd').textContent = sel.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+  const L = (E[key(sel)] || []).slice().sort((a, b) => (a.t || '').localeCompare(b.t || ''));
+  $('ev').innerHTML = L.length ? L.map((e, i) => `<div class="e"><small>${esc(e.t || 'All day')}</small><span>${esc(e.x)}</span><button data-i="${E[key(sel)].indexOf(e)}" aria-label="Delete">×</button></div>`).join('') : '<small style="color:rgba(245,247,255,.5)">No events</small>';
+  document.querySelectorAll('.e button').forEach(b => b.onclick = () => { E[key(sel)].splice(+b.dataset.i, 1); save(); draw(); });
+}
+const save = () => { try { localStorage.setItem('qos.cal', JSON.stringify(E)) } catch (_) {} };
+$('ad').onclick = () => { const x = $('tx').value.trim(); if (!x) return; (E[key(sel)] = E[key(sel)] || []).push({ t: $('tt').value, x }); $('tx').value = ''; save(); draw(); };
+$('tx').onkeydown = e => { if (e.key === 'Enter') $('ad').click(); };
+$('p').onclick = () => { view.setMonth(view.getMonth() - 1); draw(); }; $('n').onclick = () => { view.setMonth(view.getMonth() + 1); draw(); };
+$('td').onclick = () => { view = new Date(today.getFullYear(), today.getMonth(), 1); sel = new Date(today); draw(); };
+draw();
+</script></html>

@@ -4,6 +4,22 @@
 QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
 Android app: QOS.apk
 
+## QOS Linux 2.4
+
+Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso24.zip (unzip, run join-windows.bat, boot the ISO).
+VirtualBox: Display → Graphics Controller **VMSVGA**, **Enable 3D Acceleration**, 128 MB video memory.
+
+![installed](docs/qos24-installed.png)
+![apps](docs/qos24-apps.png)
+
+- **Install to disk fixed and tested:** the installed system had no initramfs (would not boot). Fixed in `qos-postinstall`; an installed system was then booted to the desktop with its new user auto-logged in.
+- **New glass apps:** Calculator, Photos, Calendar, Keyboard Shortcuts (Meta+/).
+- **Control Center:** Low Power mode, Phone (KDE Connect: Android and iPhone).
+- **Backup app:** one click, your home folder to USB or any folder.
+- **Search:** unit and currency conversion. **Live wallpapers** available. Two new QOS wallpapers: Lagoon and Dune.
+- **Faster start:** duplicate network, polkit and accessibility helpers no longer autostart.
+- **[FEATURES.md](FEATURES.md): 95 of 100 built.**
+
 ## QOS Linux 2.3
 
 Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso23.zip (unzip, run join-windows.bat, boot the ISO).

@@ -1,0 +1,56 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Control Center</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#f5f7ff;font:13px Inter,system-ui,sans-serif;user-select:none}
+#stage{position:absolute;inset:0;padding:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start}
+.t{border-radius:22px;padding:14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.t:active{transform:scale(.96)}
+.ic{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.16);font-size:16px;transition:background .25s,color .25s;flex:none}
+.t.on .ic{background:#3b82f6!important;color:#fff}
+.t b{display:block;font-weight:600}.t small{color:rgba(245,247,255,.6)}
+.w{grid-column:span 2;border-radius:22px;padding:14px 16px}
+.w label{display:block;font-weight:600;margin-bottom:10px}
+input[type=range]{-webkit-appearance:none;width:100%;height:28px;border-radius:14px;background:rgba(255,255,255,.14);outline:none;overflow:hidden}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:-400px 0 0 386px rgba(255,255,255,.85)}
+.p{display:flex;gap:8px}.p button{flex:1;border:0;border-radius:16px;padding:12px 4px;white-space:nowrap;background:rgba(255,255,255,.12);color:#fff;font:600 13px Inter,sans-serif;cursor:pointer;transition:transform .15s}.p button:active{transform:scale(.95)}
+#msg{grid-column:span 2;text-align:center;color:rgba(245,247,255,.55);font-size:12px;min-height:16px}
+</style>
+<section id="stage">
+  <div class="t" data-glass data-k="glass"><div class="ic">◐</div><div><b>Liquid Glass</b><small></small></div></div>
+  <div class="t" data-glass data-k="dark"><div class="ic">☾</div><div><b>Dark Mode</b><small></small></div></div>
+  <div class="t" data-glass data-k="tiling"><div class="ic">▦</div><div><b>Tiling</b><small></small></div></div>
+  <div class="t" data-glass data-k="auto"><div class="ic">◷</div><div><b>Auto Look</b><small></small></div></div>
+  <div class="t" data-glass data-k="dnd"><div class="ic">☽</div><div><b>Focus</b><small></small></div></div>
+  <div class="t" data-glass data-k="sound"><div class="ic">♪</div><div><b>UI Sounds</b><small></small></div></div>
+  <div class="t" data-glass data-k="lowpower"><div class="ic">⚡</div><div><b>Low Power</b><small></small></div></div>
+  <div class="t" data-glass data-k="phone" data-run="1"><div class="ic">▯</div><div><b>Phone</b><small>Connect</small></div></div>
+  <div class="w" data-glass><label>Display</label><input id="br" type="range" min="1" max="100" aria-label="Brightness"></div>
+  <div class="w" data-glass><label>Sound</label><input id="vo" type="range" min="0" max="100" aria-label="Volume"></div>
+  <div class="w" data-glass><div class="p"><button data-a="suspend">Sleep</button><button data-a="reboot">Restart</button><button data-a="shutdown">Shut Down</button></div></div>
+  <div id="msg"></div>
+</section>
+<script src="liquid-glass.js"></script><script src="../motion.js"></script>
+<script>
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.3, rim: 26, rainbow: 0.18, shadow: 0.3 });
+const T = new URLSearchParams(location.hash.slice(1)).get('qtoken') || '', API = 'http://127.0.0.1:7777';
+const msg = t => document.getElementById('msg').textContent = t || '';
+async function call(path, q = {}) {
+  const u = new URL(API + path); Object.entries(q).forEach(([k, v]) => u.searchParams.set(k, v));
+  const r = await fetch(u, { headers: { 'X-QOS-Token': T } }); return r.json();
+}
+let st = {};
+function paint() {
+  document.querySelectorAll('.t:not([data-run])').forEach(e => { const on = !!st[e.dataset.k]; e.classList.toggle('on', on); e.querySelector('small').textContent = on ? 'On' : 'Off'; });
+  if (st.brightness != null) br.value = st.brightness; else br.disabled = true;
+  if (st.volume != null) vo.value = st.volume;
+}
+async function load() { try { st = await call('/state'); paint(); msg(''); } catch (_) { msg('System service not running'); } }
+document.querySelectorAll('.t').forEach(e => e.onclick = async () => {
+  const k = e.dataset.k; if (e.dataset.run) { call('/launch', { app: 'desktop', id: 'org.kde.kdeconnect.app' }).catch(() => msg('Could not open Phone')); return; } st[k] = !st[k]; if (k === 'lowpower') st.glass = !st[k]; if (k === 'dark') st.auto = false; paint();
+  try { const r = await call('/toggle', { key: k, on: st[k] ? 1 : 0 }); if (!r.ok) throw 0; } catch (_) { st[k] = !st[k]; paint(); msg('Could not change ' + k); }
+});
+let tm; const slide = (el, key) => el.oninput = () => { clearTimeout(tm); tm = setTimeout(() => call('/set', { [key]: el.value }).catch(() => msg('Could not set ' + key)), 80); };
+const br = document.getElementById('br'), vo = document.getElementById('vo'); slide(br, 'brightness'); slide(vo, 'volume');
+document.querySelectorAll('[data-a]').forEach(b => b.onclick = () => call('/power', { action: b.dataset.a }).catch(() => msg('Could not ' + b.dataset.a)));
+addEventListener('keydown', e => { if (e.key === 'Escape') window.close(); });
+load(); setInterval(load, 5000);
+</script></html>

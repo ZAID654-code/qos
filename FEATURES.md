@@ -1,4 +1,4 @@
-# QOS 2.3: 100 features
+# QOS 2.4: 100 features
 
 ✅ = in the ISO now. ⏳ = planned, not built yet.
 
@@ -16,8 +16,8 @@
 11. ✅ Inter font, squircle QOS icons
 12. ✅ Animated boot splash and startup chime
 13. ✅ Kvantum rounded widgets
-14. ⏳ Accent colour picker
-15. ⏳ Wallpaper that slowly moves (live wallpaper)
+14. ✅ Accent colour picker (System Settings → Colours)
+15. ✅ Live animated wallpapers (Hunyango, Haenau, Picture of the Day)
 
 ## Animations
 16. ✅ Magic Lamp minimise — macOS genie
@@ -66,14 +66,14 @@
 55. ✅ Centered Spotlight search Meta+Space / Alt+Space — macOS
 56. ✅ Type anywhere on desktop to search
 57. ✅ Calculator in search (type 2*21)
-58. ⏳ Unit and currency conversion in search
+58. ✅ Unit and currency conversion in search
 59. ✅ Web shortcuts in search (gg: , wp: , yt:)
 60. ✅ Clipboard history Meta+V — Windows 11
 61. ✅ Region screenshot Meta+Shift+4 or Meta+Shift+S — macOS / Windows
 62. ✅ Full screenshot Meta+Shift+3 — macOS
 63. ✅ Emoji picker Meta+. — Windows / macOS
 64. ✅ Control Center Meta+C
-65. ⏳ Universal keyboard shortcut cheat sheet
+65. ✅ Keyboard shortcut cheat sheet app (Meta+/)
 
 ## Control Center (new)
 66. ✅ Glass popover top-right, closes when you click away — macOS
@@ -95,9 +95,9 @@
 80. ✅ App Store (Discover + Flathub): Chrome, VS Code and more — Puter app store idea
 81. ✅ Welcome app
 82. ✅ Terminal, Files, Text editor in dock
-83. ⏳ Calculator in glass
-84. ⏳ Photos viewer in glass
-85. ⏳ Calendar in glass
+83. ✅ Calculator in glass
+84. ✅ Photos viewer in glass (arrow keys, zoom)
+85. ✅ Calendar in glass with events
 86. ⏳ Voice memos
 
 ## Light and fast
@@ -109,13 +109,18 @@
 92. ✅ Animations faster on slow graphics
 93. ✅ Black-screen safe boot option (no 3D)
 94. ⏳ Preload most used apps
-95. ⏳ Low-power mode
+95. ✅ Low Power mode (Control Center)
 
 ## System
 96. ✅ Installer (Calamares)
 97. ✅ Autologin
 98. ✅ Windows .exe support demo (Wine)
-99. ⏳ One-click backup
-100. ⏳ Sync with QOS phone version
+99. ✅ One-click Backup app (to USB or folder, zstd)
+100. ✅ Phone sync with KDE Connect (Android + iPhone): files, clipboard, notifications
 
-**Score: 85 built, 15 planned.**
+**Score: 95 built, 5 planned.**
+
+## Extra in 2.4
+- Two new QOS wallpapers: Lagoon and Dune (all four in the wallpaper picker)
+- Dock reorganised: Files, Web, Terminal, Notes, Store, Weather, Clock, Calendar, Photos, Music, Control Center, Settings
+- Fewer startup programs (duplicate network/polkit/accessibility helpers off)

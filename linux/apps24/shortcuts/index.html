@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Keyboard Shortcuts</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#f5f7ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-content:start;overflow:auto}
+.g{border-radius:22px;padding:16px}.g h3{margin:0 0 10px;font-size:15px}
+.r{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07)}.r:last-child{border:0}
+kbd{font:600 12px Inter,sans-serif;background:rgba(255,255,255,.14);border-radius:7px;padding:3px 7px;white-space:nowrap}
+</style>
+<section id="stage"></section>
+<script src="liquid-glass.js"></script><script src="../motion.js"></script>
+<script>
+const S = { 'Everyday': [['Search (Spotlight)', 'Meta+Space'], ['Launchpad', 'Meta+F1'], ['Control Center', 'Meta+C'], ['Clipboard history', 'Meta+V'], ['Emoji', 'Meta+.'], ['Shortcuts (this)', 'Meta+/']],
+  'Windows': [['Switch windows', 'Alt+Tab'], ['Same app windows', 'Alt+`'], ['Close', 'Alt+F4'], ['Overview', 'Meta+W'], ['Tile editor', 'Meta+T'], ['Snap left / right', 'Meta+← / →'], ['Maximise', 'Meta+PgUp'], ['Minimise', 'Meta+PgDn']],
+  'Spaces': [['Next / previous space', 'Ctrl+Meta+→ / ←'], ['Desktop grid', 'Meta+F8'], ['Show desktop', 'Meta+D']],
+  'Screenshots': [['Whole screen', 'Meta+Shift+3'], ['Region', 'Meta+Shift+4'], ['Region (Windows style)', 'Meta+Shift+S'], ['Screenshot app', 'Meta+Shift+5']],
+  'Accessibility': [['Zoom in / out', 'Meta+= / Meta+-'], ['Find pointer', 'hold Meta+Ctrl'], ['Draw on screen', 'Meta+Shift+drag'], ['Clear drawing', 'Meta+Shift+F11']],
+  'Hot corners': [['Overview', 'top-left corner'], ['Show desktop', 'bottom-right corner']] };
+document.getElementById('stage').innerHTML = Object.entries(S).map(([g, l]) => `<div class="g" data-glass><h3>${g}</h3>${l.map(([a, b]) => `<div class="r"><span>${a}</span><kbd>${b}</kbd></div>`).join('')}</div>`).join('');
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.1, rim: 24, rainbow: 0.14, shadow: 0.25 });
+addEventListener('keydown', e => { if (e.key === 'Escape') window.close(); });
+</script></html>
