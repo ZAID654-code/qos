@@ -5,24 +5,39 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 © 2026 Zaid. All rights reserved.
 
-![QOS desktop](docs/v3/desktop.png)
+![QOS 4.0 desktop](docs/v4/desktop.png)
 
 ---
 
-## Download QOS 3.1
+## Download QOS 4.0
 
-1. Download **[iso31.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso31.zip)** (about 1.7 GB).
+1. Download **[iso40.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso40.zip)** (about 1.1 GB).
 2. Unzip it.
 3. Windows: double-click **join-windows.bat**. Mac/Linux: run **join-mac-linux.sh**. You get **QOS-Linux.iso**.
-4. Boot the ISO in VirtualBox or write it to a USB stick (balenaEtcher, Rufus).
+4. Boot it in VirtualBox or write it to a USB stick (balenaEtcher, Rufus).
 
-**VirtualBox settings for the best look:** 4 GB RAM or more · Display → Graphics Controller **VMSVGA** · tick **Enable 3D Acceleration** · Video Memory **128 MB**.
+**VirtualBox, for smooth animations:** 4 GB RAM or more · Display → Graphics Controller **VMSVGA** · tick **Enable 3D Acceleration** · Video Memory **128 MB**.
 
-**Boot menu:** `QOS Linux` (normal) · `no 3D` (if the screen stays black) · `safe kernel` (if anything fails to start).
+## QOS 4.0: rebuilt from scratch
 
----
+QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One font (Inter), one dark palette, native apps that all look and move the same.
 
-## Tour
+![Apps](docs/v4/apps.png)
+
+- **LunariaOS-style bar:** one floating glass bar at the bottom: QOS button, pinned apps with hover ripple and running dots, status pills, date and time
+- **Blurred glass** on the bar, overview and app folders (Blur my Shell)
+- **QOS shell theme:** pill buttons, 24 px rounded menus, quick settings, notifications and dialogs
+- **QOS wave wallpaper** and new QOS mark
+- **Native GNOME apps:** Files, Web, Terminal (Ptyxis), Text Editor, Software (Flathub: Chrome, VS Code, Spotify, Steam...), Weather, Calendar, Music, Clocks, Calculator, Camera, Papers, System Monitor, Settings
+- **Windows-style:** snap layouts (Tiling Assistant), Super+E Files, Super+I Settings, Ctrl+Shift+Esc Task Manager, Super+Shift+S snip, Super+V clipboard history, Super+N notifications, Super+D desktop, firewall on
+- **macOS-style:** Super opens the overview, Super+A all apps, hot corner, type to search, night light, Quick Settings
+- **Phone link:** GSConnect (Android and iPhone via KDE Connect)
+- **Light:** 1.1 GB ISO, zram, no lock screen, opens straight to the desktop
+- **Installer:** Install QOS (Calamares), works offline for the bootloader
+- Config and sources: `linux/q4/`
+
+## QOS 3.x tour
+
 
 ### Icons
 One QOS icon set: same shape, same light, same glyph style for every app.

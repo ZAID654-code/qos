@@ -124,3 +124,37 @@
 - Two new QOS wallpapers: Lagoon and Dune (all four in the wallpaper picker)
 - Dock reorganised: Files, Web, Terminal, Notes, Store, Weather, Clock, Calendar, Photos, Music, Control Center, Settings
 - Fewer startup programs (duplicate network/polkit/accessibility helpers off)
+
+## Windows features in QOS 3.2
+
+| Windows | QOS |
+|---|---|
+| Start menu | Launchpad (Meta+F1, dock) |
+| Taskbar | Dock with running apps and pins |
+| Snap layouts | Tile editor (Meta+T), drag to edges, auto-tiling |
+| Task View / desktops | Overview (Meta+W), 4 desktops (Ctrl+Meta+←/→) |
+| Widgets | Glass desktop widget (clock, date, weather) |
+| Quick settings (Win+A) | Control Center (Meta+A or Meta+C) |
+| Notification center | Tray notifications, Focus mode |
+| Search / Run (Win+S, Win+R) | Spotlight search (Meta+Space, Meta+R) |
+| File Explorer (Win+E) | Dolphin with tabs, split view, previews (Meta+E) |
+| Settings (Win+I) | System Settings (Meta+I) + Control Center |
+| Task Manager (Ctrl+Shift+Esc) | System Monitor with processes + Activity app |
+| Snipping Tool (Win+Shift+S) | Region screenshot (Meta+Shift+S) |
+| Game Bar recording (Win+Alt+R) | Screen Recorder (Meta+Alt+R, saves to Videos) |
+| Clipboard history (Win+V) | Meta+V |
+| Emoji panel (Win+.) | Meta+. |
+| Night light, Focus, Battery saver | Night light, Focus, Low Power |
+| Microsoft Store | QOS Store (Flathub) |
+| Phone Link | Phone (KDE Connect, Android + iPhone) |
+| Windows Security firewall | Firewall on by default (ufw), settings page in System Settings |
+| System Restore | Timeshift snapshots |
+| Backup | QOS Backup |
+| Remote Desktop | Remote desktop client (KRDC) and desktop sharing (Krfb) |
+| Camera | Kamoso |
+| Printers | CUPS printing + printer settings |
+| Run .exe programs | Wine |
+| Sticky Notes, Clock, Calculator, Photos, Paint, Media Player, Notepad | Notes, Clock, Calculator, Photos, Paint, Music/VLC, Kate |
+| Magnifier, sticky keys | Zoom (Meta+=), KDE accessibility |
+| Keyboard layouts | English + Arabic (Alt+Shift) |
+| BitLocker, Windows Hello, Copilot, Sandbox | Not yet |
