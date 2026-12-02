@@ -1,0 +1,9 @@
+#!/bin/sh
+# QOS Welcome / setup (first login only; run again any time from Launchpad)
+F=$HOME/.config/qos-welcome-done
+[ "$1" = "--once" ] && [ -f "$F" ] && exit 0
+touch "$F"
+T=$HOME/.config/qos/token
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
+for i in $(seq 1 30); do [ -s "$T" ] && break; sleep 0.2; done
+exec qos-webapp welcome "file:///usr/share/qos/welcome/index.html#qtoken=$(cat "$T" 2>/dev/null)" 900 620

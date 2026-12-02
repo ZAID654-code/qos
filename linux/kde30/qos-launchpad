@@ -1,0 +1,9 @@
+#!/bin/sh
+# QOS Launchpad: full-screen glass app grid (Meta+F1, dock). Toggles.
+pgrep -f "qos-webapp launchpad" >/dev/null && exit 0
+T=$HOME/.config/qos/token
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
+for i in $(seq 1 30); do [ -s "$T" ] && break; sleep 0.2; done
+WP=$(grep -h '^Image=' "$HOME/.config/plasma-org.kde.plasma.desktop-appletsrc" 2>/dev/null | tail -1 | sed 's|^Image=||; s|^file://||')
+[ -f "$WP" ] || WP=/usr/share/backgrounds/qos/qos-aurora.jpg
+QOS_FULL=1 exec qos-webapp launchpad "file:///usr/share/qos/launchpad/index.html#qtoken=$(cat "$T" 2>/dev/null)&wp=$WP" 1280 800

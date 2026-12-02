@@ -1,0 +1,6 @@
+#!/bin/sh
+# QOS desktop widget (clock, date, weather) on real liquid glass. Off: touch ~/.config/qos-widgets-off
+[ -f "$HOME/.config/qos-widgets-off" ] && exit 0
+pgrep -f "qos-webapp widgets" >/dev/null && exit 0
+L=$(cat "$HOME/.config/qos-layout" 2>/dev/null); [ "$L" = mac ] && Y=56 || Y=36
+QOS_WIDGET=1 QOS_POS="36,$Y" exec qos-webapp widgets "file:///usr/share/qos/widgets/index.html" 380 190

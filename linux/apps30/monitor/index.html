@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Activity</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#060b1c;color:#f5f7ff;font:14px Inter,system-ui,sans-serif}
+#stage{position:absolute;inset:0;padding:18px;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:14px}
+.head{grid-column:1/3;border-radius:22px;padding:16px 22px;display:flex;gap:28px;align-items:center;flex-wrap:wrap}
+.head b{font:800 22px Inter,sans-serif;margin-right:auto}.head span{color:rgba(245,247,255,.7)}.head em{font-style:normal;color:#fff;font-weight:700}
+.g{border-radius:22px;padding:16px 18px;display:flex;flex-direction:column;min-height:0}
+.g h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:rgba(245,247,255,.6)}
+.g .v{font:300 40px Inter,sans-serif;letter-spacing:-.02em;margin:4px 0;font-variant-numeric:tabular-nums}.g small{color:rgba(245,247,255,.6)}
+canvas{flex:1;width:100%;min-height:0}
+</style>
+<section id="stage">
+  <div class="head" data-glass><b>Activity</b><span>Kernel <em id="k">–</em></span><span>Up <em id="up">–</em></span><span>Host <em id="host">–</em></span></div>
+  <div class="g" data-glass><h3>CPU</h3><div class="v" id="cpu">–</div><small id="cpun"></small><canvas id="c1"></canvas></div>
+  <div class="g" data-glass><h3>Memory</h3><div class="v" id="mem">–</div><small id="memn"></small><canvas id="c2"></canvas></div>
+  <div class="g" data-glass><h3>Network</h3><div class="v" id="net">–</div><small id="netn"></small><canvas id="c3"></canvas></div>
+  <div class="g" data-glass><h3>Disk</h3><div class="v" id="disk">–</div><small id="diskn"></small><canvas id="c4"></canvas></div>
+</section>
+<script src="liquid-glass.js"></script><script src="../motion.js"></script>
+<script>
+const P = new URLSearchParams(location.hash.slice(1)), T = P.get('qtoken') || '';
+const $ = s => document.getElementById(s), H = { c1: [], c2: [], c3: [], c4: [] };
+const gb = b => (b / 1073741824).toFixed(1) + ' GB', rate = b => b > 1048576 ? (b / 1048576).toFixed(1) + ' MB/s' : (b / 1024).toFixed(0) + ' KB/s';
+const COL = { c1: '#60a5fa', c2: '#a78bfa', c3: '#34d399', c4: '#f472b6' };
+function draw(id, max) { const c = $(id), d = devicePixelRatio, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; c.width = w * d; c.height = h * d;
+  const x = c.getContext('2d'); x.scale(d, d); const a = H[id], n = 60, m = max || Math.max(1, ...a) * 1.2;
+  const pts = a.map((v, i) => [w - (a.length - 1 - i) * (w / (n - 1)), h - 4 - (v / m) * (h - 10)]);
+  if (pts.length < 2) return;
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, COL[id] + '66'); g.addColorStop(1, COL[id] + '00');
+  x.beginPath(); x.moveTo(pts[0][0], h); pts.forEach(([px, py], i) => { if (!i) x.lineTo(px, py); else { const [qx, qy] = pts[i - 1], mx = (qx + px) / 2; x.bezierCurveTo(mx, qy, mx, py, px, py); } });
+  x.lineTo(pts[pts.length - 1][0], h); x.fillStyle = g; x.fill();
+  x.beginPath(); pts.forEach(([px, py], i) => { if (!i) x.moveTo(px, py); else { const [qx, qy] = pts[i - 1], mx = (qx + px) / 2; x.bezierCurveTo(mx, qy, mx, py, px, py); } });
+  x.strokeStyle = COL[id]; x.lineWidth = 2.2; x.stroke(); }
+const push = (k, v) => { H[k].push(v); if (H[k].length > 60) H[k].shift(); };
+async function tick() {
+  try { const s = await (await fetch('http://127.0.0.1:7777/sys', { headers: { 'X-QOS-Token': T } })).json();
+    $('k').textContent = s.kernel || '–'; $('host').textContent = s.hostname || '–';
+    const u = +s.uptime || 0; $('up').textContent = Math.floor(u / 3600) + 'h ' + Math.floor(u % 3600 / 60) + 'm';
+    $('cpu').textContent = (s.load ?? 0).toFixed(0) + '%'; $('cpun').textContent = (s.cpu || '') + (s.cores ? ' · ' + s.cores + ' cores' : '');
+    const mp = s.mem_total ? 100 * s.mem_used / s.mem_total : 0; $('mem').textContent = mp.toFixed(0) + '%'; $('memn').textContent = gb(s.mem_used || 0) + ' of ' + gb(s.mem_total || 0);
+    $('net').textContent = rate((s.net_rx || 0) + (s.net_tx || 0)); $('netn').textContent = '↓ ' + rate(s.net_rx || 0) + '   ↑ ' + rate(s.net_tx || 0);
+    const dp = s.disk_total ? 100 * s.disk_used / s.disk_total : 0; $('disk').textContent = dp.toFixed(0) + '%'; $('diskn').textContent = gb(s.disk_used || 0) + ' of ' + gb(s.disk_total || 0);
+    push('c1', s.load || 0); push('c2', mp); push('c3', (s.net_rx || 0) + (s.net_tx || 0)); push('c4', dp);
+    draw('c1', 100); draw('c2', 100); draw('c3'); draw('c4', 100);
+  } catch (_) { $('cpun').textContent = 'System service not running'; }
+}
+tick(); setInterval(tick, 1000);
+LiquidGlass.create('#stage', { background: 'bg.jpg', bend: 1.2, rim: 28, rainbow: 0.16, shadow: 0.3 });
+</script></html>

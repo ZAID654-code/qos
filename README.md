@@ -1,114 +1,109 @@
 # QOS
+
+**A Linux desktop that looks and moves like it was designed, not assembled.**
+Real liquid glass, spring animations everywhere, and its own apps, launcher and store.
+
 © 2026 Zaid. All rights reserved.
 
-QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
-Android app: QOS.apk
+![QOS desktop](docs/v3/desktop.png)
 
-## QOS Linux 2.5
+---
 
-Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso25.zip (unzip, run join-windows.bat, boot the ISO).
+## Download QOS 3.0
 
-![desktop](docs/qos25-desktop.png)
+1. Download **[iso30.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso30.zip)** (about 1.7 GB).
+2. Unzip it.
+3. Windows: double-click **join-windows.bat**. Mac/Linux: run **join-mac-linux.sh**. You get **QOS-Linux.iso**.
+4. Boot the ISO in VirtualBox or write it to a USB stick (balenaEtcher, Rufus).
 
-- **QOS Kernel:** Linux 6.1 built by QOS (`6.1.192-qos`): fully preemptive, 1000 Hz, MGLRU, BBR, zstd modules. Debian's kernel stays in the boot menu as "safe kernel". Config: `linux/kernel/`.
-- **Style first:** dark glass top bar and dark theme (Mac layout × LunariaOS dark), full animations and full glass even without 3D.
-- **Black screen fix:** on software graphics (VirtualBox/QEMU without 3D) Plasma now draws in software, so the desktop and bars always appear.
-- **Layout switch:** Control Center → Mac Layout off = LunariaOS-style single floating dock with Start.
-- **Smoother compositor:** KWin set to prefer smooth animations.
+**VirtualBox settings for the best look:** 4 GB RAM or more · Display → Graphics Controller **VMSVGA** · tick **Enable 3D Acceleration** · Video Memory **128 MB**.
 
-## QOS Linux 2.4
+**Boot menu:** `QOS Linux` (normal) · `no 3D` (if the screen stays black) · `safe kernel` (if anything fails to start).
 
-Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso24.zip (unzip, run join-windows.bat, boot the ISO).
-VirtualBox: Display → Graphics Controller **VMSVGA**, **Enable 3D Acceleration**, 128 MB video memory.
+---
 
-![installed](docs/qos24-installed.png)
-![apps](docs/qos24-apps.png)
+## Tour
 
-- **Install to disk fixed and tested:** the installed system had no initramfs (would not boot). Fixed in `qos-postinstall`; an installed system was then booted to the desktop with its new user auto-logged in.
-- **New glass apps:** Calculator, Photos, Calendar, Keyboard Shortcuts (Meta+/).
-- **Control Center:** Low Power mode, Phone (KDE Connect: Android and iPhone).
-- **Backup app:** one click, your home folder to USB or any folder.
-- **Search:** unit and currency conversion. **Live wallpapers** available. Two new QOS wallpapers: Lagoon and Dune.
-- **Faster start:** duplicate network, polkit and accessibility helpers no longer autostart.
-- **[FEATURES.md](FEATURES.md): 95 of 100 built.**
+### Welcome
+A four-step setup the first time you log in: layout, wallpaper, accent colour, apps.
 
-## QOS Linux 2.3
+![Welcome](docs/v3/welcome.png)
 
-Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso23.zip (unzip, run join-windows.bat, boot the ISO).
+| Pick your layout | Pick your wallpaper |
+|---|---|
+| ![Layout](docs/v3/welcome-layout.png) | ![Wallpaper](docs/v3/welcome-wallpaper.png) |
 
-![desktop](docs/qos23-desktop.png)
-![control center](docs/qos23-control.png)
+### Launchpad
+Every app in one full-screen glass grid. Type to search, arrows + Enter to open, categories on top. Opens from the first dock icon or **Meta+F1**.
 
-- **Chromium gone.** Epiphany (WebKit) is the browser and all QOS apps run on a tiny WebKit runtime (`qos-webapp`). ISO is 92 MB smaller and apps open much faster.
-- **Glass dock and top bar:** dock background is almost clear, stronger lens, so the real QOS Liquid Glass is the dock.
-- **Animations everywhere:** spring entrances, press-squish, window aperture, morphing popups, see-through moving windows, maximise/fullscreen/login animations, plus magic lamp, wobbly, glide, sheet.
-- **Control Center is a real popover:** no title bar, top-right, closes when you click away.
-- **100 features list:** see [FEATURES.md](FEATURES.md) (85 built, 15 planned).
-- Config: `linux/kde23/`.
+![Launchpad](docs/v3/launchpad.png)
 
-## QOS Linux 2.21
+### Store
+QOS's own app store: Chrome, VS Code, Spotify, Discord, Steam, OBS, Blender, GIMP, LibreOffice and the whole of Flathub. One click to install, live progress, then Open.
 
-Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso221.zip (unzip, run join-windows.bat, boot the ISO).
+![Store](docs/v3/store.png)
 
-![control center](docs/qos221-control.png)
-![music](docs/qos221-music.png)
+### Control Center
+**Meta+C** or the dock. Liquid Glass, Dark Mode, Tiling, Auto Look, Focus, UI Sounds, Low Power, Mac / Night layout, Phone (KDE Connect), brightness, volume, sleep, restart, shut down.
 
-- **Control Center (Meta+C or dock):** liquid-glass tiles for Liquid Glass, Dark Mode, Tiling, Auto Look, Focus (do not disturb), UI sounds; display and sound sliders; sleep / restart / shut down. Reads the real system state.
-- **Music:** iPod-style player for your Music folder (syaOS / ryOS idea), spinning disc, seek, next/prev, space to play.
-- **Auto Look:** light theme + aurora by day, dark theme + night wallpaper after 7 pm (macOS / deepin).
-- **Spotlight:** centered search on Meta+Space or Alt+Space, or just start typing on the desktop.
-- **Dock:** Notes, Clock, Paint, Music, Control Center; duplicate search icon removed.
+![Control Center](docs/v3/control-center.png)
 
-## QOS Linux 2.1
+### Activity
+Live CPU, memory, network and disk graphs, plus the running kernel.
 
-Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso21.zip (unzip, run join-windows.bat, boot the ISO).
+![Activity](docs/v3/activity.png)
 
-![desktop](docs/qos21-desktop.png)
-![apps](docs/qos21-apps.png)
+### Desktop widget
+A clock, date and live weather card on real liquid glass, sitting on the desktop.
 
-- **Layout:** glass top bar with global menu, magnifying + bouncing Latte dock, traffic-light windows, Launchpad grid (Super+F1).
-- **QOS Liquid Glass, always on:** KWin lens effect on top bar, dock, menus, popups, notifications. Lighter lens on software graphics. Toggle: "Liquid Glass" app.
-- **From other OSes:** wobbly windows + glide (LunariaOS smooth motion), auto-tiling toggle (COSMIC, Bismuth), hot corners: top-left overview, bottom-right desktop (elementary / Nitrux), day/night dynamic wallpaper (deepin), zram swap (Garuda), global menu + centered dock (Cutefish / Lingmo).
-- **New apps:** Notes, Clock (world clock, stopwatch, timer), Paint (daedalOS / ryOS style), all with WebGL liquid glass.
-- **Chromium fix:** software-GL flags in VMs.
-- **Lighter:** file indexing off, Discover notifier off.
-- **Config and source:** `linux/kde21/`, `linux/apps21/`.
+### Apps
+Notes, Clock, Paint, Music, Calendar, Calculator, Photos, Weather, Keyboard Shortcuts, Backup. All with WebGL liquid glass and spring animations.
 
-## QOS Linux 2.0: QOS Night
+![Notes, Clock, Paint](docs/v3/apps-notes-clock-paint.png)
+![Music](docs/v3/music.png)
+![Calendar and Calculator](docs/v3/calendar-calculator.png)
 
-![desktop](docs/qos20-desktop.png)
-![start](docs/qos20-start.png)
-![weather](docs/qos20-weather.png)
+### Wallpapers
+Four QOS wallpapers made for the glass: Aurora, Night, Lagoon, Dune. Aurora by day, Night after 7 pm.
 
-- **QOS Night design:** navy and blue colour scheme, original wave wallpaper, Papirus-Dark icons, and nothing macOS-styled.
-- **Dock:** one floating glass dock with the start button, pinned apps, tray, clock and trash. No top bar.
-- **Start menu:** a glass grid launcher with categories and search. Super opens it.
-- **QOS Liquid Glass:** the KWin effect refracts real windows behind the dock, menus, popups and notifications.
-- **New app, QOS Weather:** a real forecast (Open-Meteo, no key), with WebGL liquid-glass cards and saved cities.
-- **No lock screen:** autologin, never locks.
-- **Black-screen fixes:** a working splash, software Plasma drawing on VirtualBox, and a "no 3D" boot entry.
-- **Config:** `linux/kde20/`.
+![Wallpapers](docs/v3/wallpapers.png)
 
-## QOS Linux 1.5 (previous)
+---
 
-![QOS 1.5 desktop](docs/qos15-desktop.png)
-![QOS icons](docs/qos15-icons.png)
+## What's inside
 
-**Desktop and apps**
-- **Desktop:** KDE Plasma 5.27 on X11, styled like macOS, with a menu bar that shows the open app's menus (global menu), a floating dock and a trash.
-- **QOS Liquid Glass:** a custom KWin effect (`linux/qosglass`) that blurs and *refracts* real windows behind the dock, menu bar, menus, popups and notifications. It bends light at the curved edges, splits it into a rainbow fringe and adds a specular rim.
-- **QOS Welcome:** a first-run page built with the WebGL liquid-glass kit.
-- **Icons:** an original QOS icon set (`linux/icons/gen.py`), with Papirus filling in the rest. No Apple assets.
-- **Theme:** WhiteSur-Liquid (Plasma, Kvantum, window decorations) with traffic-light buttons, and the Inter font.
-- **Apps:** Dolphin (Files), Konsole, Kate, Okular (Preview), Gwenview (Photos), Spectacle, KCalc, Ark, Chromium.
+| | |
+|---|---|
+| **Liquid Glass** | Own KWin effect (`linux/qosglass`): a lens shader that bends the light behind the dock, top bar, menus, popups, notifications and widgets |
+| **Motion** | Magic lamp minimise, wobbly windows, glide, sheet dialogs, morphing popups, one spring curve in every QOS app |
+| **Layouts** | Mac (glass top bar + magnifying dock) or Night (one floating dock with Start, LunariaOS-style) |
+| **QOS Kernel** | Linux 6.1 built by QOS (`6.1.192-qos`): fully preemptive, 1000 Hz, MGLRU, BBR. Debian's kernel is kept as "safe kernel" |
+| **Apps runtime** | QOS apps run in a tiny WebKit window (`qos-webapp`), not Chromium |
+| **Browser** | GNOME Web (Epiphany). Chrome and Firefox are in the Store |
+| **Base** | Debian 12 + KDE Plasma 5.27, installer: Calamares |
+| **Light** | zram swap, no file indexing, no update nagging |
 
-**Store and system**
-- **App Store:** Discover + Flathub. Google Chrome, Microsoft VS Code and thousands of other apps install with one click. Updates come through Discover.
-- **Shortcuts:** Super+Space search (KRunner), Super+W Overview, Super+Tab switcher, Shift+Super+3/4/5 screenshots.
-- **Boot:** Plymouth splash (QOS logo, thin progress bar), quiet boot, SDDM, original startup chime.
-- **VM support:** see [VM.md](VM.md).
+Full feature list: [FEATURES.md](FEATURES.md) · Plans: [PLAN-3.0.md](PLAN-3.0.md) · Older versions: [CHANGELOG.md](CHANGELOG.md)
 
-**Build:** `linux/build.sh` (Debian 12 rootfs), then copy `linux/kde15/` over it, build `linux/qosglass` with `kwin-dev`, then mksquashfs + grub-mkrescue.
-**Download:** branch `iso15`: Code → Download ZIP, unzip, run `join-windows.bat`.
+## Keyboard
 
-QOS © 2026 Zaid. QOS Liquid Glass is based on KWin's blur effect (GPL-2.0-or-later, KDE contributors). Theme by vinceliuice (WhiteSur, GPL-3.0). Glass kit by DivveFlow.
+| Keys | Does |
+|---|---|
+| Meta+F1 | Launchpad |
+| Meta+Space | Search (Spotlight) |
+| Meta+C | Control Center |
+| Meta+V | Clipboard history |
+| Meta+Shift+4 / Meta+Shift+S | Screenshot a region |
+| Meta+/ | All shortcuts |
+| Meta+W | Overview |
+| Meta+T | Tile editor |
+
+## FAQ
+
+**Black screen?** Pick `QOS Linux (no 3D)` in the boot menu, or turn on 3D acceleration in VirtualBox.
+**Glass looks flat?** It needs the background behind it to have colour; it is strongest with 3D acceleration on.
+**Install to disk?** Open **Install QOS** from Launchpad.
+
+---
+
+QOS Mobile, a 1-bit pocket OS: open the site on your phone and add it to your home screen. Android app: QOS.apk

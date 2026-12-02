@@ -1,0 +1,5 @@
+#!/bin/sh
+T=$HOME/.config/qos/token
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
+for i in $(seq 1 30); do [ -s "$T" ] && break; sleep 0.2; done
+exec qos-webapp store "file:///usr/share/qos/store/index.html#qtoken=$(cat "$T" 2>/dev/null)" 1100 740
