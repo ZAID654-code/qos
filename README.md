@@ -4,6 +4,20 @@
 QOS Mobile, a 1-bit pocket OS. Open the site on your phone and add it to your home screen.
 Android app: QOS.apk
 
+## QOS Linux 2.3
+
+Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso23.zip (unzip, run join-windows.bat, boot the ISO).
+
+![desktop](docs/qos23-desktop.png)
+![control center](docs/qos23-control.png)
+
+- **Chromium gone.** Epiphany (WebKit) is the browser and all QOS apps run on a tiny WebKit runtime (`qos-webapp`). ISO is 92 MB smaller and apps open much faster.
+- **Glass dock and top bar:** dock background is almost clear, stronger lens, so the real QOS Liquid Glass is the dock.
+- **Animations everywhere:** spring entrances, press-squish, window aperture, morphing popups, see-through moving windows, maximise/fullscreen/login animations, plus magic lamp, wobbly, glide, sheet.
+- **Control Center is a real popover:** no title bar, top-right, closes when you click away.
+- **100 features list:** see [FEATURES.md](FEATURES.md) (85 built, 15 planned).
+- Config: `linux/kde23/`.
+
 ## QOS Linux 2.21
 
 Download: https://github.com/ZAID654-code/qos/archive/refs/heads/iso221.zip (unzip, run join-windows.bat, boot the ISO).

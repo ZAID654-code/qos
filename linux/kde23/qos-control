@@ -1,0 +1,8 @@
+#!/bin/sh
+# QOS Control Center (toggle with Meta+C)
+if pgrep -f "qos-webapp control" >/dev/null; then pkill -f "qos-webapp control"; exit 0; fi
+T=$HOME/.config/qos/token
+pgrep -f qos-daemon.py >/dev/null || (python3 /usr/local/bin/qos-daemon.py >/tmp/qos-daemon.log 2>&1 &)
+for i in $(seq 1 30); do [ -s "$T" ] && break; sleep 0.2; done
+
+QOS_POPUP=1 exec qos-webapp control "file:///usr/share/qos/control/index.html#qtoken=$(cat "$T" 2>/dev/null)" 360 500
