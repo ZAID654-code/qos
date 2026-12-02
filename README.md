@@ -9,9 +9,9 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 ---
 
-## Download QOS 3.0
+## Download QOS 3.1
 
-1. Download **[iso30.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso30.zip)** (about 1.7 GB).
+1. Download **[iso31.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso31.zip)** (about 1.7 GB).
 2. Unzip it.
 3. Windows: double-click **join-windows.bat**. Mac/Linux: run **join-mac-linux.sh**. You get **QOS-Linux.iso**.
 4. Boot the ISO in VirtualBox or write it to a USB stick (balenaEtcher, Rufus).
@@ -24,8 +24,14 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 ## Tour
 
+### Icons
+One QOS icon set: same shape, same light, same glyph style for every app.
+
+![Icons](docs/v3/icons.png)
+
+
 ### Welcome
-A four-step setup the first time you log in: layout, wallpaper, accent colour, apps.
+A floating glass card over your wallpaper with a four-step setup the first time you log in: layout, wallpaper, accent colour, apps.
 
 ![Welcome](docs/v3/welcome.png)
 

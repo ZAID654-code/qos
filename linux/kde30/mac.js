@@ -8,7 +8,8 @@ k.currentConfigGroup = ["General"]
 k.writeConfig("url", "file:///usr/share/applications/qos-launchpad.desktop")
 panel.addWidget("org.kde.plasma.appmenu")
 panel.addWidget("org.kde.plasma.panelspacer")
-panel.addWidget("org.kde.plasma.systemtray")
+var tray = panel.addWidget("org.kde.plasma.systemtray")
+try { var tc = desktopById(tray.readConfig("SystrayContainmentId")); tc.currentConfigGroup = ["General"]; tc.writeConfig("hiddenItems", ["org.kde.plasma.keyboardlayout","org.kde.plasma.keyboardindicator","org.kde.plasma.devicenotifier","org.kde.kdeconnect","org.kde.plasma.clipboard","org.kde.plasma.manage-inputmethod","org.kde.kscreen","org.kde.plasma.printmanager"]) } catch (e) {}
 var clock = panel.addWidget("org.kde.plasma.digitalclock")
 clock.currentConfigGroup = ["Appearance"]
 clock.writeConfig("showDate", "true")

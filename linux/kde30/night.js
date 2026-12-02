@@ -19,7 +19,8 @@ tasks.writeConfig("iconSpacing", 1)
 tasks.writeConfig("maxStripes", 1)
 tasks.writeConfig("indicateAudioStreams", true)
 dock.addWidget("org.kde.plasma.marginsseparator")
-dock.addWidget("org.kde.plasma.systemtray")
+var tray = dock.addWidget("org.kde.plasma.systemtray")
+try { var tc = desktopById(tray.readConfig("SystrayContainmentId")); tc.currentConfigGroup = ["General"]; tc.writeConfig("hiddenItems", ["org.kde.plasma.keyboardlayout","org.kde.plasma.keyboardindicator","org.kde.plasma.devicenotifier","org.kde.kdeconnect","org.kde.plasma.clipboard","org.kde.plasma.manage-inputmethod","org.kde.kscreen","org.kde.plasma.printmanager"]) } catch (e) {}
 var clock = dock.addWidget("org.kde.plasma.digitalclock")
 clock.currentConfigGroup = ["Appearance"]
 clock.writeConfig("showDate", "true")

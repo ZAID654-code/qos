@@ -21,21 +21,27 @@ for k, v in dict(enable_webgl=True, enable_accelerated_2d_canvas=True, allow_fil
     except TypeError: pass
 s.set_hardware_acceleration_policy(WebKit2.HardwareAccelerationPolicy.ALWAYS)
 win = Gtk.Window(title=name.title()); win.set_default_size(w, h); win.set_wmclass('qos-' + name, 'qos-' + name)
-win.set_icon_name(os.environ.get('QOS_ICON', 'applications-internet'))
-if not os.environ.get('QOS_WIDGET'): win.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(0.02, 0.04, 0.11, 1))
+win.set_icon_name(os.environ.get('QOS_ICON') or ('qos-' + name if Gtk.IconTheme.get_default().has_icon('qos-' + name) else 'qos'))
+if not (os.environ.get('QOS_WIDGET') or os.environ.get('QOS_CARD')): win.override_background_color(Gtk.StateFlags.NORMAL, Gdk.RGBA(0.02, 0.04, 0.11, 1))
 view.connect('close', lambda *_: win.destroy())
 def on_key(_, e):
     if e.keyval == Gdk.KEY_w and e.state & Gdk.ModifierType.CONTROL_MASK: win.destroy()
 win.connect('key-press-event', on_key); win.connect('destroy', Gtk.main_quit)
-if os.environ.get('QOS_WIDGET'):
+if os.environ.get('QOS_WIDGET') or os.environ.get('QOS_CARD'):
     # Desktop widget: transparent, borderless, below windows, on all spaces; KWin's liquid glass draws behind it
     scr = win.get_screen(); vis = scr.get_rgba_visual()
     if vis: win.set_visual(vis)
     win.set_app_paintable(True); view.set_background_color(Gdk.RGBA(0, 0, 0, 0))
-    win.set_decorated(False); win.set_keep_below(True); win.stick(); win.set_skip_taskbar_hint(True); win.set_skip_pager_hint(True)
-    win.set_type_hint(Gdk.WindowTypeHint.UTILITY); win.set_accept_focus(False)
-    x, y = (int(v) for v in os.environ.get('QOS_POS', '40,60').split(','))
-    win.move(x, y)
+    win.set_decorated(False)
+    if os.environ.get('QOS_CARD'):
+        # floating glass card (Welcome): centred, focusable, drag anywhere with the mouse
+        win.set_position(Gtk.WindowPosition.CENTER); win.set_skip_taskbar_hint(True)
+        view.connect('button-press-event', lambda w, e: e.button == 1 and e.y < 60 and win.begin_move_drag(e.button, int(e.x_root), int(e.y_root), e.time))
+    else:
+        win.set_keep_below(True); win.stick(); win.set_skip_taskbar_hint(True); win.set_skip_pager_hint(True)
+        win.set_type_hint(Gdk.WindowTypeHint.UTILITY); win.set_accept_focus(False)
+        x, y = (int(v) for v in os.environ.get('QOS_POS', '40,60').split(','))
+        win.move(x, y)
     def glass(*_):
         try:
             gi.require_version('GdkX11', '3.0'); from gi.repository import GdkX11
