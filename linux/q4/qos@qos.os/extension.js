@@ -6,6 +6,7 @@ import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {ActivityBar} from './activitybar.js';
 
 const f = v => Number(v) + 1e-4; // force float uniforms
 
@@ -23,6 +24,7 @@ export default class QosExtension extends Extension {
             this._startId = Main.layoutManager.connect('startup-complete', () => Main.overview.hide());
         else
             Main.overview.hide();
+        try { this._activity = new ActivityBar(); } catch (e) { logError(e, 'QOS activity bar'); }
         try {
             this._src = new TextDecoder().decode(GLib.file_get_contents(this.path + '/lens.glsl')[1]);
         } catch (e) { logError(e, 'QOS glass'); return; }
@@ -120,6 +122,7 @@ export default class QosExtension extends Extension {
         if (this._startId) Main.layoutManager.disconnect(this._startId);
         if (this._poll) GLib.source_remove(this._poll);
         if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId);
+        this._activity?.destroy(); this._activity = null;
         this._startId = this._poll = this._dtpId = 0;
         this._clear();
         for (const m of this._menus ?? []) {

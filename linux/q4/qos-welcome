@@ -10,7 +10,7 @@ IFACE = Gio.Settings.new('org.gnome.desktop.interface')
 BG = Gio.Settings.new('org.gnome.desktop.background')
 ACCENTS = ['blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple', 'slate']
 HEX = {'blue': '#3584e4', 'teal': '#2190a4', 'green': '#3a944a', 'yellow': '#c88800', 'orange': '#ed5b00', 'red': '#e62d42', 'pink': '#d56199', 'purple': '#9141ac', 'slate': '#6f8396'}
-WALLS = ['sky', 'wave', 'aurora', 'lagoon', 'dune', 'night']
+WALLS = ['dynamic', 'sky', 'wave', 'aurora', 'lagoon', 'dune', 'night']
 APPS = [('Google Chrome', 'com.google.Chrome'), ('VS Code', 'com.visualstudio.code'), ('Spotify', 'com.spotify.Client'), ('Discord', 'com.discordapp.Discord'), ('Steam', 'com.valvesoftware.Steam'), ('LibreOffice', 'org.libreoffice.LibreOffice')]
 
 CSS = b'''
@@ -68,7 +68,7 @@ class Welcome(Adw.Application):
         look.append(row)
         car.append(self.page('Your look', 'Pick dark or light, and an accent colour for buttons and highlights.', look))
         # 3 wallpaper
-        flow = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, halign=Gtk.Align.CENTER)
+        flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=4, selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, halign=Gtk.Align.CENTER)
         self.wbtn = []; cur = BG.get_string('picture-uri-dark')
         for w in WALLS:
             b = Gtk.Button(); b.add_css_class('wall'); b.add_css_class('flat')
@@ -83,7 +83,7 @@ class Welcome(Adw.Application):
             b.connect('clicked', lambda _b, i=fid: subprocess.Popen(['gnome-software', '--details=' + i])); grid.append(b)
         car.append(self.page('Get your apps', 'One click opens them in Software. More on Flathub.', grid))
         # 5 done
-        tips = Gtk.Label(label='Super  Overview and search\nSuper + A  All apps\nSuper + V  Clipboard history\nSuper + Shift + S  Screenshot and record\nSuper + L  Lock\nDrag a window to an edge to snap it', justify=Gtk.Justification.CENTER); tips.add_css_class('qos-sub')
+        tips = Gtk.Label(label='Super  Overview and search\nSuper + A  All apps\nSuper + F  Index: find any file\nSuper + V  Clipboard history\nSuper + Shift + S  Screenshot and record\nSuper + L  Lock\nDrag a window to an edge to snap it', justify=Gtk.Justification.CENTER); tips.add_css_class('qos-sub')
         car.append(self.page("You're all set", 'A few keys worth knowing:', tips))
 
         nav = Gtk.Box(spacing=12, margin_bottom=22, margin_start=22, margin_end=22)
@@ -107,7 +107,7 @@ class Welcome(Adw.Application):
         btn.add_css_class('on')
 
     def set_wall(self, btn, w):
-        uri = f'file:///usr/share/backgrounds/qos/qos-{w}.jpg'
+        uri = 'file:///usr/share/backgrounds/qos/qos-dynamic.xml' if w == 'dynamic' else f'file:///usr/share/backgrounds/qos/qos-{w}.jpg'
         BG.set_string('picture-uri', uri); BG.set_string('picture-uri-dark', uri)
         for b in self.wbtn: b.remove_css_class('on')
         btn.add_css_class('on')

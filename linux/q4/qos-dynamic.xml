@@ -1,0 +1,10 @@
+<background>
+  <starttime><year>2026</year><month>1</month><day>1</day><hour>0</hour><minute>0</minute><second>0</second></starttime>
+  <static><duration>25200.0</duration><file>/usr/share/backgrounds/qos/qos-wave.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-wave.jpg</from><to>/usr/share/backgrounds/qos/qos-sky.jpg</to></transition>
+  <static><duration>32400.0</duration><file>/usr/share/backgrounds/qos/qos-sky.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-sky.jpg</from><to>/usr/share/backgrounds/qos/qos-dune.jpg</to></transition>
+  <static><duration>3600.0</duration><file>/usr/share/backgrounds/qos/qos-dune.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-dune.jpg</from><to>/usr/share/backgrounds/qos/qos-wave.jpg</to></transition>
+  <static><duration>14400.0</duration><file>/usr/share/backgrounds/qos/qos-wave.jpg</file></static>
+</background>

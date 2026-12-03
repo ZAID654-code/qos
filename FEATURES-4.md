@@ -41,6 +41,13 @@
 - ✅ Liquid glass behind Quick Settings and the calendar popup
 - ✅ Notes (Gnote), Paint (Drawing), To-do (Errands)
 
+## 4.5
+- ✅ Activity Bar: what is playing, in a capsule in the bar, with media controls
+- ✅ Index: find any file as you type (Super+F)
+- ✅ Dynamic wallpaper: dawn → day → sunset → night
+- ✅ Magic Lamp minimise animation
+- ✅ Firefox as the browser
+
 ## Next
 - ⏳ Glass lens on the app grid and right-click menus
 - ⏳ Test install-to-disk on 4.x
