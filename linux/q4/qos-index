@@ -52,9 +52,9 @@ class Index(Adw.Application):
 
     def changed(self, e):
         if self._t: GLib.source_remove(self._t)
-        self._t = GLib.timeout_add(180, self.run)
+        self._t = GLib.timeout_add(180, self.do_search)
 
-    def run(self):
+    def do_search(self):
         self._t = 0
         q = self.entry.get_text()
         while (r := self.list.get_row_at_index(0)): self.list.remove(r)

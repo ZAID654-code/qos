@@ -99,6 +99,7 @@ class Welcome(Adw.Application):
             else: car.scroll_to(car.get_nth_page(i + 1), True)
         nxt.connect('clicked', go)
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); body.append(car); body.append(nav)
+        key = Gtk.EventControllerKey(); key.connect('key-pressed', lambda c, k, *_: k == 0xff1b and win.close()); win.add_controller(key)
         view.set_content(body); win.set_content(view); win.present()
 
     def set_accent(self, btn, a):

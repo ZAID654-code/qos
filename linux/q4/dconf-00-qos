@@ -52,7 +52,7 @@ night-light-temperature=uint32 4200
 sleep-inactive-ac-type='nothing'
 
 [org/gnome/shell]
-enabled-extensions=['qos@qos.os', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
+enabled-extensions=['qos@qos.os', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Music.desktop', 'org.gnome.Gnote.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Settings.desktop']
 welcome-dialog-last-shown-version='999'
 

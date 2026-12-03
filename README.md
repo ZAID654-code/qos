@@ -5,11 +5,11 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 © 2026 Zaid. All rights reserved.
 
-![QOS 4.4 desktop](docs/v4/desktop.png)
+![QOS 5.0 desktop](docs/v4/desktop-50.jpg)
 
 ---
 
-## Download QOS 4.5
+## Download QOS 5.0
 
 1. Download **[iso40.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso40.zip)** (about 1.1 GB).
 2. Unzip it.
@@ -45,6 +45,10 @@ QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One fon
 
 - **4.4:** LunariaOS look: light sky wallpaper with the blue orb and white arcs, light apps, dark slate glass bar, moon-and-star start button, Manrope font. Firefox is now the browser (pages load reliably). Lighter glass shader for smoother motion in VMs.
 - **4.5:** Activity Bar (a capsule in the bar showing what is playing, with back / play / next, springs in and out), Index (find any file on the drive as you type, Super+F), dynamic wallpaper that changes through the day, Magic Lamp minimise animation
+- **5.0:** windows glide in and out (Burn My Windows, Glide), 3D cube when switching desktops (Desktop Cube), Magic Lamp minimise, Index fixed (Super+F), Esc closes Welcome
+
+![Index](docs/v4/index.jpg)
+
 - Config and sources: `linux/q4/`
 
 ## QOS 3.x tour
