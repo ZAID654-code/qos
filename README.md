@@ -8,9 +8,9 @@ Needs Ubuntu 24.04 or newer (GNOME 46+) with the normal Ubuntu desktop.
 ```
 cd ~/Downloads
 wget -O qos-switch.zip https://github.com/ZAID654-code/qos/archive/refs/heads/switch.zip
-unzip -o qos-switch.zip && cd qos-switch-switch && bash install.sh
+unzip -o qos-switch.zip && cd qos-switch && bash install.sh
 ```
-Or download the zip in the browser, unzip, open a terminal in the `qos-switch-switch` folder and run `bash install.sh`.
+Or download the zip in the browser, unzip, open a terminal in the `qos-switch` folder and run `bash install.sh`.
 
 It asks for your password once, takes a few minutes, then logs you out. Log back in: you're in QOS.
 
