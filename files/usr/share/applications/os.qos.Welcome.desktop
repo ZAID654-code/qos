@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Welcome to QOS
+Comment=Set up your look, wallpaper and apps
+Exec=qos-welcome
+Icon=/usr/share/pixmaps/qos-logo.svg
+Categories=System;Settings;

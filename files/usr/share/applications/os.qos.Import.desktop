@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=Import Files
+Comment=Bring your files from Windows or Ubuntu, restart into Windows
+Exec=qos-import
+Icon=drive-harddisk-system
+Terminal=false
+Type=Application
+Categories=System;Utility;
+Keywords=windows;ubuntu;linux;migrate;transfer;dual;boot;ntfs;

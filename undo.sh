@@ -1,0 +1,11 @@
+#!/bin/bash
+# QOS Switch undo: put your Ubuntu settings back exactly as they were before the first switch.
+S="$HOME/.config/qos-switch"
+[ -f "$S/original.dconf" ] || { echo "No backup found in $S. Nothing to undo."; exit 1; }
+read -r -p "Restore your Ubuntu look and settings from before QOS? [y/N] " a
+case "$a" in y|Y) ;; *) echo "Cancelled."; exit 0;; esac
+dconf dump / > "$S/qos-before-undo-$(date +%Y%m%d-%H%M%S).dconf"
+dconf reset -f /
+dconf load / < "$S/original.dconf"
+sudo rm -f /etc/xdg/autostart/qos-welcome.desktop /etc/default/grub.d/99-qos.cfg && sudo update-grub >/dev/null 2>&1
+echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (harmless); your files were never touched."

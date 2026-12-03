@@ -1,0 +1,29 @@
+# QOS Switch — turn your Ubuntu into QOS
+
+Keeps **all your files, apps, Wi-Fi, accounts and Windows dual boot**. No reinstall, no USB.
+
+Needs Ubuntu 24.04 or newer (GNOME 46+) with the normal Ubuntu desktop.
+
+## Install
+```
+cd ~/Downloads
+wget -O qos-switch.zip https://github.com/ZAID654-code/qos/archive/refs/heads/switch.zip
+unzip -o qos-switch.zip && cd qos-switch-switch && bash install.sh
+```
+Or download the zip in the browser, unzip, open a terminal in the `qos-switch-switch` folder and run `bash install.sh`.
+
+It asks for your password once, takes a few minutes, then logs you out. Log back in: you're in QOS.
+
+## What changes
+- QOS look: Manrope font, sky dynamic wallpaper, floating glass bar (Dash to Panel + QOS lens), QOS shell theme, lock screen
+- Animations: windows glide in/out, Magic Lamp minimise, 3D desktop cube, blur
+- QOS apps: Welcome, Index (Super+F), Import Files (Windows/Ubuntu drives, Restart into Windows), Install VS Code (native, VM-safe)
+- Extensions: Extension Manager, Tweaks, GSConnect, Caffeine, clipboard history (Super+V), tiling, tray icons
+- Flathub in Software; boot menu shows Windows for 5 seconds
+- Ubuntu Dock and desktop icons are switched off (the QOS bar replaces them)
+
+## Undo
+```
+qos-switch-undo
+```
+Restores your exact Ubuntu settings from before the first switch (backup in `~/.config/qos-switch`).

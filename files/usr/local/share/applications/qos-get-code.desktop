@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Install VS Code
+Comment=Get Visual Studio Code (native, from Microsoft)
+Exec=/usr/local/bin/qos-get-code
+Icon=applications-development
+Terminal=false
+Type=Application
+Categories=Development;

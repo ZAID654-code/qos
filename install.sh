@@ -1,0 +1,125 @@
+#!/bin/bash
+# QOS Switch (c) 2026 Zaid — turn Ubuntu (GNOME 46+) into QOS. Keeps your files, apps and Windows.
+# Undo any time:  qos-switch-undo
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+STATE="$HOME/.config/qos-switch"
+B='\033[1m'; G='\033[32m'; Y='\033[33m'; R='\033[31m'; X='\033[0m'
+step(){ echo -e "\n${B}▸ $*${X}"; }
+ok(){ echo -e "  ${G}✓${X} $*"; }
+warn(){ echo -e "  ${Y}!${X} $*"; }
+die(){ echo -e "\n${R}✗ $*${X}"; exit 1; }
+
+clear 2>/dev/null
+echo -e "${B}QOS Switch${X}  —  Ubuntu → QOS"
+echo "Keeps: your files, apps, Wi-Fi, accounts and Windows. Changes: the look, extensions, animations, QOS apps."
+echo "Undo later with: qos-switch-undo"
+
+# ---- checks
+step "Checking this PC"
+[ "$(id -u)" = 0 ] && die "Run it as your normal user, not with sudo. It asks for your password when needed."
+command -v apt-get >/dev/null || die "This needs Ubuntu or Debian (apt not found)."
+command -v gnome-shell >/dev/null || die "This needs the GNOME desktop (Ubuntu's default). gnome-shell not found."
+GV=$(gnome-shell --version | grep -oE '[0-9]+' | head -1)
+[ "${GV:-0}" -ge 46 ] || die "GNOME $GV is too old. Needs GNOME 46+ (Ubuntu 24.04 or newer)."
+. /etc/os-release; ok "$PRETTY_NAME, GNOME $GV"
+[ -d "$HERE/files/usr" ] || die "Files missing next to install.sh. Unzip the whole folder first."
+sudo -v || die "Password needed to install."
+( while true; do sudo -n true; sleep 50; kill -0 $$ 2>/dev/null || exit; done ) 2>/dev/null &
+
+# ---- backup
+step "Backing up your current settings"
+mkdir -p "$STATE"
+[ -f "$STATE/original.dconf" ] || dconf dump / > "$STATE/original.dconf"
+dconf dump / > "$STATE/before-$(date +%Y%m%d-%H%M%S).dconf"
+ok "Saved to $STATE"
+
+# ---- packages (best effort: a missing package never stops the switch)
+step "Installing GNOME extensions and apps (a few minutes)"
+sudo apt-get update -qq || warn "apt update had problems, continuing"
+PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-extension-blur-my-shell
+gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
+gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
+unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
+flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
+gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor"
+for p in $PKGS; do
+  if dpkg -s "$p" >/dev/null 2>&1; then continue; fi
+  if sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1; then ok "$p"; else warn "$p not available here, skipped"; fi
+done
+sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1 && ok "Flathub added to Software"
+
+# ---- QOS files
+step "Installing QOS (theme, wallpapers, animations, apps)"
+sudo cp -r --no-preserve=ownership "$HERE/files/." / || die "Copy failed"
+sudo chmod 755 /usr/local/bin/qos-* /usr/local/bin/code
+# bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
+for z in "$HERE"/extras/*.zip; do
+  u=$(basename "$z" .zip); d=/usr/share/gnome-shell/extensions/$u
+  if [ ! -d "$d" ] || [ -f "$d/.qos-bundled" ]; then
+    sudo rm -rf "$d.new"; sudo mkdir -p "$d.new" && sudo unzip -qo "$z" -d "$d.new" && sudo touch "$d.new/.qos-bundled" \
+    && { [ ! -d "$d.new/schemas" ] || sudo glib-compile-schemas "$d.new/schemas"; } && sudo rm -rf "$d" && sudo mv "$d.new" "$d" && sudo chmod -R a+rX "$d" && ok "$u"
+  fi
+done
+sudo fc-cache -f >/dev/null 2>&1
+sudo updatedb >/dev/null 2>&1 &
+# VS Code repo (one-click install via "Install VS Code")
+if [ ! -f /etc/apt/sources.list.d/vscode.sources ] && ! ls /etc/apt/sources.list.d/ | grep -qi vscode; then
+  sudo install -d /etc/apt/keyrings
+  curl -fsSL https://packages.microsoft.com/keys/microsoft.asc 2>/dev/null | sudo gpg --dearmor -o /etc/apt/keyrings/microsoft.gpg 2>/dev/null \
+  && printf 'Types: deb\nURIs: https://packages.microsoft.com/repos/code\nSuites: stable\nComponents: main\nArchitectures: amd64\nSigned-By: /etc/apt/keyrings/microsoft.gpg\n' | sudo tee /etc/apt/sources.list.d/vscode.sources >/dev/null
+fi
+command -v code >/dev/null && [ -x /usr/share/code/code ] && sudo rm -f /usr/local/share/applications/qos-get-code.desktop
+# dual boot: keep Windows in the menu, allow "Restart into Windows"
+if [ -f /etc/default/grub ]; then
+  sudo install -d /etc/default/grub.d
+  printf 'GRUB_DEFAULT=saved\nGRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\nGRUB_DISABLE_OS_PROBER=false\n' | sudo tee /etc/default/grub.d/99-qos.cfg >/dev/null
+  sudo update-grub >/dev/null 2>&1 && ok "Boot menu: QOS + Windows, 5 seconds"
+fi
+# undo command
+sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
+ok "QOS files in place"
+
+# ---- settings
+step "Applying the QOS look"
+dconf load / < "$HERE/qos-ubuntu.dconf"
+has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
+EXT=()
+for e in qos@qos.os compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
+         dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
+         gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
+  has "$e" && EXT+=("'$e'") || warn "extension $e not available"
+done
+if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-on-github'"); elif has tiling-assistant@ubuntu.com; then EXT+=("'tiling-assistant@ubuntu.com'"); fi
+gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
+gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
+gsettings set org.gnome.shell disable-user-extensions false
+FAV=()
+for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
+         org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do
+  for d in /usr/share/applications /usr/local/share/applications /var/lib/snapd/desktop/applications; do
+    if [ -f "$d/$a.desktop" ]; then
+      [ "$a" = code ] && [ ! -x /usr/share/code/code ] && break
+      case "$a" in firefox) printf '%s\n' "${FAV[@]}" | grep -q firefox && break;; esac
+      case "$a" in org.gnome.Terminal) printf '%s\n' "${FAV[@]}" | grep -q Ptyxis && break;; esac
+      FAV+=("'$a.desktop'"); break
+    fi
+  done
+done
+gsettings set org.gnome.shell favorite-apps "[$(IFS=,; echo "${FAV[*]}")]"
+TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
+dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
+gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null
+gsettings set org.gnome.desktop.interface icon-theme 'Adwaita' 2>/dev/null
+mkdir -p "$HOME/.config/burn-my-windows/profiles"
+cp -n /etc/skel/.config/burn-my-windows/profiles/* "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
+rm -f "$HOME/.config/qos-welcome-done"
+for d in Desktop Documents Downloads Pictures Music Videos; do mkdir -p "$HOME/$d"; done
+ok "Done"
+
+echo -e "\n${G}${B}QOS is installed.${X}"
+echo "Log out and back in to start QOS (GNOME loads the new extensions at login)."
+echo "Welcome opens on first login. Super+F = Index, Super+V = clipboard, Super+A = apps."
+echo "Changed your mind?  qos-switch-undo"
+read -r -p "Log out now? [Y/n] " a
+case "$a" in n|N) ;; *) gnome-session-quit --logout --no-prompt 2>/dev/null || gnome-session-quit --logout ;; esac

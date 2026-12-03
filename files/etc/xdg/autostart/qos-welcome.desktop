@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Welcome
+Exec=qos-welcome --once
+NoDisplay=true
+X-GNOME-Autostart-Delay=3

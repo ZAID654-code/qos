@@ -1,0 +1,210 @@
+#!/usr/bin/python3
+"""QOS Windows Import (c) 2026 Zaid. Bring files over from a Windows drive, boot into Windows, fix the clock."""
+import gi, json, os, re, subprocess, threading
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, GLib
+
+HOME = os.path.expanduser('~')
+FOLDERS = ['Desktop', 'Documents', 'Downloads', 'Pictures', 'Music', 'Videos']
+SKIP_USERS = {'Public', 'Default', 'Default User', 'All Users', 'defaultuser0', 'WDAGUtilityAccount'}
+
+
+def sh(*a):
+    r = subprocess.run(a, capture_output=True, text=True)
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
+def drives():
+    rc, out = sh('lsblk', '-J', '-b', '-o', 'PATH,FSTYPE,LABEL,SIZE,MOUNTPOINTS,TYPE')
+    if rc: return []
+    res = []
+    def walk(ds):
+        for d in ds:
+            fs = (d.get('fstype') or '').lower()
+            if fs in ('ntfs', 'bitlocker', 'ntfs3', 'ext4', 'btrfs', 'xfs') and not any(m in ('/', '/boot', '/home', '/boot/efi', '/run/live/medium') or (m or '').startswith('/run/live') for m in (d.get('mountpoints') or [])):
+                mp = [m for m in (d.get('mountpoints') or []) if m]
+                res.append({'path': d['path'], 'fs': fs, 'label': d.get('label') or '', 'size': int(d.get('size') or 0), 'mount': mp[0] if mp else None})
+            walk(d.get('children') or [])
+    walk(json.loads(out).get('blockdevices', []))
+    return res
+
+
+def home_base(mount):
+    """Windows: Users/. Ubuntu/Linux root: home/. A separate Linux /home partition: its root."""
+    for b in ('Users', 'home', ''):
+        base = os.path.join(mount, b)
+        try:
+            us = [u for u in sorted(os.listdir(base)) if u not in SKIP_USERS and not u.startswith('.')
+                  and any(os.path.isdir(os.path.join(base, u, f)) for f in FOLDERS)]
+        except OSError:
+            continue
+        if us: return base, us
+    return None, []
+
+
+def users(mount):
+    return home_base(mount)[1]
+
+
+def windows_entry():
+    for f in ('/boot/grub/grub.cfg', '/boot/grub2/grub.cfg'):
+        try:
+            m = re.search(r"menuentry '([^']*Windows[^']*)'", open(f).read())
+            if m: return m.group(1)
+        except OSError:
+            pass
+    return None
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Import Files', default_width=620, default_height=640)
+        self.mount = None; self.busy = False
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar())
+        self.toast = Adw.ToastOverlay(); tv.set_content(self.toast)
+        page = Adw.PreferencesPage(); self.toast.set_child(page)
+        self.set_content(tv)
+
+        # drive
+        g = Adw.PreferencesGroup(title='1. Your old drive', description='Windows or Ubuntu/Linux. QOS opens it read-only. Nothing on it is changed.')
+        self.drive_row = Adw.ComboRow(title='Drive'); g.add(self.drive_row)
+        self.open_btn = Gtk.Button(label='Open', valign=Gtk.Align.CENTER); self.open_btn.add_css_class('suggested-action')
+        self.open_btn.connect('clicked', self.on_open); self.drive_row.add_suffix(self.open_btn)
+        self.status = Adw.ActionRow(title='Looking for drives…'); self.status.set_subtitle_lines(4); g.add(self.status)
+        page.add(g)
+
+        # what
+        g2 = Adw.PreferencesGroup(title='2. What to bring over', description='Copied into the same folders in your QOS home. Files you already have are kept.')
+        self.user_row = Adw.ComboRow(title='Account', sensitive=False); g2.add(self.user_row)
+        self.checks = {}
+        for f in FOLDERS:
+            r = Adw.SwitchRow(title=f, active=True, sensitive=False); self.checks[f] = r; g2.add(r)
+        page.add(g2)
+
+        g3 = Adw.PreferencesGroup()
+        self.bar = Gtk.ProgressBar(show_text=True, visible=False, margin_bottom=12); g3.add(self.bar)
+        self.go = Gtk.Button(label='Copy files', sensitive=False); self.go.add_css_class('pill'); self.go.add_css_class('suggested-action')
+        self.go.connect('clicked', self.on_copy); g3.add(self.go)
+        page.add(g3)
+
+        # dual boot
+        g4 = Adw.PreferencesGroup(title='Using Windows too?')
+        self.win_entry = windows_entry()
+        r = Adw.ActionRow(title='Restart into Windows', subtitle='Boots Windows once. Next restart comes back to QOS.' if self.win_entry else 'Windows was not found in the boot menu on this PC.')
+        b = Gtk.Button(label='Restart', valign=Gtk.Align.CENTER, sensitive=bool(self.win_entry)); b.add_css_class('destructive-action')
+        b.connect('clicked', self.on_reboot); r.add_suffix(b); g4.add(r)
+        rc, out = sh('timedatectl', 'show', '-p', 'LocalRTC', '--value')
+        self.clock = Adw.SwitchRow(title='Keep the clock right in both', subtitle='Turn on if Windows shows the wrong time after using QOS.', active=(out == 'yes'))
+        self.clock.connect('notify::active', self.on_clock); g4.add(self.clock)
+        page.add(g4)
+
+        self.user_row.connect('notify::selected', lambda *a: None)
+        GLib.idle_add(self.scan)
+
+    def say(self, t): self.toast.add_toast(Adw.Toast(title=t, timeout=4))
+
+    def scan(self):
+        self.ds = drives()
+        names = [f"{d['label'] or ('Windows' if 'ntfs' in d['fs'] else 'Linux')}  ·  {d['size'] // 10**9} GB  ·  {d['path']}" for d in self.ds]
+        self.drive_row.set_model(Gtk.StringList.new(names or ['None']))
+        self.open_btn.set_sensitive(bool(self.ds))
+        if not self.ds:
+            self.status.set_title('No old drive found')
+            self.status.set_subtitle('Plug in the drive or USB that has Windows or Ubuntu on it, then reopen this app.')
+        else:
+            big = max(range(len(self.ds)), key=lambda i: self.ds[i]['size'])
+            self.drive_row.set_selected(big)
+            self.status.set_title('Pick the drive and press Open'); self.status.set_subtitle('')
+        return False
+
+    def on_open(self, _b):
+        d = self.ds[self.drive_row.get_selected()]
+        if d['fs'] == 'bitlocker':
+            self.status.set_title('This drive is locked with BitLocker')
+            self.status.set_subtitle('In Windows: Settings › Privacy & security › Device encryption (or BitLocker) › turn it off, wait for it to finish, then try again.')
+            return
+        mp = d['mount']
+        if not mp:
+            rc, out = sh('udisksctl', 'mount', '-b', d['path'], '-o', 'ro', '--no-user-interaction')
+            if rc:
+                rc, out = sh('udisksctl', 'mount', '-b', d['path'], '-o', 'ro')
+            if rc:
+                if re.search('hibernat|unclean|dirty|fast', out, re.I):
+                    self.status.set_title('Windows is still asleep (Fast Startup)')
+                    self.status.set_subtitle('Boot Windows, turn off Control Panel › Power Options › “Turn on fast startup”, then use Shut down (not Restart) and come back.')
+                else:
+                    self.status.set_title("Couldn't open the drive"); self.status.set_subtitle(out[-300:])
+                return
+            m = re.search(r' at (\S+)', out); mp = m.group(1).rstrip('.') if m else None
+        self.mount = mp
+        us = users(mp) if mp else []
+        if not us:
+            self.status.set_title('Opened, but no user folders here')
+            self.status.set_subtitle('This might be a data or recovery partition. Pick another drive.')
+            return
+        self.user_row.set_model(Gtk.StringList.new(us)); self.user_row.set_sensitive(True)
+        for r in self.checks.values(): r.set_sensitive(True)
+        self.go.set_sensitive(True)
+        self.status.set_title('Ready'); self.status.set_subtitle(f'Opened {d["path"]} at {mp}')
+
+    def on_copy(self, _b):
+        if self.busy: return
+        user = self.user_row.get_selected_item().get_string()
+        src = os.path.join(home_base(self.mount)[0], user)
+        pick = [f for f, r in self.checks.items() if r.get_active() and os.path.isdir(os.path.join(src, f))]
+        if not pick: self.say('Nothing selected'); return
+        self.busy = True; self.go.set_sensitive(False); self.bar.set_visible(True); self.bar.set_fraction(0)
+        threading.Thread(target=self.copy, args=(src, pick), daemon=True).start()
+
+    def copy(self, src, pick):
+        errs = 0
+        for i, f in enumerate(pick):
+            dst = os.path.join(HOME, f); os.makedirs(dst, exist_ok=True)
+            cmd = ['rsync', '-rt', '--ignore-existing', '--no-links', '--info=progress2', '--no-inc-recursive',
+                   '--exclude=desktop.ini', '--exclude=Thumbs.db', '--exclude=My Music', '--exclude=My Pictures', '--exclude=My Videos',
+                   os.path.join(src, f) + '/', dst + '/']
+            p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1)
+            buf = ''
+            while True:
+                ch = p.stdout.read(1)
+                if not ch: break
+                if ch in '\r\n':
+                    m = re.search(r'(\d+)%', buf)
+                    if m:
+                        frac = (i + int(m.group(1)) / 100) / len(pick)
+                        GLib.idle_add(self.progress, frac, f)
+                    buf = ''
+                else:
+                    buf += ch
+            if p.wait() not in (0, 23, 24): errs += 1
+        GLib.idle_add(self.done, errs, pick)
+
+    def progress(self, frac, f):
+        self.bar.set_fraction(frac); self.bar.set_text(f'Copying {f}…  {int(frac * 100)}%')
+
+    def done(self, errs, pick):
+        self.busy = False; self.go.set_sensitive(True); self.bar.set_fraction(1)
+        self.bar.set_text('Done' if not errs else f'Done, {errs} folder(s) had problems')
+        self.say('Your files are in ' + ', '.join(pick))
+
+    def on_reboot(self, _b):
+        d = Adw.AlertDialog(heading='Restart into Windows?', body='Save your work first. The PC will restart now.')
+        d.add_response('no', 'Cancel'); d.add_response('yes', 'Restart'); d.set_response_appearance('yes', Adw.ResponseAppearance.DESTRUCTIVE)
+        def resp(_d, r):
+            if r == 'yes':
+                subprocess.Popen(['pkexec', 'sh', '-c', 'grub-reboot "$1" && systemctl reboot', 'qos', self.win_entry])
+        d.connect('response', resp); d.present(self)
+
+    def on_clock(self, row, _p):
+        rc, out = sh('timedatectl', 'set-local-rtc', '1' if row.get_active() else '0')
+        if rc: self.say("Couldn't change the clock setting")
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id='os.qos.Import')
+    def do_activate(self):
+        w = self.get_active_window() or Win(self); w.present()
+
+
+if __name__ == '__main__':
+    App().run(None)

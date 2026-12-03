@@ -1,0 +1,81 @@
+#!/usr/bin/python3
+"""QOS Index (c) 2026 Zaid: find any file on your drive as you type (Super+F)."""
+import os, subprocess, gi
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gio, GLib, Pango
+
+HOME = GLib.get_home_dir()
+
+def search(q):
+    q = q.strip()
+    if len(q) < 2: return []
+    out = []
+    try:
+        r = subprocess.run(['plocate', '-i', '-l', '300', '--', q], capture_output=True, text=True, timeout=4)
+        out = [l for l in r.stdout.splitlines() if l]
+    except Exception: pass
+    # files in home that are newer than the last index
+    try:
+        r = subprocess.run(['find', HOME, '-xdev', '-not', '-path', '*/.*', '-iname', f'*{q}*', '-mmin', '-1440'], capture_output=True, text=True, timeout=3)
+        out = [l for l in r.stdout.splitlines() if l] + out
+    except Exception: pass
+    seen, res = set(), []
+    home_first = sorted(dict.fromkeys(out), key=lambda p: (not p.startswith(HOME), '/.' in p, len(p)))
+    for p in home_first:
+        if p in seen or '/proc/' in p: continue
+        seen.add(p); res.append(p)
+        if len(res) >= 150: break
+    return res
+
+class Index(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id='os.qos.Index')
+        self.connect('activate', self.on_activate)
+
+    def on_activate(self, app):
+        win = Adw.ApplicationWindow(application=app, title='Index', default_width=720, default_height=520)
+        view = Adw.ToolbarView(); hb = Adw.HeaderBar()
+        self.entry = Gtk.SearchEntry(placeholder_text='Search every file on this computer', hexpand=True)
+        hb.set_title_widget(self.entry); view.add_top_bar(hb)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE); self.list.add_css_class('navigation-sidebar')
+        self.list.connect('row-activated', lambda _l, row: self.open(row.path))
+        self.status = Adw.StatusPage(icon_name='system-search-symbolic', title='Index', description='Type to find files, folders, photos and documents.')
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.list)
+        self.stack.add_named(self.status, 'empty'); self.stack.add_named(sc, 'list')
+        view.set_content(self.stack); win.set_content(view)
+        self._t = 0
+        self.entry.connect('search-changed', self.changed)
+        self.entry.connect('activate', lambda *_: (r := self.list.get_row_at_index(0)) and self.open(r.path))
+        key = Gtk.EventControllerKey(); key.connect('key-pressed', lambda c, k, *_: k == 0xff1b and win.close()); win.add_controller(key)
+        win.present(); self.entry.grab_focus()
+
+    def changed(self, e):
+        if self._t: GLib.source_remove(self._t)
+        self._t = GLib.timeout_add(180, self.do_search)
+
+    def do_search(self):
+        self._t = 0
+        q = self.entry.get_text()
+        while (r := self.list.get_row_at_index(0)): self.list.remove(r)
+        res = search(q)
+        if not res:
+            self.status.set_title('No results' if q.strip() else 'Index'); self.stack.set_visible_child_name('empty'); return False
+        for p in res:
+            f = Gio.File.new_for_path(p)
+            ctype, _ = Gio.content_type_guess(p, None)
+            icon = Gio.content_type_get_icon('inode/directory' if os.path.isdir(p) else ctype)
+            row = Gtk.ListBoxRow(); row.path = p
+            box = Gtk.Box(spacing=12, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+            img = Gtk.Image.new_from_gicon(icon); img.set_pixel_size(32); box.append(img)
+            txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            n = Gtk.Label(label=os.path.basename(p) or p, xalign=0); n.set_ellipsize(Pango.EllipsizeMode.END); n.add_css_class('heading')
+            d = Gtk.Label(label=os.path.dirname(p).replace(HOME, '~', 1), xalign=0); d.set_ellipsize(Pango.EllipsizeMode.MIDDLE); d.add_css_class('dim-label'); d.add_css_class('caption')
+            txt.append(n); txt.append(d); box.append(txt); row.set_child(box); self.list.append(row)
+        self.stack.set_visible_child_name('list'); return False
+
+    def open(self, p):
+        try: Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(p).get_uri(), None)
+        except Exception: subprocess.Popen(['xdg-open', p])
+
+Index().run(None)
