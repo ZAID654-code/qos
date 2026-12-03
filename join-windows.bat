@@ -1,0 +1,6 @@
+@echo off
+rem Joins the parts into QOS-Linux.iso (QOS 4.4).
+cd /d "%~dp0"
+copy /b QOS-Linux.iso.part00+QOS-Linux.iso.part01+QOS-Linux.iso.part02+QOS-Linux.iso.part03+QOS-Linux.iso.part04+QOS-Linux.iso.part05+QOS-Linux.iso.part06+QOS-Linux.iso.part07+QOS-Linux.iso.part08+QOS-Linux.iso.part09+QOS-Linux.iso.part10+QOS-Linux.iso.part11+QOS-Linux.iso.part12+QOS-Linux.iso.part13+QOS-Linux.iso.part14+QOS-Linux.iso.part15+QOS-Linux.iso.part16 QOS-Linux.iso
+echo Done: QOS-Linux.iso
+pause
