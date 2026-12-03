@@ -1,9 +1,9 @@
 # QOS 4 defaults: one font, one palette, one motion
 [org/gnome/desktop/interface]
-color-scheme='prefer-dark'
+color-scheme='default'
 accent-color='blue'
-font-name='Inter 11'
-document-font-name='Inter 11'
+font-name='Manrope Medium 11'
+document-font-name='Manrope Medium 11'
 monospace-font-name='Noto Sans Mono 11'
 font-antialiasing='rgba'
 font-hinting='slight'
@@ -15,16 +15,16 @@ cursor-size=24
 
 [org/gnome/desktop/wm/preferences]
 button-layout='appmenu:minimize,maximize,close'
-titlebar-font='Inter Bold 11'
+titlebar-font='Manrope Bold 11'
 action-double-click-titlebar='toggle-maximize'
 
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/qos/qos-wave.jpg'
-picture-uri-dark='file:///usr/share/backgrounds/qos/qos-wave.jpg'
+picture-uri='file:///usr/share/backgrounds/qos/qos-sky.jpg'
+picture-uri-dark='file:///usr/share/backgrounds/qos/qos-sky.jpg'
 picture-options='zoom'
 
 [org/gnome/desktop/screensaver]
-picture-uri='file:///usr/share/backgrounds/qos/qos-wave.jpg'
+picture-uri='file:///usr/share/backgrounds/qos/qos-sky.jpg'
 lock-enabled=true
 lock-delay=uint32 0
 
@@ -53,7 +53,7 @@ sleep-inactive-ac-type='nothing'
 
 [org/gnome/shell]
 enabled-extensions=['qos@qos.os', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
-favorite-apps=['org.gnome.Nautilus.desktop', 'org.gnome.Epiphany.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Music.desktop', 'org.gnome.Gnote.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Settings.desktop']
+favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Music.desktop', 'org.gnome.Gnote.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Settings.desktop']
 welcome-dialog-last-shown-version='999'
 
 [org/gnome/shell/extensions/blur-my-shell]
@@ -135,7 +135,7 @@ global-border-radius=4
 trans-use-custom-opacity=true
 trans-panel-opacity=0.0
 trans-use-custom-bg=true
-trans-bg-color='#0b1226'
+trans-bg-color='#26303c'
 appicon-margin=4
 appicon-padding=6
 dot-position='BOTTOM'
@@ -162,7 +162,8 @@ tray-padding=6
 [org/gnome/shell/extensions/arcmenu]
 update-notifier-enabled=false
 update-notifier-project-version=999
-menu-layout='Chromebook'
+menu-layout='Pop'
+menu-position-alignment=0
 menu-button-icon='Custom_Icon'
 custom-menu-button-icon='/usr/share/pixmaps/qos-mark.svg'
 custom-menu-button-icon-size=26.0
@@ -171,8 +172,12 @@ runner-hotkey=['<Alt>space']
 position-in-panel='Left'
 menu-border-radius=24
 search-entry-border-radius=(true, 999)
-menu-height=560
-override-menu-theme=false
+menu-height=620
+menu-width-adjustment=40
+menu-item-grid-icon-size='Large'
+menu-background-color='rgba(32,40,52,0.92)'
+menu-foreground-color='rgb(240,244,250)'
+override-menu-theme=true
 
 [org/gnome/shell/extensions/blur-my-shell/dash-to-panel]
 blur-original-panel=true
@@ -190,3 +195,6 @@ show-create-link=true
 
 [org/gnome/nautilus/icon-view]
 default-zoom-level='medium'
+
+[org/gnome/desktop/default-applications/browser]
+exec='firefox-esr'

@@ -21,11 +21,12 @@ void main(void) {
   float t = clamp(-d / rim, 0.0, 1.0);
   float m = 1.0 - sqrt(1.0 - (1.0 - t) * (1.0 - t));
   vec2 off = -n * m * bend * rim;
-  vec3 col = vec3(frost(px + off * 0.8).r, frost(px + off).g, frost(px + off * 1.2).b);
-  col = mix(col, vec3(0.06, 0.09, 0.18), 0.22);
+  vec3 col = frost(px + off);
+  col.r = mix(col.r, texture2D(tex, (px + off * 1.25) / vec2(W, H)).r, 0.5);
+  col.b = mix(col.b, texture2D(tex, (px + off * 0.75) / vec2(W, H)).b, 0.5);
+  col = mix(col, vec3(0.15, 0.19, 0.24), 0.62);
   float edge = smoothstep(2.0, 0.0, abs(d + 1.0));
   col += edge * (0.28 + 0.32 * max(-n.y, 0.0));
-  col += 0.10 * smoothstep(0.0, -rh * 0.5, p.y - (-b.y)) * 0.0;
   float a = clamp(0.5 - d, 0.0, 1.0);
   cogl_color_out = vec4(col * a, a);
 }

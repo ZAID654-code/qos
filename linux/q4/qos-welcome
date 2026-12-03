@@ -10,7 +10,7 @@ IFACE = Gio.Settings.new('org.gnome.desktop.interface')
 BG = Gio.Settings.new('org.gnome.desktop.background')
 ACCENTS = ['blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple', 'slate']
 HEX = {'blue': '#3584e4', 'teal': '#2190a4', 'green': '#3a944a', 'yellow': '#c88800', 'orange': '#ed5b00', 'red': '#e62d42', 'pink': '#d56199', 'purple': '#9141ac', 'slate': '#6f8396'}
-WALLS = ['wave', 'aurora', 'lagoon', 'dune', 'night']
+WALLS = ['sky', 'wave', 'aurora', 'lagoon', 'dune', 'night']
 APPS = [('Google Chrome', 'com.google.Chrome'), ('VS Code', 'com.visualstudio.code'), ('Spotify', 'com.spotify.Client'), ('Discord', 'com.discordapp.Discord'), ('Steam', 'com.valvesoftware.Steam'), ('LibreOffice', 'org.libreoffice.LibreOffice')]
 
 CSS = b'''
