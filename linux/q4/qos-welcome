@@ -82,7 +82,14 @@ class Welcome(Adw.Application):
             b = Gtk.Button(label=name); b.add_css_class('pill'); b.set_size_request(170, -1)
             b.connect('clicked', lambda _b, i=fid: subprocess.Popen(['gnome-software', '--details=' + i])); grid.append(b)
         car.append(self.page('Get your apps', 'One click opens them in Software. More on Flathub.', grid))
-        # 5 done
+        # 5 more
+        more = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, halign=Gtk.Align.CENTER)
+        for label, cmd in (('Bring files from Windows or Ubuntu', ['qos-import']), ('Extensions', ['extension-manager']),
+                           ('Tweaks: fonts, themes, buttons', ['gnome-tweaks']), ('Install VS Code', ['qos-get-code'])):
+            b = Gtk.Button(label=label); b.add_css_class('pill'); b.set_size_request(300, -1)
+            b.connect('clicked', lambda _b, c=cmd: subprocess.Popen(c)); more.append(b)
+        car.append(self.page('Make it yours', 'Coming from Windows or Ubuntu? Start with the first one.', more))
+        # 6 done
         tips = Gtk.Label(label='Super  Overview and search\nSuper + A  All apps\nSuper + F  Index: find any file\nSuper + V  Clipboard history\nSuper + Shift + S  Screenshot and record\nSuper + L  Lock\nDrag a window to an edge to snap it', justify=Gtk.Justification.CENTER); tips.add_css_class('qos-sub')
         car.append(self.page("You're all set", 'A few keys worth knowing:', tips))
 

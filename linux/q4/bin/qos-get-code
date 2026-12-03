@@ -1,0 +1,8 @@
+#!/bin/sh
+# QOS: install Visual Studio Code from Microsoft's apt repo (native, auto-updates).
+if [ "$(id -u)" != 0 ]; then exec ptyxis -- pkexec /usr/local/bin/qos-get-code; fi
+echo "Installing Visual Studio Code from packages.microsoft.com ..."
+apt-get update && apt-get install -y code && rm -f /usr/local/share/applications/qos-get-code.desktop \
+ && echo && echo "Done. Open it from the app grid (Visual Studio Code). You can close this window." \
+ || echo "Install failed. Check your internet and try again."
+sleep 30

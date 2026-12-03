@@ -9,12 +9,14 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 ---
 
-## Download QOS 5.0
+## Download QOS 5.1
 
-1. Download **[iso40.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso40.zip)** (about 1.1 GB).
+1. Download **[iso51.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso51.zip)** (about 1.7 GB).
 2. Unzip it.
 3. Windows: double-click **join-windows.bat**. Mac/Linux: run **join-mac-linux.sh**. You get **QOS-Linux.iso**.
 4. Boot it in VirtualBox or write it to a USB stick (balenaEtcher, Rufus).
+
+**Moving from Windows or Ubuntu:** in the installer pick *Install alongside* to keep the old system (dual boot), then open **Import Files** in QOS to copy your stuff. Pick *Erase disk* only after your files are backed up.
 
 **VirtualBox, for smooth animations:** 4 GB RAM or more · Display → Graphics Controller **VMSVGA** · tick **Enable 3D Acceleration** · Video Memory **128 MB**.
 
@@ -45,6 +47,7 @@ QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One fon
 
 - **4.4:** LunariaOS look: light sky wallpaper with the blue orb and white arcs, light apps, dark slate glass bar, moon-and-star start button, Manrope font. Firefox is now the browser (pages load reliably). Lighter glass shader for smoother motion in VMs.
 - **4.5:** Activity Bar (a capsule in the bar showing what is playing, with back / play / next, springs in and out), Index (find any file on the drive as you type, Super+F), dynamic wallpaper that changes through the day, Magic Lamp minimise animation
+- **5.1:** **Import Files** app: copy Desktop, Documents, Downloads, Pictures, Music, Videos from a Windows or Ubuntu drive (read-only, BitLocker and Fast Startup explained), **Restart into Windows** in one click, dual-boot clock fix. **VS Code** installs natively from Microsoft in one click and runs with software rendering inside VMs (the Flathub version froze in VirtualBox). NTFS, exFAT, BitLocker tools. Welcome has a "Make it yours" page: Extensions, Tweaks, Import, VS Code.
 - **5.0:** windows glide in and out (Burn My Windows, Glide), 3D cube when switching desktops (Desktop Cube), Magic Lamp minimise, Index fixed (Super+F), Esc closes Welcome
 
 ![Index](docs/v4/index.jpg)

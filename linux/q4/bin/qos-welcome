@@ -1,0 +1,126 @@
+#!/usr/bin/python3
+"""QOS Welcome (c) 2026 Zaid. First-login setup: look, accent, wallpaper, apps."""
+import os, sys, subprocess, gi
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+DONE = os.path.join(GLib.get_user_config_dir(), 'qos-welcome-done')
+if '--once' in sys.argv and os.path.exists(DONE): sys.exit(0)
+IFACE = Gio.Settings.new('org.gnome.desktop.interface')
+BG = Gio.Settings.new('org.gnome.desktop.background')
+ACCENTS = ['blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple', 'slate']
+HEX = {'blue': '#3584e4', 'teal': '#2190a4', 'green': '#3a944a', 'yellow': '#c88800', 'orange': '#ed5b00', 'red': '#e62d42', 'pink': '#d56199', 'purple': '#9141ac', 'slate': '#6f8396'}
+WALLS = ['dynamic', 'sky', 'wave', 'aurora', 'lagoon', 'dune', 'night']
+APPS = [('Google Chrome', 'com.google.Chrome'), ('VS Code', 'com.visualstudio.code'), ('Spotify', 'com.spotify.Client'), ('Discord', 'com.discordapp.Discord'), ('Steam', 'com.valvesoftware.Steam'), ('LibreOffice', 'org.libreoffice.LibreOffice')]
+
+CSS = b'''
+.qos-title { font-size: 30px; font-weight: 800; letter-spacing: -0.5px; }
+.qos-sub { opacity: 0.75; font-size: 14px; }
+.accent-dot { min-width: 36px; min-height: 36px; border-radius: 999px; padding: 0; border: 3px solid transparent; }
+.accent-dot.on { border-color: white; }
+.wall { border-radius: 14px; padding: 0; border: 3px solid transparent; }
+.wall.on { border-color: white; }
+.wall picture { border-radius: 11px; }
+'''
+
+class Welcome(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id='os.qos.Welcome', flags=Gio.ApplicationFlags.FLAGS_NONE)
+        self.connect('activate', self.on_activate)
+
+    def page(self, title, sub, child=None, icon=None):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, margin_start=40, margin_end=40)
+        if icon:
+            img = Gtk.Image.new_from_file(icon); img.set_pixel_size(112); box.append(img)
+        t = Gtk.Label(label=title); t.add_css_class('qos-title'); box.append(t)
+        s = Gtk.Label(label=sub, wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=46); s.add_css_class('qos-sub'); box.append(s)
+        if child: box.append(child)
+        return box
+
+    def on_activate(self, app):
+        sm = Adw.StyleManager.get_default()
+        sync = lambda *_: sm.set_color_scheme(Adw.ColorScheme.FORCE_DARK if IFACE.get_string('color-scheme') == 'prefer-dark' else Adw.ColorScheme.FORCE_LIGHT)
+        IFACE.connect('changed::color-scheme', sync); sync()
+        prov = Gtk.CssProvider(); prov.load_from_data(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        win = Adw.ApplicationWindow(application=app, title='Welcome to QOS', default_width=760, default_height=560)
+        view = Adw.ToolbarView(); view.add_top_bar(Adw.HeaderBar(show_title=False))
+        car = Adw.Carousel(hexpand=True, vexpand=True, allow_scroll_wheel=False)
+        dots = Adw.CarouselIndicatorDots(carousel=car)
+
+        # 1 hello
+        car.append(self.page('Welcome to QOS', 'Fast, beautiful and yours. Four quick steps and you are ready.', icon='/usr/share/pixmaps/qos-logo.svg'))
+        # 2 look
+        look = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, halign=Gtk.Align.CENTER)
+        mode = Gtk.Box(spacing=0, halign=Gtk.Align.CENTER); mode.add_css_class('linked')
+        dark = Gtk.ToggleButton(label='Dark'); light = Gtk.ToggleButton(label='Light', group=dark)
+        (dark if IFACE.get_string('color-scheme') == 'prefer-dark' else light).set_active(True)
+        dark.connect('toggled', lambda b: b.get_active() and IFACE.set_string('color-scheme', 'prefer-dark'))
+        light.connect('toggled', lambda b: b.get_active() and IFACE.set_string('color-scheme', 'default'))
+        for b in (dark, light): b.set_size_request(120, 40); mode.append(b)
+        look.append(mode)
+        row = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER); self.adots = []
+        for a in ACCENTS:
+            b = Gtk.Button(tooltip_text=a.title()); b.add_css_class('accent-dot')
+            p = Gtk.CssProvider(); p.load_from_data(f'button {{ background: {HEX[a]}; }}'.encode()); b.get_style_context().add_provider(p, 800)
+            if IFACE.get_string('accent-color') == a: b.add_css_class('on')
+            b.connect('clicked', self.set_accent, a); self.adots.append(b); row.append(b)
+        look.append(row)
+        car.append(self.page('Your look', 'Pick dark or light, and an accent colour for buttons and highlights.', look))
+        # 3 wallpaper
+        flow = Gtk.FlowBox(max_children_per_line=4, min_children_per_line=4, selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, halign=Gtk.Align.CENTER)
+        self.wbtn = []; cur = BG.get_string('picture-uri-dark')
+        for w in WALLS:
+            b = Gtk.Button(); b.add_css_class('wall'); b.add_css_class('flat')
+            pic = Gtk.Picture.new_for_filename(f'/usr/share/qos/welcome/{w}.jpg'); pic.set_size_request(180, 112); pic.set_content_fit(Gtk.ContentFit.COVER); b.set_child(pic)
+            if w in cur: b.add_css_class('on')
+            b.connect('clicked', self.set_wall, w); self.wbtn.append(b); flow.append(b)
+        car.append(self.page('Wallpaper', 'QOS wallpapers are made for the glass.', flow))
+        # 4 apps
+        grid = Gtk.FlowBox(max_children_per_line=3, min_children_per_line=3, selection_mode=Gtk.SelectionMode.NONE, column_spacing=10, row_spacing=10, halign=Gtk.Align.CENTER)
+        for name, fid in APPS:
+            b = Gtk.Button(label=name); b.add_css_class('pill'); b.set_size_request(170, -1)
+            b.connect('clicked', lambda _b, i=fid: subprocess.Popen(['gnome-software', '--details=' + i])); grid.append(b)
+        car.append(self.page('Get your apps', 'One click opens them in Software. More on Flathub.', grid))
+        # 5 more
+        more = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, halign=Gtk.Align.CENTER)
+        for label, cmd in (('Bring files from Windows or Ubuntu', ['qos-import']), ('Extensions', ['extension-manager']),
+                           ('Tweaks: fonts, themes, buttons', ['gnome-tweaks']), ('Install VS Code', ['qos-get-code'])):
+            b = Gtk.Button(label=label); b.add_css_class('pill'); b.set_size_request(300, -1)
+            b.connect('clicked', lambda _b, c=cmd: subprocess.Popen(c)); more.append(b)
+        car.append(self.page('Make it yours', 'Coming from Windows or Ubuntu? Start with the first one.', more))
+        # 6 done
+        tips = Gtk.Label(label='Super  Overview and search\nSuper + A  All apps\nSuper + F  Index: find any file\nSuper + V  Clipboard history\nSuper + Shift + S  Screenshot and record\nSuper + L  Lock\nDrag a window to an edge to snap it', justify=Gtk.Justification.CENTER); tips.add_css_class('qos-sub')
+        car.append(self.page("You're all set", 'A few keys worth knowing:', tips))
+
+        nav = Gtk.Box(spacing=12, margin_bottom=22, margin_start=22, margin_end=22)
+        back = Gtk.Button(label='Back'); nxt = Gtk.Button(label='Next'); nxt.add_css_class('suggested-action'); nxt.add_css_class('pill'); back.add_css_class('pill')
+        nav.append(back); nav.append(Gtk.Box(hexpand=True)); nav.append(dots); nav.append(Gtk.Box(hexpand=True)); nav.append(nxt)
+        def upd(*_):
+            i = round(car.get_position()); back.set_sensitive(i > 0); nxt.set_label('Start using QOS' if i == car.get_n_pages() - 1 else 'Next')
+        car.connect('notify::position', upd); upd()
+        back.connect('clicked', lambda *_: car.scroll_to(car.get_nth_page(max(0, round(car.get_position()) - 1)), True))
+        def go(*_):
+            i = round(car.get_position())
+            if i >= car.get_n_pages() - 1: self.finish(win)
+            else: car.scroll_to(car.get_nth_page(i + 1), True)
+        nxt.connect('clicked', go)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); body.append(car); body.append(nav)
+        key = Gtk.EventControllerKey(); key.connect('key-pressed', lambda c, k, *_: k == 0xff1b and win.close()); win.add_controller(key)
+        view.set_content(body); win.set_content(view); win.present()
+
+    def set_accent(self, btn, a):
+        IFACE.set_string('accent-color', a)
+        for b in self.adots: b.remove_css_class('on')
+        btn.add_css_class('on')
+
+    def set_wall(self, btn, w):
+        uri = 'file:///usr/share/backgrounds/qos/qos-dynamic.xml' if w == 'dynamic' else f'file:///usr/share/backgrounds/qos/qos-{w}.jpg'
+        BG.set_string('picture-uri', uri); BG.set_string('picture-uri-dark', uri)
+        for b in self.wbtn: b.remove_css_class('on')
+        btn.add_css_class('on')
+
+    def finish(self, win):
+        os.makedirs(os.path.dirname(DONE), exist_ok=True); open(DONE, 'w').close(); win.close()
+
+Welcome().run(None)

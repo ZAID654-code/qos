@@ -1,0 +1,4 @@
+#!/bin/sh
+# QOS: VS Code (Electron) freezes on VM virtual GPUs. Use software rendering inside VMs.
+if systemd-detect-virt -q 2>/dev/null; then exec /usr/share/code/bin/code --disable-gpu "$@"; fi
+exec /usr/share/code/bin/code "$@"
