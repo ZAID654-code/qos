@@ -9,6 +9,15 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 ---
 
+## Already on Ubuntu? Switch without reinstalling
+
+**QOS Switch** turns Ubuntu 24.04+ into QOS and keeps your files, apps and Windows dual boot. Undo any time with `qos-switch-undo`.
+```
+cd ~/Downloads
+wget -O qos-switch.zip https://github.com/ZAID654-code/qos/archive/refs/heads/switch.zip
+unzip -o qos-switch.zip && cd qos-switch && bash install.sh
+```
+
 ## Download QOS 5.1
 
 1. Download **[iso51.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso51.zip)** (about 1.7 GB).
