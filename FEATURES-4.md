@@ -35,8 +35,12 @@
 - ✅ QOS shell theme, Inter font, one dark palette, QOS wave wallpaper
 - ✅ Snap layouts (drag to edges / tile popup), workspaces, overview, hot corner
 
+## 4.3
+- ✅ QOS lock screen: Super+L, QOS avatar, styled clock and password field (live password: live)
+- ✅ QOS Welcome on first login: dark/light, accent colour, wallpaper, one-click apps, key tips
+- ✅ Liquid glass behind Quick Settings and the calendar popup
+- ✅ Notes (Gnote), Paint (Drawing), To-do (Errands)
+
 ## Next
-- ⏳ Glass lens on Quick Settings, menus and the app grid
-- ⏳ QOS Welcome (layout, wallpaper, accent) on first login
+- ⏳ Glass lens on the app grid and right-click menus
 - ⏳ Test install-to-disk on 4.x
-- ⏳ Notes and Paint as native GTK apps

@@ -32,6 +32,7 @@ export default class QosExtension extends Extension {
             if (global.dashToPanel?.panels) {
                 this._dtpId = global.dashToPanel.connect('panels-created', () => this._apply());
                 this._apply();
+                this._menuGlass();
                 this._poll = 0;
                 return GLib.SOURCE_REMOVE;
             }
@@ -75,6 +76,38 @@ export default class QosExtension extends Extension {
         this._glass.push(item);
     }
 
+    // Liquid glass behind Quick Settings and the calendar popup
+    _menuGlass() {
+        const menus = [Main.panel.statusArea.quickSettings?.menu, Main.panel.statusArea.dateMenu?.menu].filter(Boolean);
+        this._menus = [];
+        for (const menu of menus) {
+            try {
+                const monitor = Main.layoutManager.primaryMonitor;
+                const group = new Meta.BackgroundGroup({name: 'qos-menu-glass', width: 0, height: 0, visible: false});
+                const bgm = new Background.BackgroundManager({container: group, monitorIndex: monitor.index, controlPosition: false});
+                const actor = bgm.backgroundActor;
+                const lens = new LensEffect(this._src);
+                actor.add_effect_with_name('qos-lens', lens);
+                Main.layoutManager.uiGroup.insert_child_below(group, menu.actor);
+                const target = menu.box;
+                const update = () => {
+                    if (!menu.isOpen) { group.hide(); return; }
+                    const [x, y] = target.get_transformed_position();
+                    const [w, h] = target.get_transformed_size();
+                    if (!w || !h || isNaN(x)) return;
+                    group.set_position(monitor.x, monitor.y);
+                    actor.set_position(0, 0);
+                    actor.set_clip(x - monitor.x, y - monitor.y, w, h);
+                    lens.setRect(monitor.width, monitor.height, x - monitor.x, y - monitor.y, w, h, 24);
+                    group.show();
+                };
+                const ids = [[menu, menu.connect('open-state-changed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { update(); return GLib.SOURCE_REMOVE; }))],
+                    [target, target.connect('notify::allocation', update)]];
+                this._menus.push({group, bgm, ids});
+            } catch (e) { logError(e, 'QOS menu glass'); }
+        }
+    }
+
     _clear() {
         for (const g of this._glass ?? []) {
             for (const [o, id] of g.ids) { try { o.disconnect(id); } catch (_) {} }
@@ -89,5 +122,10 @@ export default class QosExtension extends Extension {
         if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId);
         this._startId = this._poll = this._dtpId = 0;
         this._clear();
+        for (const m of this._menus ?? []) {
+            for (const [o, id] of m.ids) { try { o.disconnect(id); } catch (_) {} }
+            try { m.bgm.destroy(); m.group.destroy(); } catch (_) {}
+        }
+        this._menus = [];
     }
 }
