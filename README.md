@@ -9,7 +9,7 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 ---
 
-## Download QOS 4.0
+## Download QOS 4.1
 
 1. Download **[iso40.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso40.zip)** (about 1.1 GB).
 2. Unzip it.
@@ -25,7 +25,9 @@ QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One fon
 ![Apps](docs/v4/apps.png)
 
 - **LunariaOS-style bar:** one floating glass bar at the bottom: QOS button, pinned apps with hover ripple and running dots, status pills, date and time
-- **Blurred glass** on the bar, overview and app folders (Blur my Shell)
+- **Liquid glass (4.1):** the bottom bar is a real lens: it bends and frosts the wallpaper at its edges, with colour fringing and a rim light (own shader, `linux/q4/qos@qos.os`)
+- **Wine (4.1):** run Windows .exe programs
+- **Blurred glass** on the, overview and app folders (Blur my Shell)
 - **QOS shell theme:** pill buttons, 24 px rounded menus, quick settings, notifications and dialogs
 - **QOS wave wallpaper** and new QOS mark
 - **Native GNOME apps:** Files, Web, Terminal (Ptyxis), Text Editor, Software (Flathub: Chrome, VS Code, Spotify, Steam...), Weather, Calendar, Music, Clocks, Calculator, Camera, Papers, System Monitor, Settings

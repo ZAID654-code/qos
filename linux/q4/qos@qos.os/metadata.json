@@ -1,1 +1,1 @@
-{"uuid": "qos@qos.os", "name": "QOS", "description": "QOS desktop: start on the desktop, not the overview.", "shell-version": ["48"], "version": 1}
+{"uuid": "qos@qos.os", "name": "QOS", "description": "QOS desktop: start on the desktop, liquid glass on the bottom bar.", "shell-version": ["48"], "version": 1}

@@ -59,7 +59,7 @@ welcome-dialog-last-shown-version='999'
 settings-version=2
 
 [org/gnome/shell/extensions/blur-my-shell/panel]
-blur=true
+blur=false
 static-blur=true
 sigma=30
 brightness=0.6
@@ -132,7 +132,7 @@ panel-side-margins=10
 panel-top-bottom-padding=0
 global-border-radius=4
 trans-use-custom-opacity=true
-trans-panel-opacity=0.55
+trans-panel-opacity=0.0
 trans-use-custom-bg=true
 trans-bg-color='#0b1226'
 appicon-margin=4
