@@ -9,7 +9,7 @@ Real liquid glass, spring animations everywhere, and its own apps, launcher and 
 
 ---
 
-## Download QOS 4.1
+## Download QOS 4.2
 
 1. Download **[iso40.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso40.zip)** (about 1.1 GB).
 2. Unzip it.
@@ -36,6 +36,7 @@ QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One fon
 - **Phone link:** GSConnect (Android and iPhone via KDE Connect)
 - **Light:** 1.1 GB ISO, zram, no lock screen, opens straight to the desktop
 - **Installer:** Install QOS (Calamares), works offline for the bootloader
+- **4.2:** Bluetooth, laptop Wi-Fi and sound drivers, power modes, Quick Look (Space), automatic security updates, restore points, backups, VPN, firewall app, scanners, gaming mode. Full list: [FEATURES-4.md](FEATURES-4.md)
 - Config and sources: `linux/q4/`
 
 ## QOS 3.x tour
