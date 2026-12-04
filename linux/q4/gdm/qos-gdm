@@ -1,0 +1,38 @@
+#!/bin/bash
+# QOS login screen: rebuild THIS system's GDM theme with the Aurora login design on top. Run as root.
+#   qos-gdm install | qos-gdm remove
+set -e
+ALT=/usr/share/gnome-shell/gdm-theme.gresource
+OUT=/usr/share/qos/gdm/qos-gdm.gresource
+case "$1" in
+remove)
+  update-alternatives --remove gdm-theme.gresource "$OUT" >/dev/null 2>&1 || true
+  echo "Login screen back to the system theme"; exit 0 ;;
+install) ;;
+*) echo "usage: qos-gdm install|remove"; exit 2 ;;
+esac
+command -v update-alternatives >/dev/null || { echo "no update-alternatives: skipped"; exit 0; }
+command -v glib-compile-resources >/dev/null || { echo "glib-compile-resources missing: skipped"; exit 0; }
+# the theme Ubuntu/Yaru really uses for the login screen (not ours, if we were installed before)
+SRC=""
+for c in $(update-alternatives --list gdm-theme.gresource 2>/dev/null) /usr/share/gnome-shell/theme/Yaru/gnome-shell-theme.gresource /usr/share/gnome-shell/gnome-shell-theme.gresource; do
+  [ "$c" != "$OUT" ] && [ -f "$c" ] && { SRC="$c"; break; }
+done
+[ -n "$SRC" ] || { echo "no GDM theme found: skipped"; exit 0; }
+W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
+PFX=/org/gnome/shell/theme
+XML="$W/qos-gdm.gresource.xml"
+echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><gresources><gresource prefix=\"$PFX\">" > "$XML"
+for r in $(gresource list "$SRC"); do
+  rel=${r#$PFX/}; mkdir -p "$W/root/$(dirname "$rel")"; gresource extract "$SRC" "$r" > "$W/root/$rel"
+  echo "<file>$rel</file>" >> "$XML"
+done
+[ -f "$W/root/gdm.css" ] || { echo "theme has no gdm.css: skipped"; exit 0; }
+cat /usr/share/qos/gdm/qos-login.css >> "$W/root/gdm.css"
+cp /usr/share/backgrounds/qos/qos-orbit.jpg "$W/root/qos-login.jpg"
+echo "<file>qos-login.jpg</file></gresource></gresources>" >> "$XML"
+glib-compile-resources --sourcedir="$W/root" --target="$W/qos-gdm.gresource" "$XML"
+install -D -m 644 "$W/qos-gdm.gresource" "$OUT"
+update-alternatives --install "$ALT" gdm-theme.gresource "$OUT" 90 >/dev/null
+update-alternatives --set gdm-theme.gresource "$OUT" >/dev/null
+echo "Login screen: QOS Aurora (from $SRC)"
