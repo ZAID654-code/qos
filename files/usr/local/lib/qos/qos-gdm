@@ -7,10 +7,17 @@ OUT=/usr/share/qos/gdm/qos-gdm.gresource
 case "$1" in
 remove)
   update-alternatives --remove gdm-theme.gresource "$OUT" >/dev/null 2>&1 || true
+  rm -f /etc/dconf/db/gdm.d/90-qos-login; command -v dconf >/dev/null && dconf update 2>/dev/null || true
   echo "Login screen back to the system theme"; exit 0 ;;
 install) ;;
 *) echo "usage: qos-gdm install|remove"; exit 2 ;;
 esac
+# Ubuntu's own login-screen background setting (works even if the theme swap below is skipped)
+if [ -d /etc/dconf/profile ] && grep -qs "system-db:gdm" /etc/dconf/profile/gdm && command -v dconf >/dev/null; then
+  mkdir -p /etc/dconf/db/gdm.d
+  printf "[com/ubuntu/login-screen]\nbackground-picture-uri='file:///usr/share/backgrounds/qos/qos-orbit.jpg'\nbackground-size='cover'\n" > /etc/dconf/db/gdm.d/90-qos-login
+  dconf update 2>/dev/null || true
+fi
 command -v update-alternatives >/dev/null || { echo "no update-alternatives: skipped"; exit 0; }
 command -v glib-compile-resources >/dev/null || { echo "glib-compile-resources missing: skipped"; exit 0; }
 # the theme Ubuntu/Yaru really uses for the login screen (not ours, if we were installed before)

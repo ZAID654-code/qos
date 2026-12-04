@@ -217,8 +217,8 @@
 /* ---------------------------------------------------------------- lock screen */
 .unlock-dialog { background-color: transparent; }
 .unlock-dialog-clock { spacing: 0; padding-bottom: 0; }
-.unlock-dialog-clock-time { font-size: 86pt; font-weight: 600; letter-spacing: -3px; color: #f2f7ff; text-shadow: 0 6px 30px rgba(0,0,0,0.25); }
-.unlock-dialog-clock-date { font-size: 16pt; font-weight: 600; color: rgba(242,247,255,0.82); padding-left: 6px; }
+.unlock-dialog-clock-time { font-size: 72pt; font-weight: 600; letter-spacing: -2px; color: rgba(236,243,255,0.88); text-shadow: 0 4px 24px rgba(0,0,0,0.22); }
+.unlock-dialog-clock-date { font-size: 17pt; font-weight: 500; color: rgba(236,243,255,0.80); padding-left: 4px; margin-bottom: -10px; }
 .unlock-dialog-clock-hint { font-size: 11pt; color: rgba(255,255,255,0.72); padding-top: 22px; }
 .unlock-dialog .login-dialog-prompt-entry, .login-dialog .login-dialog-prompt-entry {
   border-radius: 999px; padding: 11px 20px; background-color: rgba(255,255,255,0.16);
@@ -240,3 +240,14 @@
   box-shadow: none;
 }
 .datemenu-popover.qos-frosted { background-color: rgba(30, 36, 47, 0.88); }
+
+/* LunariaOS-style lock: one row user, slim password pill, round corner buttons */
+.unlock-dialog .qos-lock-user { spacing: 10px; }
+.unlock-dialog .qos-lock-user .user-icon { icon-size: 30px; border-width: 2px; }
+.unlock-dialog .qos-lock-user .user-widget-label { font-size: 14pt; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.35); }
+.unlock-dialog .login-dialog-prompt-entry { width: 300px; min-height: 36px; padding: 4px 18px; border-radius: 999px;
+  background-color: rgba(20,28,40,0.28); border: 1px solid rgba(255,255,255,0.40); color: #ffffff; font-size: 11pt; }
+.qos-lock-round { width: 44px; height: 44px; border-radius: 999px; background-color: rgba(20,28,40,0.30);
+  border: 1px solid rgba(255,255,255,0.45); color: #ffffff; transition-duration: 160ms; }
+.qos-lock-round:hover { background-color: rgba(255,255,255,0.22); }
+.qos-lock-round:active { background-color: rgba(255,255,255,0.32); }
