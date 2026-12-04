@@ -3,6 +3,6 @@ Type=Application
 Name=Index
 Comment=Find any file on your drive
 Exec=qos-index
-Icon=system-search
+Icon=qos-index
 Categories=Utility;FileTools;
 Keywords=search;find;files;

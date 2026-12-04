@@ -165,12 +165,8 @@ qos_apps(){ # Office (Microsoft-style, not LibreOffice) + Music
   case "$F" in *os.qos.Music*) ;; *) gsettings set org.gnome.shell favorite-apps "$(echo "$F" | sed "s/]$/, 'os.qos.Music.desktop']/; s/\[, /[/")";; esac
   ok "Music app added (every song, free)"
 }
-qos_look2(){ # QOS identity: own icon set, cursor, font, accent
+qos_look2(){ # QOS identity: cursor, font, accent (icons: qos_icons2)
   T=$(mktemp -d)
-  if curl -fsSL https://github.com/vinceliuice/Colloid-icon-theme/archive/refs/heads/main.tar.gz | tar -xz -C "$T" 2>/dev/null; then
-    (cd "$T"/Colloid-icon-theme-* && bash install.sh -n QOS -p -d "$HOME/.local/share/icons" >/dev/null 2>&1) \
-      && gsettings set org.gnome.desktop.interface icon-theme 'QOS' && ok "QOS icons"
-  else warn "icon download failed, try again later with qos-switch-update"; fi
   if curl -fsSL https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Classic.tar.xz | tar -xJ -C "$T" 2>/dev/null; then
     mkdir -p "$HOME/.local/share/icons"; rm -rf "$HOME/.local/share/icons/Bibata-Modern-Classic"
     cp -r "$T/Bibata-Modern-Classic" "$HOME/.local/share/icons/" && gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic' && ok "QOS cursor"
@@ -222,6 +218,21 @@ qos_lunaria3(){ # Lunaria 3: Tide wallpaper (light + dark), status pills, batter
   rm -f "$HOME/.config/qos-welcome-done"  # show "New in QOS" once
   ok "Tide wallpaper, status pills, battery %, QOS Weather"
 }
+qos_icons2(){ # QOS icons 2: LunariaOS-style blue folders with white symbols (Fluent base) + QOS's own app icons
+  T=$(mktemp -d)
+  if curl -fsSL https://github.com/vinceliuice/Fluent-icon-theme/archive/refs/heads/master.tar.gz | tar -xz -C "$T" 2>/dev/null; then
+    rm -rf "$HOME/.local/share/icons/QOS" "$HOME/.local/share/icons/QOS-dark" "$HOME/.local/share/icons/QOS-light"
+    (cd "$T"/Fluent-icon-theme-* && bash install.sh -n QOS -d "$HOME/.local/share/icons" standard >/dev/null 2>&1)
+    for v in QOS QOS-dark QOS-light; do
+      D="$HOME/.local/share/icons/$v/scalable/apps"
+      [ -d "$D" ] || continue
+      cp -f /usr/share/qos/icons/apps/*.svg "$D/" 2>/dev/null
+      gtk-update-icon-cache -q -f "$HOME/.local/share/icons/$v" 2>/dev/null
+    done
+    gsettings set org.gnome.desktop.interface icon-theme 'QOS' && ok "QOS icons 2 (LunariaOS-style folders + QOS app icons)"
+  else warn "icon download failed, try again later with qos-switch-update"; fi
+  rm -rf "$T"
+}
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
   qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
@@ -267,6 +278,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "look-v2" "$STATE/known-extensions" 2>/dev/null; then echo look-v2 >> "$STATE/known-extensions"; qos_look2; fi
   if ! grep -qx "font-v1" "$STATE/known-extensions" 2>/dev/null; then echo font-v1 >> "$STATE/known-extensions"; qos_font; fi
   if ! grep -qx "lunaria-v3" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v3 >> "$STATE/known-extensions"; qos_lunaria3; fi
+  if ! grep -qx "icons-v2" "$STATE/known-extensions" 2>/dev/null; then echo icons-v2 >> "$STATE/known-extensions"; qos_icons2; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -301,7 +313,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -327,6 +339,7 @@ gsettings set org.gnome.desktop.interface icon-theme 'Adwaita' 2>/dev/null
 qos_look2
 qos_font
 qos_lunaria3
+qos_icons2
 mkdir -p "$HOME/.config/burn-my-windows/profiles"
 cp -n /etc/skel/.config/burn-my-windows/profiles/* "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
 rm -f "$HOME/.config/qos-welcome-done"

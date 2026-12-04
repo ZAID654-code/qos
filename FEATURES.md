@@ -13,6 +13,7 @@
 | Index Search ("2 photos and 0 videos") | **Index 2**: big search pill, type chips (Documents, Photos, Videos, Music, Folders), count line, photo thumbnails, recent files, show-in-folder |
 | Launcher categories with full names that scroll sideways ("Multimedia", "Games") | Same: full-name chips in a sideways-scrolling row (mouse wheel works) |
 | Notification pop-ups at the top | QOS Island: dark rounded card at the top centre |
+| Blue folders with white symbols, colourful rounded app icons | **QOS icons 2**: LunariaOS-style blue folders (Desktop, Downloads, Pictures, Videos, Documents, Music) + QOS's own app icons for Files, Settings, Terminal, Calculator, Clocks, Text Editor, System Monitor, Music, Weather, Index, Hub, Appearance |
 | Launcher above the bar | Alt+Space launcher always sits above the bar |
 
 ## New: Depth (LunariaOS layered glass)

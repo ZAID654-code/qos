@@ -2,7 +2,7 @@
 Name=QOS Hub
 Comment=Screen tools, battery care, phone sharing and system care
 Exec=qos-hub
-Icon=applications-utilities
+Icon=qos-hub
 Terminal=false
 Type=Application
 Categories=Utility;System;GTK;

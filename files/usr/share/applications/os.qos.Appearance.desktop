@@ -2,7 +2,7 @@
 Name=Appearance
 Comment=Light or dark, taskbar, lock screen, accent colour and wallpaper
 Exec=qos-appearance
-Icon=preferences-desktop-appearance
+Icon=qos-appearance
 Terminal=false
 Type=Application
 Categories=Settings;DesktopSettings;GTK;
