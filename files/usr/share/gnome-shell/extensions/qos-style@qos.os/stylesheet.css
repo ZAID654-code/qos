@@ -323,3 +323,18 @@
 .qos-lock-layout-centered .unlock-dialog-clock-time { font-size: 128pt; font-weight: 800; letter-spacing: -5px; color: rgba(255,255,255,0.40); text-shadow: 0 10px 40px rgba(0,0,0,0.18); }
 .qos-lock-layout-centered .qos-lock-user .user-widget-label { font-size: 17pt; font-weight: 800; }
 .qos-lock-layout-centered .login-dialog-prompt-entry { width: 260px; background-color: rgba(255,255,255,0.10); border-color: rgba(255,255,255,0.22); }
+
+/* ================================================================ QOS lock screen (the QOS signature layout)
+   a big light clock in the middle, info chips under it, one glass sign-in card at the bottom */
+.qos-lock-layout-qos .unlock-dialog-clock-time { font-size: 132pt; font-weight: 300; letter-spacing: -4px; color: #ffffff; text-shadow: 0 0 40px rgba(160,190,255,0.35); }
+.qos-lock-layout-qos.qos-clock-bold .unlock-dialog-clock-time { font-weight: 800; letter-spacing: -5px; text-shadow: 0 8px 30px rgba(0,0,0,0.30); }
+.qos-lock-layout-qos.qos-clock-glass .unlock-dialog-clock-time { font-weight: 800; letter-spacing: -5px; color: rgba(255,255,255,0.38); text-shadow: 0 10px 40px rgba(0,0,0,0.18); }
+.qos-lock-chips { spacing: 10px; }
+.qos-lock-chip { spacing: 8px; padding: 7px 16px; border-radius: 999px; color: #ffffff; font-size: 11.5pt; font-weight: 700;
+  background-color: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.18); border-top-color: rgba(255,255,255,0.34); }
+.qos-lock-chip-icon { icon-size: 15px; color: rgba(255,255,255,0.85); }
+.unlock-dialog .qos-signin-card { padding: 18px 26px 14px 26px; border-radius: 32px; spacing: 10px;
+  background-color: rgba(14,18,30,0.42); border: 1px solid rgba(255,255,255,0.14); border-top-color: rgba(255,255,255,0.30);
+  box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
+.unlock-dialog .qos-signin-card .login-dialog-prompt-entry { width: 280px; }
+.qos-lock-layout-qos .qos-lock-round { border-radius: 999px; }

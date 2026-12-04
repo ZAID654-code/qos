@@ -173,6 +173,7 @@ export default class QosWidgets extends Extension {
                 const [, out] = p.communicate_utf8_finish(res);
                 const j = JSON.parse(out);
                 const c = j.current_condition[0];
+                try { GLib.file_set_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']), out); } catch (_e) {} // shared with the lock screen + QOS Weather
                 const code = Number(c.weatherCode);
                 const night = (() => { const h = GLib.DateTime.new_now_local().get_hour(); return h < 6 || h >= 19; })();
                 let icon = (WX.find(([codes]) => codes.includes(code)) || [null, 'weather-few-clouds'])[1];

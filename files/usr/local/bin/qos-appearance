@@ -20,6 +20,11 @@ THEME_CSS = os.path.join(HOME, '.config/qos/theme.css')
 THUMBS = '/usr/share/qos/themes'
 # one click = the whole look: mode, accent, wallpapers, lock layout, glass, corners, taskbar
 THEMES = [
+    {'id': 'halo-night', 'name': 'Halo', 'pal': ('#4f8bff', (18, 26, 52), '#121a33', '#0c1226'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-night.jpg', 'lock': 'qos', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'halo-violet', 'name': 'Halo Violet', 'pal': ('#a57bff', (28, 18, 62), '#1a1238', '#120c28'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-violet.jpg', 'lock': 'qos', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'halo-dawn', 'name': 'Halo Light', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-night.jpg', 'lock': 'qos', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'halo-ember', 'name': 'Halo Ember', 'pal': ('#ff8a4d', (48, 20, 16), '#26120f', '#1a0c0a'), 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-halo-ember.jpg', 'dark': 'qos-halo-ember.jpg', 'lock': 'qos', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'halo-mint', 'name': 'Halo Mint', 'pal': ('#34e0b4', (12, 40, 40), '#0e2626', '#0a1c1c'), 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-halo-mint.jpg', 'dark': 'qos-halo-mint.jpg', 'lock': 'qos', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
     {'id': 'silk-violet', 'name': 'Silk Violet', 'pal': ('#7b6cff', (34, 28, 82), '#1d1946', '#141133'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-violet.jpg', 'lock': 'centered', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
     {'id': 'silk-blue', 'name': 'Silk Blue', 'pal': ('#3d8bff', (22, 34, 66), '#16223a', '#101a2d'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
     {'id': 'silk-dawn', 'name': 'Daylight', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
@@ -28,8 +33,8 @@ THEMES = [
     {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': True},
     {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
 ]
-LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'centered', 'font': ''}
-LAYOUTS = [('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
+LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'qos', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': True}
+LAYOUTS = [('qos', 'QOS'), ('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
 WORDS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven']
 MINS = {0: "o'clock", 5: 'oh five', 10: 'ten', 15: 'fifteen', 20: 'twenty', 25: 'twenty five', 30: 'thirty',
@@ -72,6 +77,13 @@ CSS = b'''
 .pos-screen { border-radius: 10px; background: linear-gradient(135deg, #bfe0ff, #2f7cf6); }
 .pos-bar { background: #1f2630; border-radius: 6px; }
 .hero { border-radius: 22px; }
+.side-tile { min-width: 26px; min-height: 26px; border-radius: 8px; color: white; }
+.tile-pink { background: linear-gradient(135deg, #ff7eb3, #e0457f); } .tile-purple { background: linear-gradient(135deg, #b48cff, #7b4fe0); }
+.tile-slate { background: linear-gradient(135deg, #8a96a8, #5b6576); } .tile-indigo { background: linear-gradient(135deg, #7d8cff, #4a55e0); }
+.tile-orange { background: linear-gradient(135deg, #ffb057, #ff7a2f); } .tile-blue { background: linear-gradient(135deg, #5fa8ff, #2f6fe8); }
+.tile-teal { background: linear-gradient(135deg, #4fd8d0, #1e9eb0); } .tile-red { background: linear-gradient(135deg, #ff7a7a, #e5484d); }
+.tile-green { background: linear-gradient(135deg, #5fe08a, #2fae5f); }
+.navigation-sidebar > row:selected .side-tile { box-shadow: 0 0 0 2px alpha(white, 0.55); }
 .navigation-sidebar > row.qos-sep, .navigation-sidebar > row.qos-sep:hover { background: none; min-height: 0; padding: 0; margin: 2px 8px; }
 .keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
 .hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
@@ -243,6 +255,44 @@ def reload_shell_theme():
     pass  # the QOS extension watches ~/.config/qos/shell.css and reloads it by itself
 
 
+def apply_theme_core(t):
+    """Everything a theme changes (used by the app and by 'qos-appearance --apply-theme ID')."""
+    iface = Gio.Settings.new('org.gnome.desktop.interface')
+    bg = Gio.Settings.new('org.gnome.desktop.background')
+    light = t['light'] if t['light'].startswith('/') else os.path.join(WALLS, t['light'])
+    dark = t['dark'] if t['dark'].startswith('/') else os.path.join(WALLS, t['dark'])
+    bg.set_string('picture-uri', 'file://' + light); bg.set_string('picture-uri-dark', 'file://' + dark)
+    try: Gio.Settings.new('org.gnome.desktop.screensaver').set_string('picture-uri', 'file://' + dark)
+    except Exception: pass
+    iface.set_string('color-scheme', t['scheme'])
+    if has_key('org.gnome.desktop.interface', 'accent-color'): iface.set_string('accent-color', t['accent'])
+    lk = load_lock(); lk['layout'] = t['lock']
+    os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(lk, open(CONF, 'w'), indent=1)
+    try: e = json.load(open(EFFECTS))
+    except (OSError, ValueError): e = {}
+    e.update({'blur': True, 'blurStrength': t['blur'], 'corners': t['corners'], 'cornerRadius': t['radius']})
+    json.dump(e, open(EFFECTS, 'w'), indent=1)
+    v = 36 if t['compact'] else 50
+    dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', "'" + json.dumps({'0': v}) + "'")
+    dwrite(DTP + 'panel-side-margins', '0' if t['snap'] else '10'); dwrite(DTP + 'panel-top-bottom-margins', '0' if t['snap'] else '8')
+    pal = t.get('pal')
+    if pal:
+        open(THEME_CSS, 'w').write(theme_css(pal))
+        dwrite(DTP + 'trans-gradient-top-color', f"'{pal[2]}'"); dwrite(DTP + 'trans-gradient-bottom-color', f"'{pal[3]}'"); dwrite(DTP + 'trans-bg-color', f"'{pal[3]}'")
+    open(THEME_FILE, 'w').write(t['id'])
+
+
+TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'bluetooth': 'blue',
+        'display': 'teal', 'sound': 'red', 'power': 'green', 'notifications': 'red', 'apps': 'slate', 'keys': 'slate', 'updates': 'green', 'about': 'slate'}
+KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'appearance': 'dark light mode accent background wallpaper',
+            'taskbar': 'bar dock panel position compact floating auto hide', 'lock': 'lock screen clock font layout password login',
+            'effects': 'blur glass corners radius animation motion speed battery saver', 'network': 'wifi internet ip qr',
+            'bluetooth': 'headphones devices pair', 'display': 'brightness night light screen text size scale',
+            'sound': 'volume speaker microphone audio', 'power': 'battery charge limit sleep performance saver',
+            'notifications': 'do not disturb dnd banners', 'apps': 'default browser music office pdf startup',
+            'keys': 'keyboard shortcuts hotkeys', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer'}
+
+
 class Win(Adw.ApplicationWindow):
     SECTIONS = [('themes', 'Themes', 'applications-graphics-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
                 ('taskbar', 'Taskbar', 'preferences-desktop-display-symbolic'), ('lock', 'Lock Screen', 'system-lock-screen-symbolic'),
@@ -265,17 +315,35 @@ class Win(Adw.ApplicationWindow):
         self.keys = []
         for sec in self.SECTIONS:
             if sec is None:
-                sep = Gtk.ListBoxRow(selectable=False, activatable=False, can_focus=False, css_classes=['qos-sep']); sep.key = None
-                sep.set_child(Gtk.Separator(margin_top=6, margin_bottom=6, margin_start=10, margin_end=10)); self.side.append(sep); self.keys.append(None); continue
+                continue
             key, name, icon = sec
             self.keys.append(key)
-            row = Gtk.ListBoxRow(); row.key = key
-            bx = Gtk.Box(spacing=12, margin_top=4, margin_bottom=4, margin_start=4)
-            bx.append(Gtk.Image(icon_name=icon)); bx.append(Gtk.Label(label=name, xalign=0))
+            row = Gtk.ListBoxRow(); row.key = key; row.words = (name + ' ' + KEYWORDS.get(key, '')).lower()
+            bx = Gtk.Box(spacing=12, margin_top=3, margin_bottom=3, margin_start=2)
+            tile = Gtk.Box(css_classes=['side-tile', 'tile-' + TILE.get(key, 'blue')], valign=Gtk.Align.CENTER, halign=Gtk.Align.START, hexpand=False)
+            tile.set_size_request(26, 26)
+            tile.append(Gtk.Image(icon_name=icon, pixel_size=14, hexpand=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
+            bx.append(tile); bx.append(Gtk.Label(label=name, xalign=0))
             row.set_child(bx); self.side.append(row)
         self.side.connect('row-selected', lambda _l, row: row and row.key and self.open_section(row.key))
         sv = Adw.ToolbarView(); sh = Adw.HeaderBar(); sh.set_title_widget(Gtk.Label(label='QOS', css_classes=['heading'])); sv.add_top_bar(sh)
-        sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.side); sv.set_content(sc)
+        self.search = Gtk.SearchEntry(placeholder_text='Search settings', margin_start=10, margin_end=10, margin_top=4, margin_bottom=6)
+        self.side.set_filter_func(lambda row: self.search.get_text().lower() in row.words)
+        def header(row, before):
+            if row.key in ('network', 'about') and not self.search.get_text():
+                row.set_header(Gtk.Separator(margin_top=6, margin_bottom=6, margin_start=12, margin_end=12))
+            else: row.set_header(None)
+        self.side.set_header_func(header)
+        def on_search(e):
+            self.side.invalidate_filter(); self.side.invalidate_headers()
+            q = e.get_text().lower()
+            if q:
+                first = next((self.side.get_row_at_index(i) for i, k in enumerate(self.keys) if q in self.side.get_row_at_index(i).words), None)
+                self.side.invalidate_headers()
+                if first: self.side.select_row(first)
+        self.search.connect('search-changed', on_search)
+        sbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); sbox.append(self.search)
+        sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.side); sbox.append(sc); sv.set_content(sbox)
         foot = Gtk.Label(label='QOS Aurora', css_classes=['dim-label', 'caption'], margin_bottom=10); sv.add_bottom_bar(foot)
         self.split = Adw.NavigationSplitView(min_sidebar_width=200, max_sidebar_width=230)
         self.split.set_sidebar(Adw.NavigationPage(title='QOS', child=sv))
@@ -304,7 +372,7 @@ class Win(Adw.ApplicationWindow):
     def themes_page(self):
         page = Adw.PreferencesPage()
         try: cur = open(THEME_FILE).read().strip()
-        except OSError: cur = 'silk-violet'
+        except OSError: cur = 'halo-night'
         t0 = next((t for t in THEMES if t['id'] == cur), THEMES[0])
         hero = Adw.PreferencesGroup()
         ov = Gtk.Overlay(css_classes=['hero'], overflow=Gtk.Overflow.HIDDEN, height_request=230)
@@ -738,24 +806,7 @@ class Win(Adw.ApplicationWindow):
         return Adw.NavigationPage(title='Appearance', child=tv)
 
     def apply_theme(self, t):
-        bg = Gio.Settings.new('org.gnome.desktop.background')
-        bg.set_string('picture-uri', 'file://' + os.path.join(WALLS, t['light']))
-        bg.set_string('picture-uri-dark', 'file://' + os.path.join(WALLS, t['dark']))
-        try: Gio.Settings.new('org.gnome.desktop.screensaver').set_string('picture-uri', 'file://' + os.path.join(WALLS, t['dark']))
-        except Exception: pass
-        self.iface.set_string('color-scheme', t['scheme'])
-        if has_key('org.gnome.desktop.interface', 'accent-color'): self.iface.set_string('accent-color', t['accent'])
-        lk = load_lock(); lk['layout'] = t['lock']
-        os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(lk, open(CONF, 'w'), indent=1)
-        for k, v in (('blur', True), ('blurStrength', t['blur']), ('corners', t['corners']), ('cornerRadius', t['radius'])): self.effects_set(k, v)
-        v = 36 if t['compact'] else 50
-        dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', "'" + json.dumps({'0': v}) + "'")
-        dwrite(DTP + 'panel-side-margins', '0' if t['snap'] else '10'); dwrite(DTP + 'panel-top-bottom-margins', '0' if t['snap'] else '8')
-        pal = t.get('pal')
-        if pal:
-            os.makedirs(os.path.dirname(THEME_CSS), exist_ok=True); open(THEME_CSS, 'w').write(theme_css(pal))
-            dwrite(DTP + 'trans-gradient-top-color', f"'{pal[2]}'"); dwrite(DTP + 'trans-gradient-bottom-color', f"'{pal[3]}'"); dwrite(DTP + 'trans-bg-color', f"'{pal[3]}'")
-        open(THEME_FILE, 'w').write(t['id'])
+        apply_theme_core(t)
         for i, b in getattr(self, 'theme_btns', {}).items():
             (b.add_css_class if i == t['id'] else b.remove_css_class)('selected')
         if hasattr(self, 'hero'): self.set_hero(t)
@@ -957,12 +1008,12 @@ class Win(Adw.ApplicationWindow):
         g0 = Adw.PreferencesGroup(); g0.add(ov); page.add(g0)
 
         gl = Adw.PreferencesGroup(title='Layout and Fonts')
-        lay_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=6, column_spacing=8, row_spacing=8, homogeneous=True)
+        lay_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=7, min_children_per_line=4, column_spacing=8, row_spacing=8, homogeneous=True)
         self.lay_btns = {}
         for key, name in LAYOUTS:
             b = Gtk.Button(css_classes=['lay', 'flat'])
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            sample = {'centered': 'Thu 7\n6:01', 'classic': 'Mon 15\n12:00', 'inverted': '12:00\nMon 15', 'stacked': '12\n00', 'text': "twelve\no'clock", 'one': '12:00'}[key]
+            sample = {'qos': '12:00\n• • •', 'centered': 'Thu 7\n6:01', 'classic': 'Mon 15\n12:00', 'inverted': '12:00\nMon 15', 'stacked': '12\n00', 'text': "twelve\no'clock", 'one': '12:00'}[key]
             v.append(Gtk.Label(label=sample, css_classes=['big'], justify=Gtk.Justification.CENTER))
             v.append(Gtk.Label(label=name, css_classes=['small']))
             b.set_child(v); b.connect('clicked', lambda _b, k=key: self.lset('layout', k))
@@ -978,6 +1029,17 @@ class Win(Adw.ApplicationWindow):
             self.font_btns[fam] = b; font_box.append(b)
         gl.add(font_box)
         page.add(gl)
+
+        gq = Adw.PreferencesGroup(title='QOS layout', description='Only for the QOS layout')
+        cs = Adw.ComboRow(title='Clock style', model=Gtk.StringList.new(['Thin', 'Bold', 'Glass']))
+        cs.set_selected(['thin', 'bold', 'glass'].index(self.lock.get('clockStyle', 'thin')) if self.lock.get('clockStyle', 'thin') in ('thin', 'bold', 'glass') else 0)
+        cs.connect('notify::selected', lambda r, _p: self.lset('clockStyle', ['thin', 'bold', 'glass'][r.get_selected()])); gq.add(cs)
+        cp = Adw.ComboRow(title='Clock position', model=Gtk.StringList.new(['Top', 'Upper', 'Middle']))
+        cp.set_selected(['top', 'upper', 'center'].index(self.lock.get('clockPos', 'upper')) if self.lock.get('clockPos', 'upper') in ('top', 'upper', 'center') else 1)
+        cp.connect('notify::selected', lambda r, _p: self.lset('clockPos', ['top', 'upper', 'center'][r.get_selected()])); gq.add(cp)
+        for title, sub, key in (('Info chips', 'Date, battery and weather under the clock', 'chips'), ('Sign-in card', 'Your picture, name and password in one glass card', 'card')):
+            sw = Adw.SwitchRow(title=title, subtitle=sub, active=self.lock.get(key, True)); sw.connect('notify::active', lambda r, _p, k=key: self.lset(k, r.get_active())); gq.add(sw)
+        page.add(gq)
 
         g = Adw.PreferencesGroup(title='Clock')
         size = Adw.SpinRow.new_with_range(48, 160, 4); size.set_title('Size'); size.set_value(self.lock['size'])
@@ -1020,21 +1082,27 @@ class Win(Adw.ApplicationWindow):
         d = self.lock
         fam = f"font-family: '{d['font']}';" if d.get('font') else ''
         scale = 0.42 * (0.55 if d.get('layout') == 'text' else 1)
-        css = (f".lock-time {{ font-size: {max(14, int(d['size'] * scale))}pt; font-weight: {d['weight']}; color: {d['color']}; {fam} line-height: 0.95; }}"
+        wt = {'thin': 300, 'bold': 800, 'glass': 800}.get(d.get('clockStyle', 'thin'), 300) if d.get('layout', 'qos') == 'qos' else d['weight']
+        if d.get('layout', 'qos') == 'qos': scale *= 1.5
+        css = (f".lock-time {{ font-size: {max(14, int(d['size'] * scale))}pt; font-weight: {wt}; color: {d['color']}; {fam} line-height: 0.95; }}"
                f".lock-date {{ color: {d['color']}; opacity: 0.85; font-size: 11pt; }}"
                f".lock-avatar {{ border-radius: {'999px' if d['avatar'] == 'circle' else '12px'}; }}"
                f".lock-field {{ border-radius: {'999px' if d['field'] == 'pill' else '8px'}; }}")
         self.prev_css.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else self.prev_css.load_from_string(css)
-        lay = d.get('layout', 'centered')
+        lay = d.get('layout', 'qos')
         self.p_time.set_label(time_text(lay))
         self.p_date.set_visible(d['date'] and lay != 'one'); self.p_hint.set_visible(d['hint'])
         col = self.p_time.get_parent()
         if col:
-            c = lay == 'centered'
+            c = lay in ('centered', 'qos')
             col.set_halign(Gtk.Align.CENTER if c else Gtk.Align.START); col.set_margin_top(48 if c else 22)
             for w in (self.p_date, self.p_time): w.set_xalign(0.5 if c else 0)
-            self.p_date.set_label(GLib.DateTime.new_now_local().format('%a %-d %b' if c else '%A, %B %-d'))
-            self.p_time.set_opacity(0.45 if c else 1)
+            self.p_date.set_label(GLib.DateTime.new_now_local().format('%a %-d %b' if lay == 'centered' else '%A, %-d %B' if lay == 'qos' else '%A, %B %-d'))
+            glass = lay == 'centered' or (lay == 'qos' and d.get('clockStyle') == 'glass')
+            self.p_time.set_opacity(0.45 if glass else 1)
+            if lay == 'qos':
+                col.reorder_child_after(self.p_date, self.p_time)
+                col.set_margin_top({'top': 16, 'upper': 34, 'center': 70}.get(d.get('clockPos', 'upper'), 34))
             if lay == 'inverted': col.reorder_child_after(self.p_date, self.p_time)
             else: col.reorder_child_after(self.p_time, self.p_date)
         for k, b in getattr(self, 'lay_btns', {}).items():
@@ -1069,4 +1137,9 @@ class App(Adw.Application):
 
 
 if __name__ == '__main__':
+    if '--apply-theme' in sys.argv:
+        tid = sys.argv[sys.argv.index('--apply-theme') + 1]
+        th = next((t for t in THEMES if t['id'] == tid), None)
+        if th: apply_theme_core(th); print(f"QOS theme: {th['name']}")
+        sys.exit(0 if th else 1)
     App().run([a for a in sys.argv[:1]])

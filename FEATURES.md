@@ -1,5 +1,12 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
+## New: QOS Halo (our own identity)
+- **Halo wallpapers**: a glowing ring rising like a planet horizon, light spilling into the sky. QOS's own artwork, 5 moods (night, violet, light, ember, mint).
+- **QOS lock screen** (new default): a big light clock, info chips under it (date · battery · weather), one glass **sign-in card** (picture, name, password), settings and power in the corners. Chips float up one by one, the card springs in.
+- Lock designer: **QOS layout** + **clock style** (Thin / Bold / Glass), **clock position** (Top / Upper / Middle), info chips and sign-in card on/off, size, fonts.
+- **QOS Settings** sidebar: colourful icon tiles and **search** across every setting.
+- 5 Halo themes added (Halo is the new default); all themes still one click.
+
 ## New: QOS Settings
 - One app with a LunariaOS-style sidebar: **Themes, Appearance, Taskbar, Lock Screen, Effects**, then the everyday system pages:
   **Wi-Fi & Network** (networks, connect with password, Wi-Fi QR), **Bluetooth** (on/off, connect paired devices), **Display** (brightness, Night Light warmth, text size),

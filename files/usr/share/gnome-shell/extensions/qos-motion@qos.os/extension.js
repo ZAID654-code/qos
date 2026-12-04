@@ -161,10 +161,14 @@ export default class QosMotion extends Extension {
             const clock = d._clock, prompt = d._promptBox;
             const mon = () => Main.layoutManager.primaryMonitor;
             // Lunaria-style layouts from Appearance › Lock Screen: centered, classic, inverted, stacked, text, one
-            let layout = 'centered';
-            try { layout = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'lockscreen.json']))[1])).layout || 'centered'; } catch (_e) {}
-            const centered = layout === 'centered';
+            let cfg = {};
+            try { cfg = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'lockscreen.json']))[1])); } catch (_e) {}
+            const layout = cfg.layout || 'qos';
+            const qosl = layout === 'qos';
+            const centered = layout === 'centered' || qosl;   // both sit in the middle of the screen
             d.add_style_class_name(`qos-lock-layout-${layout}`);
+            d.add_style_class_name(`qos-clock-${cfg.clockStyle || 'thin'}`);
+            const yFrac = {top: 0.09, upper: 0.18, center: 0.30}[cfg.clockPos || 'upper'] ?? 0.18;
 
             // 1. no blur, no dimming: show the wallpaper as it is
             guard('lock wallpaper', () => {
@@ -193,7 +197,7 @@ export default class QosMotion extends Extension {
                 const m = mon();
                 const [cx, cy] = clock.get_transformed_position();
                 const tx = centered ? m.x + Math.round((m.width - clock.width) / 2) : m.x + 56;
-                const ty = centered ? m.y + Math.round(m.height * 0.20) : m.y + 40;
+                const ty = centered ? m.y + Math.round(m.height * (qosl ? yFrac : 0.20)) : m.y + 40;
                 clock._qosTx = clock.translation_x + tx - cx;
                 clock._qosTy = clock.translation_y + ty - cy;
             };
@@ -205,6 +209,39 @@ export default class QosMotion extends Extension {
                 const top = sy + prompt.allocation.y1;
                 prompt._qosTy = (m.y + m.height - 90 - prompt.height) - top;
             };
+            // 3a. QOS: info chips under the clock (date · battery · weather)
+            let chips = null;
+            if (qosl && cfg.chips !== false) guard('lock chips', () => {
+                chips = new St.BoxLayout({style_class: 'qos-lock-chips', reactive: false});
+                const chip = (icon, text) => {
+                    const b = new St.BoxLayout({style_class: 'qos-lock-chip'});
+                    if (icon) b.add_child(new St.Icon({icon_name: icon, style_class: 'qos-lock-chip-icon', y_align: Clutter.ActorAlign.CENTER}));
+                    b.add_child(new St.Label({text, y_align: Clutter.ActorAlign.CENTER}));
+                    chips.add_child(b);
+                };
+                chip('x-office-calendar-symbolic', GLib.DateTime.new_now_local().format('%A, %-d %B'));
+                for (const n of ['BAT0', 'BAT1']) {
+                    try {
+                        const cap = new TextDecoder().decode(GLib.file_get_contents(`/sys/class/power_supply/${n}/capacity`)[1]).trim();
+                        const st = new TextDecoder().decode(GLib.file_get_contents(`/sys/class/power_supply/${n}/status`)[1]).trim();
+                        chip(st === 'Charging' ? 'battery-good-charging-symbolic' : 'battery-good-symbolic', `${cap}%`);
+                        break;
+                    } catch (_e) {}
+                }
+                try {
+                    const j = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
+                    const c = j.current_condition[0];
+                    chip('weather-few-clouds-symbolic', `${c.temp_C}° ${c.weatherDesc[0].value}`);
+                } catch (_e) {}
+                d.add_child(chips);
+                chips.opacity = 0;
+            });
+            const placeChips = () => {
+                if (!chips || !clock || clock._qosTx === undefined) return;
+                const m = mon();
+                const [, cy] = clock.get_transformed_position();
+                chips.set_position(m.x + Math.round((m.width - chips.width) / 2), Math.round(cy + clock.height + 14));
+            };
             // 3b. notifications sit under the clock, like LunariaOS
             const nb = d._notificationsBox;
             const placeNotes = () => {
@@ -213,7 +250,7 @@ export default class QosMotion extends Extension {
                 const [nx, ny] = nb.get_transformed_position();
                 const [, cy] = clock.get_transformed_position();
                 nb._qosTx = nb.translation_x + (centered ? m.x + Math.round((m.width - nb.width) / 2) : m.x + 48) - nx;
-                nb._qosTy = nb.translation_y + (cy + clock.height + 20) - ny;
+                nb._qosTy = nb.translation_y + (cy + clock.height + 20 + (chips ? chips.height + 18 : 0)) - ny;
                 nb.translation_x = nb._qosTx; nb.translation_y = nb._qosTy;
             };
             const fix = () => {
@@ -238,8 +275,9 @@ export default class QosMotion extends Extension {
                     else if (layout === 'text') t.text = `${W[h % 12]}\n${M[m - m % 5]}`;
                     if (layout === 'stacked' || layout === 'text') { t.clutter_text.line_wrap = false; t.clutter_text.set_line_alignment?.(0); }
                     t.add_style_class_name(`qos-lock-${layout}`);
+                    if (qosl && cfg.size) t.set_style(`font-size: ${Math.round(cfg.size * 1.5)}pt;`);
                     if (centered && clock._date) clock._date.text = now.format('%a %-d %b'); // "Thu 7 Mar", like LunariaOS
-                    if (clock._date) clock._date.visible = layout !== 'one';
+                    if (clock._date) clock._date.visible = layout !== 'one' && !qosl; // QOS layout shows the date in a chip
                     if (layout === 'inverted' && clock._date) clock.set_child_above_sibling(clock._date, t);
                 };
                 clock._wallClock?.connect('notify::clock', () => guard('lock layout', apply)); // runs after GNOME's own update
@@ -255,7 +293,7 @@ export default class QosMotion extends Extension {
                 };
             });
             for (const a of [clock, prompt, d._stack, d._notificationsBox]) if (a) a.connect('notify::allocation', () =>
-                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); placeNotes(); }); return GLib.SOURCE_REMOVE; }));
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeNotes(); }); return GLib.SOURCE_REMOVE; }));
 
             // 4. avatar + name in one row above a slim password pill
             guard('lock user row', () => {
@@ -265,6 +303,7 @@ export default class QosMotion extends Extension {
                     const uw = well?.get_child();
                     const ent = d._authPrompt?._entry;
                     if (ent && !ent._qosHint) { ent._qosHint = true; try { ent.hint_text = 'Enter password to begin'; } catch (_e) {} }
+                    if (qosl && cfg.card !== false) d._authPrompt?.add_style_class_name('qos-signin-card');
                     if (uw && uw.orientation !== Clutter.Orientation.HORIZONTAL) {
                         uw.orientation = Clutter.Orientation.HORIZONTAL;
                         uw.x_align = Clutter.ActorAlign.CENTER;
@@ -291,8 +330,8 @@ export default class QosMotion extends Extension {
                     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { pos(); return GLib.SOURCE_REMOVE; });
                     return b;
                 };
-                if (!centered) mk('emblem-system-symbolic', m => m.x + 22, () => Main.panel.statusArea.quickSettings?.menu?.open());
-                if (!centered) mk('system-shutdown-symbolic', (m, b) => m.x + m.width - 22 - b.width, () => {
+                if (!centered || qosl) mk('emblem-system-symbolic', m => m.x + 22, () => Main.panel.statusArea.quickSettings?.menu?.open());
+                if (!centered || qosl) mk('system-shutdown-symbolic', (m, b) => m.x + m.width - 22 - b.width, () => {
                     import('resource:///org/gnome/shell/misc/systemActions.js')
                         .then(S => S.getDefault().activatePowerOff()).catch(logError);
                 }); // centered: power stays in the top-right status pill, like LunariaOS
@@ -303,8 +342,14 @@ export default class QosMotion extends Extension {
                 if (typeof d._showPrompt === 'function') d._showPrompt();
             });
             GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-                guard('lock place', () => { placeClock(); placePrompt(); fix(); placeNotes(); });
+                guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeNotes(); });
                 if (clock) { clock.opacity = 0; clock.ease({opacity: 255, delay: 80, duration: 600, mode: SETTLE}); }
+                if (chips) {   // chips float up one by one
+                    chips.opacity = 255;
+                    chips.get_children().forEach((c, i) => { c.opacity = 0; c.translation_y = 14; c.ease({opacity: 255, translation_y: 0, delay: 260 + i * 90, duration: 520, mode: SETTLE}); });
+                }
+                const card = d._authPrompt;
+                if (card && qosl) { card.set_pivot_point(0.5, 1); card.set_scale(0.92, 0.92); card.ease({scale_x: 1, scale_y: 1, delay: 180, duration: 560, mode: SPRING}); }
                 return GLib.SOURCE_REMOVE;
             });
             return GLib.SOURCE_REMOVE;
