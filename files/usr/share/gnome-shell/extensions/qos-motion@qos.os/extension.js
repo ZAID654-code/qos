@@ -160,13 +160,22 @@ export default class QosMotion extends Extension {
             d._qosLunaria = true;
             const clock = d._clock, prompt = d._promptBox;
             const mon = () => Main.layoutManager.primaryMonitor;
+            // Lunaria-style layouts from Appearance › Lock Screen: centered, classic, inverted, stacked, text, one
+            let layout = 'centered';
+            try { layout = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'lockscreen.json']))[1])).layout || 'centered'; } catch (_e) {}
+            const centered = layout === 'centered';
+            d.add_style_class_name(`qos-lock-layout-${layout}`);
 
             // 1. no blur, no dimming: show the wallpaper as it is
             guard('lock wallpaper', () => {
                 const sharpen = () => {
                     for (const w of d._backgroundGroup?.get_children() ?? []) {
-                        const e = w.get_effect('blur');
-                        if (e) { e.radius = 0; e.brightness = 0.94; }
+                        for (const e of w.get_effects()) {
+                            if (!(e instanceof Shell.BlurEffect)) continue;
+                            try { e.radius = 0; } catch (_e) {}
+                            try { e.brightness = 0.96; } catch (_e) {}
+                            e.enabled = false;
+                        }
                     }
                 };
                 if (typeof d._updateBackgroundEffects === 'function') {
@@ -174,6 +183,8 @@ export default class QosMotion extends Extension {
                     d._updateBackgroundEffects = function () { orig.call(this); sharpen(); };
                 }
                 sharpen();
+                d._backgroundGroup?.connect('child-added', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { sharpen(); return GLib.SOURCE_REMOVE; }));
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => { sharpen(); return GLib.SOURCE_REMOVE; });
             });
 
             // 2. clock top-left, always visible
@@ -181,8 +192,10 @@ export default class QosMotion extends Extension {
                 if (!clock) return;
                 const m = mon();
                 const [cx, cy] = clock.get_transformed_position();
-                clock._qosTx = clock.translation_x + (m.x + 56) - cx;
-                clock._qosTy = clock.translation_y + (m.y + 40) - cy;
+                const tx = centered ? m.x + Math.round((m.width - clock.width) / 2) : m.x + 56;
+                const ty = centered ? m.y + Math.round(m.height * 0.20) : m.y + 40;
+                clock._qosTx = clock.translation_x + tx - cx;
+                clock._qosTy = clock.translation_y + ty - cy;
             };
             // 3. prompt at the bottom centre
             const placePrompt = () => {
@@ -199,7 +212,7 @@ export default class QosMotion extends Extension {
                 const m = mon();
                 const [nx, ny] = nb.get_transformed_position();
                 const [, cy] = clock.get_transformed_position();
-                nb._qosTx = nb.translation_x + (m.x + 48) - nx;
+                nb._qosTx = nb.translation_x + (centered ? m.x + Math.round((m.width - nb.width) / 2) : m.x + 48) - nx;
                 nb._qosTy = nb.translation_y + (cy + clock.height + 20) - ny;
                 nb.translation_x = nb._qosTx; nb.translation_y = nb._qosTy;
             };
@@ -212,12 +225,9 @@ export default class QosMotion extends Extension {
                     prompt.translation_y = prompt._qosTy + (prompt._qosAnim ?? 0);
             };
             if (clock) guard('lock clock', () => {
-                for (const l of [clock._time, clock._date]) if (l) l.x_align = Clutter.ActorAlign.START;
+                for (const l of [clock._time, clock._date]) if (l) l.x_align = centered ? Clutter.ActorAlign.CENTER : Clutter.ActorAlign.START;
                 if (clock._hint) clock._hint.hide();
                 if (clock._date && clock._time) clock.set_child_below_sibling(clock._date, clock._time);
-                // Lunaria-style layouts from Appearance › Lock Screen: classic, inverted, stacked, text, one
-                let layout = 'classic';
-                try { layout = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'lockscreen.json']))[1])).layout || 'classic'; } catch (_e) {}
                 const W = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
                 const M = {0: "o'clock", 5: 'oh five', 10: 'ten', 15: 'fifteen', 20: 'twenty', 25: 'twenty five', 30: 'thirty', 35: 'thirty five', 40: 'forty', 45: 'forty five', 50: 'fifty', 55: 'fifty five'};
                 const apply = () => {
@@ -228,6 +238,7 @@ export default class QosMotion extends Extension {
                     else if (layout === 'text') t.text = `${W[h % 12]}\n${M[m - m % 5]}`;
                     if (layout === 'stacked' || layout === 'text') { t.clutter_text.line_wrap = false; t.clutter_text.set_line_alignment?.(0); }
                     t.add_style_class_name(`qos-lock-${layout}`);
+                    if (centered && clock._date) clock._date.text = now.format('%a %-d %b'); // "Thu 7 Mar", like LunariaOS
                     if (clock._date) clock._date.visible = layout !== 'one';
                     if (layout === 'inverted' && clock._date) clock.set_child_above_sibling(clock._date, t);
                 };
@@ -252,6 +263,8 @@ export default class QosMotion extends Extension {
                     const well = d._authPrompt?._userWell;
                     if (well && !well._qosHooked) { well._qosHooked = true; well.connect('notify::child', () => guard('lock user row', sync)); }
                     const uw = well?.get_child();
+                    const ent = d._authPrompt?._entry;
+                    if (ent && !ent._qosHint) { ent._qosHint = true; try { ent.hint_text = 'Enter password to begin'; } catch (_e) {} }
                     if (uw && uw.orientation !== Clutter.Orientation.HORIZONTAL) {
                         uw.orientation = Clutter.Orientation.HORIZONTAL;
                         uw.x_align = Clutter.ActorAlign.CENTER;
@@ -265,24 +278,24 @@ export default class QosMotion extends Extension {
 
             // 5. round buttons: quick settings bottom-left, power bottom-right
             guard('lock buttons', () => {
-                const mk = (icon, x, cb) => {
+                const mk = (icon, x, cb, top = false) => {
                     const b = new St.Button({style_class: 'qos-lock-round', can_focus: true, reactive: true,
                         child: new St.Icon({icon_name: icon, icon_size: 18})});
                     b.connect('clicked', cb);
                     d.add_child(b);
                     const pos = () => {
                         const m = mon();
-                        b.set_position(x(m, b), m.y + m.height - 24 - b.height);
+                        b.set_position(x(m, b), top ? m.y + 24 : m.y + m.height - 24 - b.height);
                     };
                     b.connect('notify::width', pos);
                     GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { pos(); return GLib.SOURCE_REMOVE; });
                     return b;
                 };
-                mk('emblem-system-symbolic', m => m.x + 22, () => Main.panel.statusArea.quickSettings?.menu?.open());
-                mk('system-shutdown-symbolic', (m, b) => m.x + m.width - 22 - b.width, () => {
+                if (!centered) mk('emblem-system-symbolic', m => m.x + 22, () => Main.panel.statusArea.quickSettings?.menu?.open());
+                if (!centered) mk('system-shutdown-symbolic', (m, b) => m.x + m.width - 22 - b.width, () => {
                     import('resource:///org/gnome/shell/misc/systemActions.js')
                         .then(S => S.getDefault().activatePowerOff()).catch(logError);
-                });
+                }); // centered: power stays in the top-right status pill, like LunariaOS
             });
 
             // 6. password ready right away, with a soft rise

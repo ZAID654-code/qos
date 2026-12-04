@@ -15,8 +15,8 @@ WEIGHTS = [('Thin', 200), ('Light', 300), ('Medium', 500), ('Semibold', 600), ('
 MOTION = os.path.join(HOME, '.config/qos/motion.json')
 EFFECTS = os.path.join(HOME, '.config/qos/effects.json')
 USER_WALLS = os.path.join(HOME, '.local/share/backgrounds/qos-user')
-LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': ''}
-LAYOUTS = [('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
+LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'centered', 'font': ''}
+LAYOUTS = [('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
 WORDS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven']
 MINS = {0: "o'clock", 5: 'oh five', 10: 'ten', 15: 'fifteen', 20: 'twenty', 25: 'twenty five', 30: 'thirty',
@@ -394,12 +394,12 @@ class Win(Adw.ApplicationWindow):
         g0 = Adw.PreferencesGroup(); g0.add(ov); page.add(g0)
 
         gl = Adw.PreferencesGroup(title='Layout & Fonts')
-        lay_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=5, column_spacing=8, row_spacing=8, homogeneous=True)
+        lay_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=6, column_spacing=8, row_spacing=8, homogeneous=True)
         self.lay_btns = {}
         for key, name in LAYOUTS:
             b = Gtk.Button(css_classes=['lay', 'flat'])
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            sample = {'classic': 'Mon 15\n12:00', 'inverted': '12:00\nMon 15', 'stacked': '12\n00', 'text': "twelve\no'clock", 'one': '12:00'}[key]
+            sample = {'centered': 'Thu 7\n6:01', 'classic': 'Mon 15\n12:00', 'inverted': '12:00\nMon 15', 'stacked': '12\n00', 'text': "twelve\no'clock", 'one': '12:00'}[key]
             v.append(Gtk.Label(label=sample, css_classes=['big'], justify=Gtk.Justification.CENTER))
             v.append(Gtk.Label(label=name, css_classes=['small']))
             b.set_child(v); b.connect('clicked', lambda _b, k=key: self.lset('layout', k))
@@ -462,11 +462,16 @@ class Win(Adw.ApplicationWindow):
                f".lock-avatar {{ border-radius: {'999px' if d['avatar'] == 'circle' else '12px'}; }}"
                f".lock-field {{ border-radius: {'999px' if d['field'] == 'pill' else '8px'}; }}")
         self.prev_css.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else self.prev_css.load_from_string(css)
-        lay = d.get('layout', 'classic')
+        lay = d.get('layout', 'centered')
         self.p_time.set_label(time_text(lay))
         self.p_date.set_visible(d['date'] and lay != 'one'); self.p_hint.set_visible(d['hint'])
         col = self.p_time.get_parent()
         if col:
+            c = lay == 'centered'
+            col.set_halign(Gtk.Align.CENTER if c else Gtk.Align.START); col.set_margin_top(48 if c else 22)
+            for w in (self.p_date, self.p_time): w.set_xalign(0.5 if c else 0)
+            self.p_date.set_label(GLib.DateTime.new_now_local().format('%a %-d %b' if c else '%A, %B %-d'))
+            self.p_time.set_opacity(0.45 if c else 1)
             if lay == 'inverted': col.reorder_child_after(self.p_date, self.p_time)
             else: col.reorder_child_after(self.p_time, self.p_date)
         for k, b in getattr(self, 'lay_btns', {}).items():

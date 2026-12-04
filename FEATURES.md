@@ -17,6 +17,7 @@
 | Settings › Appearance: Light/Dark cards, Taskbar, Lock screen, Accent colour, Additional settings, Background + Add image + Your images | **Same in QOS Appearance**, plus "Add image" copies your picture into Your images |
 | Taskbar page: Bottom / Top / Left / Right cards, Compact mode, Snap to screen edges, Auto-hide | **Same**: position cards with previews, Compact mode (half height), Snap to screen edges (off = floating bar), Auto-hide |
 | Additional settings: Blur effects (strength), Virtual radius (rounded screen corners), Developer › UI test | **Same**: blur on/off + strength 1-10 (launcher, quick settings, calendar), rounded screen corners 4-160 px, Interface test page with every component |
+| Lock screen: short date ("Thu 7 Mar") over a huge see-through clock, centred, name + "Enter Password to begin" at the bottom, violet wave | **Centered lock layout (new default)** + **QOS Tide Violet** wallpaper (dark mode, lock and login). Tested on a real locked GNOME Shell |
 | Launcher above the bar | Alt+Space launcher always sits above the bar |
 
 ## New: Depth (LunariaOS layered glass)

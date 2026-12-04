@@ -15,7 +15,7 @@ esac
 # Ubuntu's own login-screen background setting (works even if the theme swap below is skipped)
 if [ -d /etc/dconf/profile ] && grep -qs "system-db:gdm" /etc/dconf/profile/gdm && command -v dconf >/dev/null; then
   mkdir -p /etc/dconf/db/gdm.d
-  printf "[com/ubuntu/login-screen]\nbackground-picture-uri='file:///usr/share/backgrounds/qos/qos-tide-dark.jpg'\nbackground-size='cover'\n" > /etc/dconf/db/gdm.d/90-qos-login
+  printf "[com/ubuntu/login-screen]\nbackground-picture-uri='file:///usr/share/backgrounds/qos/qos-tide-violet.jpg'\nbackground-size='cover'\n" > /etc/dconf/db/gdm.d/90-qos-login
   dconf update 2>/dev/null || true
 fi
 command -v update-alternatives >/dev/null || { echo "no update-alternatives: skipped"; exit 0; }
@@ -36,7 +36,7 @@ for r in $(gresource list "$SRC"); do
 done
 [ -f "$W/root/gdm.css" ] || { echo "theme has no gdm.css: skipped"; exit 0; }
 cat /usr/share/qos/gdm/qos-login.css >> "$W/root/gdm.css"
-cp /usr/share/backgrounds/qos/qos-tide-dark.jpg "$W/root/qos-login.jpg"
+cp /usr/share/backgrounds/qos/qos-tide-violet.jpg "$W/root/qos-login.jpg"
 echo "<file>qos-login.jpg</file></gresource></gresources>" >> "$XML"
 glib-compile-resources --sourcedir="$W/root" --target="$W/qos-gdm.gresource" "$XML"
 install -D -m 644 "$W/qos-gdm.gresource" "$OUT"
