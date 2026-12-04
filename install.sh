@@ -97,16 +97,23 @@ qos_boot(){
   echo "  … rebuilding boot image for the new logo (about a minute)"
   sudo update-initramfs -u >/dev/null 2>&1 && ok "Boot logo: QOS"
 }
+# QOS app style (LunariaOS look) for Settings, Files and every GTK 4 app; keeps anything you already had
+qos_gtk(){
+  mkdir -p "$HOME/.config/gtk-4.0"; local G="$HOME/.config/gtk-4.0/gtk.css"
+  grep -q "qos/gtk4/qos.css" "$G" 2>/dev/null || { printf '@import url("file:///usr/share/qos/gtk4/qos.css");\n' | cat - "$G" 2>/dev/null > "$G.qos" ; mv "$G.qos" "$G"; ok "App style: QOS"; }
+}
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
 sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
 [ "$UPDATE" = 1 ] || qos_boot
+[ "$UPDATE" = 1 ] || qos_gtk
 ok "QOS files in place"
 
 if [ "$UPDATE" = 1 ]; then
   step "Update: keeping your settings, dock and extension choices as they are"
   dconf load / < "$HERE/qos-look.dconf" && ok "LunariaOS-style bar look applied"
   if ! grep -qx "boot-logo-v1" "$STATE/known-extensions" 2>/dev/null; then echo boot-logo-v1 >> "$STATE/known-extensions"; qos_boot; fi
+  qos_gtk
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -123,7 +130,7 @@ if [ "$UPDATE" = 1 ]; then
     ok "Bar: QOS (LunariaOS-style) bar on, other docks off"
   fi
   gsettings set org.gnome.shell enabled-extensions "$CUR"
-  echo -e "\n${G}${B}QOS is up to date.${X} Restart to load updated animations and extensions."
+  echo -e "\n${G}${B}QOS is up to date.${X} Restart to load updated animations and extensions. After restarting, run qos-doctor if anything looks unchanged."
   exit 0
 fi
 # ---- settings

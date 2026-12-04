@@ -13,3 +13,5 @@ echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (ha
 if [ -f /usr/share/plymouth/themes/qos/qos.plymouth ]; then
   sudo update-alternatives --remove default.plymouth /usr/share/plymouth/themes/qos/qos.plymouth >/dev/null 2>&1 && sudo update-initramfs -u >/dev/null 2>&1
 fi
+# app style off
+[ -f "$HOME/.config/gtk-4.0/gtk.css" ] && sed -i '\#qos/gtk4/qos.css#d' "$HOME/.config/gtk-4.0/gtk.css"

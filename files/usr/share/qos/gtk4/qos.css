@@ -1,0 +1,54 @@
+/* QOS app style (LunariaOS look) for every GTK 4 / libadwaita app: Settings, Files, Text Editor, Software…
+   Loaded from ~/.config/gtk-4.0/gtk.css. Remove that line to go back to stock. Works in light and dark. */
+
+/* windows: softer corners, airy */
+window.csd, window.csd > .titlebar { border-radius: 14px; }
+
+/* sidebars (Settings, Files): grey rail, selected item = solid accent pill like LunariaOS */
+.navigation-sidebar, .sidebar-pane, .sidebar { background-color: alpha(currentColor, 0.035); }
+.navigation-sidebar > row, .sidebar-pane .navigation-sidebar > row {
+  border-radius: 10px; margin: 1px 8px; padding: 2px 4px; min-height: 36px;
+  transition: background-color 160ms cubic-bezier(.23,1,.32,1);
+}
+.navigation-sidebar > row:hover { background-color: alpha(currentColor, 0.07); }
+.navigation-sidebar > row:selected, .navigation-sidebar > row:selected:hover {
+  background-color: @accent_bg_color; color: @accent_fg_color;
+}
+.navigation-sidebar > row:selected image, .navigation-sidebar > row:selected label { color: @accent_fg_color; }
+
+/* cards / lists: white rounded cards with a hairline and a soft lift */
+.boxed-list, list.boxed-list, .card {
+  border-radius: 14px;
+  box-shadow: 0 0 0 1px alpha(black, 0.05), 0 2px 6px alpha(black, 0.05);
+}
+.boxed-list > row, list.boxed-list > row { transition: background-color 140ms ease; }
+.boxed-list > row:first-child { border-top-left-radius: 14px; border-top-right-radius: 14px; }
+.boxed-list > row:last-child { border-bottom-left-radius: 14px; border-bottom-right-radius: 14px; }
+
+/* header bars: flat, merge with the page */
+headerbar { box-shadow: none; }
+headerbar .title, .title-4 { font-weight: 700; }
+
+/* buttons: rounder, press feedback */
+button { border-radius: 10px; transition: background-color 140ms ease, transform 120ms ease; }
+button:active { transform: scale(0.97); }
+button.pill { border-radius: 999px; }
+button.circular, button.titlebutton { border-radius: 999px; }
+switch { border-radius: 999px; }
+switch > slider { border-radius: 999px; transition: margin 220ms cubic-bezier(.34,1.56,.64,1); }
+
+/* search and entries: pill fields */
+entry, searchbar entry, .search { border-radius: 999px; }
+textview, .view text { border-radius: 0; }
+
+/* popovers and menus: rounded with depth */
+popover > contents, popover.menu > contents { border-radius: 14px; box-shadow: 0 10px 30px alpha(black, 0.18), 0 0 0 1px alpha(black, 0.06); }
+popover.menu modelbutton { border-radius: 8px; }
+
+/* Files: rounded selection tiles */
+.nautilus-grid-view gridview > child, gridview > child { border-radius: 12px; }
+gridview > child:selected { background-color: alpha(@accent_bg_color, 0.18); }
+
+/* toasts and dialogs */
+toast { border-radius: 999px; }
+dialog.alert .message-area, window.dialog { border-radius: 16px; }

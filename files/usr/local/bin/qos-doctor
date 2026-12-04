@@ -1,0 +1,14 @@
+#!/bin/bash
+# QOS doctor: what's running, what isn't, and why. Send the output to whoever is fixing QOS.
+echo "== QOS doctor =="
+echo "GNOME $(gnome-shell --version | grep -oE '[0-9.]+$') · session $XDG_SESSION_TYPE · $(. /etc/os-release; echo $PRETTY_NAME)"
+for e in qos@qos.os qos-motion@qos.os qos-launcher@qos.os dash-to-panel@jderose9.github.com blur-my-shell@aunetx \
+         burn-my-windows@schneegans.github.com compiz-alike-magic-lamp-effect@hermes83.github.com compiz-windows-effect@hermes83.github.com \
+         desktop-cube@schneegans.github.com CoverflowAltTab@palatis.blogspot.com; do
+  st=$(gnome-extensions info "$e" 2>/dev/null | grep -i "state:" | awk '{print $2}')
+  printf '  %-52s %s\n' "$e" "${st:-NOT INSTALLED}"
+done
+echo "Other docks on: $(gnome-extensions list --enabled | grep -iE 'dock' | tr '\n' ' ')"
+echo "App style: $(grep -q qos.css ~/.config/gtk-4.0/gtk.css 2>/dev/null && echo on || echo off) · Animations: $(gsettings get org.gnome.desktop.interface enable-animations)"
+echo "-- recent errors --"
+journalctl --user -b --no-pager -o cat 2>/dev/null | grep -iE "qos|JS ERROR|Extension .* had error|dash-to-panel" | tail -12

@@ -20,6 +20,8 @@ It asks for your password once and takes a few minutes. It never logs you out: t
 - Animation speed (Calm / Normal / Snappy) and Battery saver for heavy effects, in Appearance › Motion
 - QOS boot logo: the moon glows on slate while the laptop starts
 - 3 new wallpapers: Dawn, Dusk, Midnight
+- QOS app style: Settings, Files and every GTK 4 app get the LunariaOS look (accent pill sidebar, rounded cards, pill fields, springy switches)
+- `qos-doctor` shows which QOS parts are running and any errors
 - QOS look: Manrope font, sky dynamic wallpaper, floating glass bar (Dash to Panel + QOS lens), QOS shell theme, lock screen
 - LunariaOS-style launcher: the start button opens a glass pop-up with search and category chips
 - Animations: wobbly windows when you drag, 3D Coverflow Alt-Tab, windows glide in/out, Magic Lamp minimise, 3D desktop cube, blur
