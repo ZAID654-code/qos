@@ -81,6 +81,12 @@ export default class QosWidgets extends Extension {
         this._ids = [[this.box, this.box.connect('notify::width', this._place_)],
             [Main.layoutManager, Main.layoutManager.connect('monitors-changed', this._place_)]];
 
+        // entrance: cards float in one after another, meters fill from empty
+        this.box.get_children().forEach((c, i) => {
+            c.opacity = 0; c.translation_x = 40;
+            c.ease({opacity: 255, translation_x: 0, delay: 250 + i * 120, duration: 700, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+        });
+
         // interactive: lift on hover, click opens the matching app
         const apps = ['org.gnome.clocks.desktop', 'org.gnome.Weather.desktop', 'org.gnome.SystemMonitor.desktop'];
         this.box.reactive = true;

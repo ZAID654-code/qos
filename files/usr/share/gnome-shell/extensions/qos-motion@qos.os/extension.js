@@ -8,6 +8,8 @@ import GObject from 'gi://GObject';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
+import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick, with a small overshoot
@@ -60,6 +62,10 @@ export default class QosMotion extends Extension {
         guard('battery', () => this._battery());
         guard('frosted menus', () => this._frost());
         guard('settings watch', () => this._watchConf());
+        guard('menu stagger', () => this._stagger());
+        guard('osd', () => this._osd());
+        guard('unlock zoom', () => this._unlockZoom());
+        guard('startup intro', () => this._intro());
     }
 
     // ---- speed: Calm / Normal / Snappy for every GNOME animation
@@ -286,7 +292,10 @@ export default class QosMotion extends Extension {
 
     _onPower() {
         const v = this._upower?.get_cached_property('OnBattery');
+        const was = this._onBattery;
         this._onBattery = v ? v.unpack() : false;
+        if (this._powerSeen && was === true && this._onBattery === false) guard('charging', () => this._chargePop());
+        this._powerSeen = true;
         const em = Main.extensionManager;
         const enabled = () => global.settings.get_strv('enabled-extensions');
         if (this._onBattery && this._conf.batterySaver) {
@@ -300,7 +309,107 @@ export default class QosMotion extends Extension {
         }
     }
 
+    // ---- menu items cascade in, one after another (panel menus, quick settings tiles)
+    _stagger() {
+        this._inj.overrideMethod(PopupMenu.PopupMenu.prototype, 'open', orig => function (animate) {
+            const was = this.isOpen;
+            orig.call(this, animate);
+            if (was || !this.isOpen || !animate) return;
+            const box = this._grid ?? this.box;
+            if (!box) return;
+            const kids = box.get_children().filter(k => k.visible).slice(0, 18);
+            kids.forEach((k, i) => {
+                k.remove_transition('opacity'); k.remove_transition('translation-y');
+                k.opacity = 0; k.translation_y = -8;
+                k.ease({opacity: 255, translation_y: 0, delay: 30 + i * 16, duration: 260, mode: SETTLE});
+            });
+        });
+    }
+
+    // ---- volume / brightness pop-up springs in instead of fading
+    _osd() {
+        this._inj.overrideMethod(OsdWindow.OsdWindow.prototype, 'show', orig => function () {
+            const was = this.visible;
+            orig.call(this);
+            const b = this._hbox;
+            if (was || !b) return;
+            b.set_pivot_point(0.5, 0.5);
+            b.remove_all_transitions();
+            b.set_scale(0.82, 0.82); b.translation_y = 18;
+            b.ease({scale_x: 1, scale_y: 1, translation_y: 0, duration: 340, mode: SPRING});
+        });
+    }
+
+    // ---- unlocking: the desktop zooms gently into place
+    _unlockZoom() {
+        const shield = Main.screenShield;
+        if (!shield) return;
+        this._ids.push([shield, shield.connect('locked-changed', () => {
+            if (shield.locked || this._onBattery) return;
+            for (const a of [global.window_group, Main.layoutManager._backgroundGroup]) {
+                if (!a) continue;
+                a.set_pivot_point(0.5, 0.5);
+                a.remove_transition('scale-x'); a.remove_transition('scale-y');
+                a.set_scale(1.05, 1.05);
+                a.ease({scale_x: 1, scale_y: 1, duration: 620, mode: SETTLE});
+            }
+        })]);
+    }
+
+    // ---- after login: wallpaper settles from a slight zoom
+    _intro() {
+        const lm = Main.layoutManager;
+        if (!lm._startingUp) return;
+        const id = lm.connect('startup-complete', () => {
+            lm.disconnect(id);
+            const bg = lm._backgroundGroup;
+            if (!bg) return;
+            bg.set_pivot_point(0.5, 0.5);
+            bg.set_scale(1.08, 1.08);
+            bg.ease({scale_x: 1, scale_y: 1, duration: 1400, mode: SETTLE});
+        });
+    }
+
+    // ---- plug in the charger: a glowing capsule fills up to your battery level
+    _chargePop() {
+        Gio.DBusProxy.new_for_bus(Gio.BusType.SYSTEM, Gio.DBusProxyFlags.DO_NOT_AUTO_START, null,
+            'org.freedesktop.UPower', '/org/freedesktop/UPower/devices/DisplayDevice', 'org.freedesktop.UPower.Device', null,
+            (_o, res) => {
+                let pct = 0;
+                try { pct = Gio.DBusProxy.new_for_bus_finish(res).get_cached_property('Percentage')?.unpack() ?? 0; } catch (_e) {}
+                pct = Math.round(pct);
+                this._chargeCapsule?.destroy();
+                const mon = Main.layoutManager.primaryMonitor;
+                const cap = this._chargeCapsule = new St.BoxLayout({style_class: 'qos-charge', reactive: false});
+                const fill = new St.Widget({style_class: 'qos-charge-fill'});
+                const track = new St.Widget({style_class: 'qos-charge-track', layout_manager: new Clutter.BinLayout()});
+                fill.x_align = Clutter.ActorAlign.START;
+                track.add_child(fill);
+                cap.add_child(new St.Icon({icon_name: 'battery-full-charging-symbolic', style_class: 'qos-charge-icon'}));
+                const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;'});
+                col.add_child(new St.Label({style_class: 'qos-charge-label', text: pct ? `Charging · ${pct}%` : 'Charging'}));
+                col.add_child(track);
+                cap.add_child(col);
+                Main.layoutManager.uiGroup.add_child(cap);
+                cap.set_pivot_point(0.5, 0.5);
+                const place = () => cap.set_position(Math.round(mon.x + (mon.width - cap.width) / 2), Math.round(mon.y + mon.height - 90 - cap.height));
+                place();
+                cap.opacity = 0; cap.set_scale(0.6, 0.6);
+                cap.ease({opacity: 255, scale_x: 1, scale_y: 1, duration: 420, mode: SPRING, onComplete: () => {
+                    fill.ease({width: Math.max(6, track.width * (pct || 100) / 100), duration: 900, mode: SETTLE});
+                }});
+                fill.width = 6;
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, 2900, () => {
+                    if (this._chargeCapsule !== cap) return GLib.SOURCE_REMOVE;
+                    cap.ease({opacity: 0, scale_x: 0.85, scale_y: 0.85, duration: 260, mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                        onComplete: () => { cap.destroy(); if (this._chargeCapsule === cap) this._chargeCapsule = null; }});
+                    return GLib.SOURCE_REMOVE;
+                });
+            });
+    }
+
     disable() {
+        this._chargeCapsule?.destroy(); this._chargeCapsule = null;
         for (const b of this._frosted ?? []) { try { b.remove_effect_by_name('qos-blur'); b.remove_effect_by_name('qos-corners'); b.remove_style_class_name('qos-frosted'); } catch (_e) {} }
         this._frosted = [];
         this._inj?.clear();

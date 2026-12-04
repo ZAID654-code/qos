@@ -1,6 +1,15 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
-## New in this update
+## New: Motion 2 (more animation)
+1. **Menus cascade**: every panel menu and the quick settings tiles slide in one after another.
+2. **Volume / brightness pop-up** springs up instead of fading.
+3. **Unlock zoom**: after the password, your desktop zooms gently into place.
+4. **Login intro**: the wallpaper settles from a slight zoom when you sign in.
+5. **Desktop widgets float in** one after another.
+6. **Charger capsule**: plug in and a glowing green capsule pops up and fills to your battery %.
+(All of it pauses on battery saver; speed follows QOS Appearance → Motion.)
+
+## New in the last update
 1. **Lock screen like LunariaOS**: sharp wallpaper (no blur), date + big clock top-left, avatar + name + password pill at the bottom, ready to type straight away, settings button bottom-left, power button bottom-right.
 2. **Login screen**: QOS wallpaper through Ubuntu's own login-screen setting and the QOS login theme.
 3. **Office**: ONLYOFFICE, Word, Excel and PowerPoint style editors with the Microsoft-style ribbon. Opens .docx .xlsx .pptx by default. LibreOffice is removed (undo puts it back).

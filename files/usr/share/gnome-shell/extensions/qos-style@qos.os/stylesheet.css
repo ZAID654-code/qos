@@ -251,3 +251,10 @@
   border: 1px solid rgba(255,255,255,0.45); color: #ffffff; transition-duration: 160ms; }
 .qos-lock-round:hover { background-color: rgba(255,255,255,0.22); }
 .qos-lock-round:active { background-color: rgba(255,255,255,0.32); }
+/* charger plugged in */
+.qos-charge { spacing: 14px; padding: 14px 22px 14px 18px; border-radius: 999px; background-color: rgba(18,24,34,0.82);
+  border: 1px solid rgba(120,255,170,0.35); box-shadow: 0 10px 40px rgba(60,230,140,0.25); }
+.qos-charge-icon { icon-size: 26px; color: #7dffb0; }
+.qos-charge-label { color: #ffffff; font-size: 13pt; font-weight: 700; }
+.qos-charge-track { width: 180px; height: 6px; border-radius: 999px; background-color: rgba(255,255,255,0.14); }
+.qos-charge-fill { height: 6px; border-radius: 999px; background-gradient-direction: horizontal; background-gradient-start: #3be38a; background-gradient-end: #a6ffcf; }
