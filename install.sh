@@ -42,6 +42,7 @@ PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-ext
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
 libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
+tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor"
 for p in $PKGS; do
@@ -53,7 +54,7 @@ sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flat
 # ---- QOS files
 step "Installing QOS (theme, wallpapers, animations, apps)"
 sudo cp -r --no-preserve=ownership "$HERE/files/." / || die "Copy failed"
-sudo chmod 755 /usr/local/bin/qos-* /usr/local/bin/code
+sudo chmod 755 /usr/local/bin/qos /usr/local/bin/qos-* /usr/local/bin/code /usr/local/lib/qos/qos-root
 # QOS look is a layer inside the QOS extension (works on top of Ubuntu Yaru or GNOME Adwaita), no theme swap needed
 # bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
 qos_ext(){ # $1 = zip, $2 = uuid
@@ -120,6 +121,41 @@ qos_aurora2(){
   case "$L" in *qos-search*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
   ok "Orbit wallpaper for dark mode · Alt+Space opens search"
 }
+# QOS Toolkit: Files actions (every update) + shortcuts and handy defaults (once)
+qos_files_actions(){
+  mkdir -p "$HOME/.local/share/nautilus/scripts"; cp -f /usr/share/qos/nautilus-scripts/* "$HOME/.local/share/nautilus/scripts/" 2>/dev/null
+  sudo systemctl daemon-reload 2>/dev/null; [ -f /etc/qos/charge-limit ] && sudo systemctl enable qos-charge-limit.service >/dev/null 2>&1
+  ok "Files: right-click › Scripts has 17 QOS actions"
+}
+qos_kb(){ # id name command binding
+  local P=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/$1/
+  dconf write ${P}name "'$2'"; dconf write ${P}command "'$3'"; dconf write ${P}binding "'$4'"
+  local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
+  case "$L" in *"$P"*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
+}
+qos_toolkit(){
+  qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
+  qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
+  qos_kb qos-focus "Focus mode" "qos focus" "<Super><Shift>f"
+  qos_kb qos-pomodoro "Pomodoro" "qos pomodoro" "<Super><Alt>p"
+  qos_kb qos-dark "Light or dark" "qos dark" "<Super><Alt>d"
+  qos_kb qos-wall "Next wallpaper" "qos wallpaper" "<Super><Alt>w"
+  qos_kb qos-mixer "Volume per app" "pavucontrol" "<Super><Alt>v"
+  gsettings set org.gnome.desktop.wm.keybindings always-on-top "['<Super>t']" 2>/dev/null
+  gsettings set org.gnome.desktop.peripherals.touchpad tap-to-click true 2>/dev/null
+  gsettings set org.gnome.desktop.interface show-battery-percentage true 2>/dev/null
+  gsettings set org.gnome.mutter center-new-windows true 2>/dev/null
+  gsettings set org.gnome.desktop.wm.preferences resize-with-right-button true 2>/dev/null
+  gsettings set org.gtk.gtk4.Settings.FileChooser sort-directories-first true 2>/dev/null
+  gsettings set org.gnome.nautilus.preferences show-create-link true 2>/dev/null
+  gsettings set org.gnome.nautilus.preferences show-delete-permanently true 2>/dev/null
+  gsettings set org.gnome.desktop.privacy remove-old-trash-files true 2>/dev/null
+  gsettings set org.gnome.desktop.privacy remove-old-temp-files true 2>/dev/null
+  gsettings set org.gnome.desktop.privacy old-files-age 30 2>/dev/null
+  gsettings set org.gnome.desktop.sound allow-volume-above-100-percent true 2>/dev/null
+  gsettings set org.gnome.settings-daemon.plugins.power power-button-action 'interactive' 2>/dev/null
+  ok "Shortcuts: Super+Shift+T text from screen · Super+Shift+C colour · Super+Shift+F focus · Super+T on top · Super+Alt+P pomodoro"
+}
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
 sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
@@ -135,11 +171,14 @@ if [ "$UPDATE" = 1 ]; then
   mkdir -p "$HOME/.config/burn-my-windows/profiles"; cp -f /etc/skel/.config/burn-my-windows/profiles/qos.conf "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
   if ! grep -qx "aurora-v1" "$STATE/known-extensions" 2>/dev/null; then echo aurora-v1 >> "$STATE/known-extensions"; qos_aurora; fi
   if ! grep -qx "aurora-v2" "$STATE/known-extensions" 2>/dev/null; then echo aurora-v2 >> "$STATE/known-extensions"; qos_aurora2; fi
+  gsettings set org.gnome.shell disable-user-extensions false
+  qos_files_actions
+  if ! grep -qx "toolkit-v1" "$STATE/known-extensions" 2>/dev/null; then echo toolkit-v1 >> "$STATE/known-extensions"; qos_toolkit; rm -f "$HOME/.config/qos-welcome-done"; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
   SEEN="$STATE/known-extensions"; touch "$SEEN"
-  for e in qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
+  for e in qos-style@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
     grep -qx "$e" "$SEEN" && continue
     echo "$e" >> "$SEEN"
     case "$CUR" in *"'$e'"*) ;; *) CUR=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$CUR" "$e"); ok "New: $e";; esac
@@ -160,7 +199,7 @@ dconf load / < "$HERE/qos-ubuntu.dconf"
 dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
-for e in qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
+for e in qos-style@qos.os qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
   has "$e" && EXT+=("'$e'") || warn "extension $e not available"
@@ -169,9 +208,11 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
+qos_files_actions
+qos_toolkit
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
          org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do
@@ -198,4 +239,4 @@ ok "Done"
 echo -e "\n${G}${B}QOS is installed.${X}"
 echo "Font, wallpaper, theme, shortcuts and apps are active now. Nothing is closed, keep working."
 echo "The glass bar, animations and blur start the next time you restart or sign in (GNOME loads extensions at sign-in)."
-echo "Super+F = Index, Super+V = clipboard, Super+A = apps.   Changed your mind?  qos-switch-undo"
+echo "Type  qos  in a terminal for 30+ tools. Super+F = Index, Super+V = clipboard, Super+A = apps.   Changed your mind?  qos-switch-undo"

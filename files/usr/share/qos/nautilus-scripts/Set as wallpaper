@@ -1,0 +1,3 @@
+#!/bin/bash
+# QOS Files action
+IFS=$'\n'; for f in $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS; do gsettings set org.gnome.desktop.background picture-uri "file://$f"; gsettings set org.gnome.desktop.background picture-uri-dark "file://$f"; break; done

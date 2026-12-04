@@ -26,6 +26,11 @@ the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned
 - Lock screen: small date above a big clock, top-left; bold clock type
 - Orbit wallpaper for dark mode; Alt+Space opens search
 
+### Toolkit (new): 30+ real tools
+Type `qos` in a terminal. Copy text from anywhere on screen (Super+Shift+T), pick colours (Super+Shift+C), focus mode, pomodoro,
+battery health and an 80% charge limit, share Wi-Fi as a QR code, send files to your phone, update and clean everything,
+convert/compress/merge files, and 17 Files right-click actions. Full list: FEATURES-AURORA.md on the main branch (110 features).
+
 ## What changes
 - QOS Motion: menus pop open with a spring, quick-settings tiles squish when pressed, notifications slide in from the right, the lock-screen clock rises in while the wallpaper drifts, the play button morphs
 - Bar icons bounce on hover; launcher icons ripple in, with a Recent row and arrow-key navigation

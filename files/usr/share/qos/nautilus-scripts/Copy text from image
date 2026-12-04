@@ -1,0 +1,3 @@
+#!/bin/bash
+# QOS Files action
+IFS=$'\n'; for f in $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS; do t=$(tesseract "$f" - -l eng+ara 2>/dev/null || tesseract "$f" - 2>/dev/null); printf '%s' "$t" | wl-copy; notify-send -a QOS -i edit-copy 'Text copied' "${t:0:120}"; done

@@ -1,0 +1,8 @@
+{
+  "uuid": "qos-style@qos.os",
+  "name": "QOS Aurora Style",
+  "description": "The QOS Aurora look for the whole desktop and the lock screen. Style only, no code that can fail.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/ZAID654-code/qos"
+}

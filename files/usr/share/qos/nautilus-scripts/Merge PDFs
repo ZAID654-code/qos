@@ -1,0 +1,3 @@
+#!/bin/bash
+# QOS Files action
+IFS=$'\n'; qos merge-pdf $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS
