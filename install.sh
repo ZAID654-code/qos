@@ -45,7 +45,7 @@ libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks
 libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor
-fonts-inter gir1.2-webkit-6.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav"
+fonts-inter python3-gi-cairo gir1.2-webkit-6.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav"
 for p in $PKGS; do
   if dpkg -s "$p" >/dev/null 2>&1; then continue; fi
   if sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1; then ok "$p"; else warn "$p not available here, skipped"; fi
@@ -216,7 +216,10 @@ qos_lunaria3(){ # Lunaria 3: Tide wallpaper (light + dark), status pills, batter
     gsettings set org.gnome.shell.extensions.ding icon-size 'small' 2>/dev/null
     ok "Desktop icons on"
   fi
-  ok "Tide wallpaper, status pills, battery %"
+  F=$(gsettings get org.gnome.shell favorite-apps | sed "s/'org.gnome.Weather.desktop'/'os.qos.Weather.desktop'/")
+  case "$F" in *os.qos.Weather*) ;; *) F=$(echo "$F" | sed "s/]$/, 'os.qos.Weather.desktop']/");; esac
+  gsettings set org.gnome.shell favorite-apps "$F"
+  ok "Tide wallpaper, status pills, battery %, QOS Weather"
 }
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
@@ -304,7 +307,7 @@ qos_files_actions
 qos_toolkit
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
-         org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do
+         org.gnome.Software os.qos.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do
   for d in /usr/share/applications /usr/local/share/applications /var/lib/snapd/desktop/applications; do
     if [ -f "$d/$a.desktop" ]; then
       [ "$a" = code ] && [ ! -x /usr/share/code/code ] && break

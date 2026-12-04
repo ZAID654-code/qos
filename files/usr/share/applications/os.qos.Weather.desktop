@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Weather
+Comment=Live weather: the sky moves with the weather
+Exec=qos-weather
+Icon=qos-weather
+Terminal=false
+Categories=Utility;
+Keywords=weather;forecast;rain;snow;temperature;
+StartupWMClass=os.qos.Weather

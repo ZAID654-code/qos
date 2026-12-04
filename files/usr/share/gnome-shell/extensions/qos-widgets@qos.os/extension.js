@@ -94,7 +94,8 @@ export default class QosWidgets extends Extension {
             c.reactive = true; c.track_hover = true;
             c.connect('notify::hover', () => { c.set_pivot_point(0.5, 0.5); c.ease({scale_x: c.hover ? 1.03 : 1, scale_y: c.hover ? 1.03 : 1, duration: 220, mode: Clutter.AnimationMode.EASE_OUT_BACK}); });
             c.connect('button-release-event', () => {
-                const app = Shell.AppSystem.get_default().lookup_app(apps[i]) || (i === 0 ? Shell.AppSystem.get_default().lookup_app('org.gnome.Calendar.desktop') : null);
+                const sys = Shell.AppSystem.get_default();
+                const app = (i === 1 && sys.lookup_app('os.qos.Weather.desktop')) || sys.lookup_app(apps[i]) || (i === 0 ? Shell.AppSystem.get_default().lookup_app('org.gnome.Calendar.desktop') : null);
                 if (app) app.activate();
                 return Clutter.EVENT_STOP;
             });

@@ -1,31 +1,74 @@
 #!/usr/bin/python3
-"""QOS Index (c) 2026 Zaid: find any file on your drive as you type (Super+F)."""
+"""QOS Index (c) 2026 Zaid: find any file on your drive as you type (Super+F).
+LunariaOS-style: big search pill, type chips, a count line ("3 photos and 1 video"), photo thumbnails, recent files."""
 import os, subprocess, gi
-gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, Gio, GLib, Pango
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('Gdk', '4.0')
+from gi.repository import Gtk, Adw, Gio, GLib, Pango, Gdk
 
 HOME = GLib.get_home_dir()
+KINDS = [('all', 'All'), ('doc', 'Documents'), ('photo', 'Photos'), ('video', 'Videos'), ('music', 'Music'), ('folder', 'Folders')]
+DOC = ('.pdf', '.doc', '.docx', '.odt', '.txt', '.md', '.xlsx', '.xls', '.ods', '.csv', '.pptx', '.ppt', '.odp', '.rtf')
+
+CSS = '''
+.idx-search { font-size: 15pt; min-height: 46px; border-radius: 999px; padding: 0 18px; }
+.idx-chip { border-radius: 999px; padding: 4px 14px; font-weight: 700; border: 2px solid alpha(currentColor, 0.18); background: transparent; }
+.idx-chip:checked { background: @accent_bg_color; color: @accent_fg_color; border-color: alpha(white, 0.45); }
+.idx-count { font-size: 15pt; font-weight: 700; }
+.idx-sub { font-size: 9pt; font-weight: 800; letter-spacing: 1px; opacity: 0.55; }
+.idx-row { border-radius: 14px; }
+.idx-thumb { border-radius: 10px; }
+.idx-tile { border-radius: 18px; padding: 10px; background: alpha(currentColor, 0.05); }
+.idx-tile:hover { background: alpha(currentColor, 0.10); }
+'''
+
+
+def kind(p):
+    if os.path.isdir(p): return 'folder'
+    ct, _ = Gio.content_type_guess(p, None)
+    if ct.startswith('image/'): return 'photo'
+    if ct.startswith('video/'): return 'video'
+    if ct.startswith('audio/'): return 'music'
+    if p.lower().endswith(DOC) or ct.startswith('text/'): return 'doc'
+    return 'other'
+
 
 def search(q):
     q = q.strip()
     if len(q) < 2: return []
     out = []
     try:
-        r = subprocess.run(['plocate', '-i', '-l', '300', '--', q], capture_output=True, text=True, timeout=4)
+        r = subprocess.run(['plocate', '-i', '-l', '400', '--', q], capture_output=True, text=True, timeout=4)
         out = [l for l in r.stdout.splitlines() if l]
     except Exception: pass
-    # files in home that are newer than the last index
-    try:
+    try:  # files newer than the last index
         r = subprocess.run(['find', HOME, '-xdev', '-not', '-path', '*/.*', '-iname', f'*{q}*', '-mmin', '-1440'], capture_output=True, text=True, timeout=3)
         out = [l for l in r.stdout.splitlines() if l] + out
     except Exception: pass
-    seen, res = set(), []
-    home_first = sorted(dict.fromkeys(out), key=lambda p: (not p.startswith(HOME), '/.' in p, len(p)))
-    for p in home_first:
-        if p in seen or '/proc/' in p: continue
-        seen.add(p); res.append(p)
-        if len(res) >= 150: break
+    res = []
+    for p in sorted(dict.fromkeys(out), key=lambda p: (not p.startswith(HOME), '/.' in p, q.lower() not in os.path.basename(p).lower(), len(p))):
+        if '/proc/' in p or not os.path.exists(p): continue
+        res.append(p)
+        if len(res) >= 200: break
     return res
+
+
+def plural(n, word):
+    return f'{n} {word}' + ('' if n == 1 else 's')
+
+
+def thumb(p, size):
+    if kind(p) == 'photo' and os.path.getsize(p) < 40_000_000:
+        try:
+            tex = Gdk.Texture.new_from_filename(p)
+            pic = Gtk.Picture.new_for_paintable(tex); pic.set_content_fit(Gtk.ContentFit.COVER)
+            pic.set_size_request(size, size); pic.add_css_class('idx-thumb'); pic.set_overflow(Gtk.Overflow.HIDDEN)
+            return pic
+        except Exception: pass
+    ct, _ = Gio.content_type_guess(p, None)
+    img = Gtk.Image.new_from_gicon(Gio.content_type_get_icon('inode/directory' if os.path.isdir(p) else ct))
+    img.set_pixel_size(int(size * 0.8)); img.set_size_request(size, size)
+    return img
+
 
 class Index(Adw.Application):
     def __init__(self):
@@ -33,22 +76,62 @@ class Index(Adw.Application):
         self.connect('activate', self.on_activate)
 
     def on_activate(self, app):
-        win = Adw.ApplicationWindow(application=app, title='Index', default_width=720, default_height=520)
-        view = Adw.ToolbarView(); hb = Adw.HeaderBar()
-        self.entry = Gtk.SearchEntry(placeholder_text='Search every file on this computer', hexpand=True)
-        hb.set_title_widget(self.entry); view.add_top_bar(hb)
-        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE); self.list.add_css_class('navigation-sidebar')
+        if self.get_active_window(): return self.get_active_window().present()
+        prov = Gtk.CssProvider(); prov.load_from_string(CSS) if hasattr(prov, 'load_from_string') else prov.load_from_data(CSS.encode(), -1)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), prov, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        win = Adw.ApplicationWindow(application=app, title='Index', default_width=820, default_height=600)
+        view = Adw.ToolbarView(); hb = Adw.HeaderBar(); hb.set_title_widget(Gtk.Label(label='Index', css_classes=['heading']))
+        view.add_top_bar(hb)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=28, margin_end=28, margin_top=6)
+        self.entry = Gtk.SearchEntry(placeholder_text='Search every file on this computer', hexpand=True, css_classes=['idx-search'])
+        body.append(self.entry)
+        chips = Gtk.Box(spacing=8); self.kind = 'all'; first = None
+        for k, label in KINDS:
+            b = Gtk.ToggleButton(label=label, css_classes=['idx-chip'])
+            if first: b.set_group(first)
+            else: first = b; b.set_active(True)
+            b.connect('toggled', lambda btn, k=k: btn.get_active() and self.set_kind(k))
+            chips.append(b)
+        body.append(chips)
+        self.count = Gtk.Label(xalign=0, css_classes=['idx-count']); body.append(self.count)
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE, css_classes=['navigation-sidebar'])
         self.list.connect('row-activated', lambda _l, row: self.open(row.path))
-        self.status = Adw.StatusPage(icon_name='system-search-symbolic', title='Index', description='Type to find files, folders, photos and documents.')
-        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
         sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.list)
-        self.stack.add_named(self.status, 'empty'); self.stack.add_named(sc, 'list')
-        view.set_content(self.stack); win.set_content(view)
-        self._t = 0
+        self.recent = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=3, row_spacing=10, column_spacing=10, valign=Gtk.Align.START)
+        rs = Gtk.ScrolledWindow(vexpand=True); rbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        rbox.append(Gtk.Label(label='RECENT', xalign=0, css_classes=['idx-sub'])); rbox.append(self.recent); rs.set_child(rbox)
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, vexpand=True)
+        self.stack.add_named(rs, 'recent'); self.stack.add_named(sc, 'list')
+        self.stack.add_named(Adw.StatusPage(icon_name='system-search-symbolic', title='Nothing found', description='Try another word.'), 'none')
+        body.append(self.stack)
+        view.set_content(body); win.set_content(view)
+        self._t = 0; self._res = []
         self.entry.connect('search-changed', self.changed)
         self.entry.connect('activate', lambda *_: (r := self.list.get_row_at_index(0)) and self.open(r.path))
         key = Gtk.EventControllerKey(); key.connect('key-pressed', lambda c, k, *_: k == 0xff1b and win.close()); win.add_controller(key)
+        self.show_recent()
         win.present(); self.entry.grab_focus()
+        if os.environ.get('QOS_INDEX_Q'): self.entry.set_text(os.environ['QOS_INDEX_Q'])
+
+    def show_recent(self):
+        self.count.set_label('Recent files')
+        while (c := self.recent.get_child_at_index(0)): self.recent.remove(c)
+        items = [i for i in Gtk.RecentManager.get_default().get_items() if i.get_uri().startswith('file://')]
+        items.sort(key=lambda i: i.get_modified().to_unix() if hasattr(i.get_modified(), 'to_unix') else 0, reverse=True)
+        n = 0
+        for it in items:
+            p = Gio.File.new_for_uri(it.get_uri()).get_path()
+            if not p or not os.path.exists(p): continue
+            b = Gtk.Button(css_classes=['idx-tile', 'flat']); v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            v.append(thumb(p, 84)); l = Gtk.Label(label=os.path.basename(p), max_width_chars=12); l.set_ellipsize(Pango.EllipsizeMode.MIDDLE); v.append(l)
+            b.set_child(v); b.connect('clicked', lambda _b, p=p: self.open(p)); self.recent.append(b)
+            n += 1
+            if n >= 18: break
+        if not n: self.count.set_label('Type to find files, folders, photos and documents')
+        self.stack.set_visible_child_name('recent')
+
+    def set_kind(self, k):
+        self.kind = k; self.render()
 
     def changed(self, e):
         if self._t: GLib.source_remove(self._t)
@@ -57,25 +140,38 @@ class Index(Adw.Application):
     def do_search(self):
         self._t = 0
         q = self.entry.get_text()
+        if len(q.strip()) < 2:
+            self.show_recent(); return False
+        self._res = [(p, kind(p)) for p in search(q)]
+        self.render(); return False
+
+    def render(self):
+        if len(self.entry.get_text().strip()) < 2: return
         while (r := self.list.get_row_at_index(0)): self.list.remove(r)
-        res = search(q)
+        res = [(p, k) for p, k in self._res if self.kind == 'all' or k == self.kind]
+        c = {k: sum(1 for _, x in self._res if x == k) for k, _ in KINDS}
+        parts = [plural(c['photo'], 'photo'), plural(c['video'], 'video')]
+        if c['doc']: parts.append(plural(c['doc'], 'document'))
+        if c['folder']: parts.append(plural(c['folder'], 'folder'))
+        self.count.set_label(', '.join(parts[:-1]) + ' and ' + parts[-1])
         if not res:
-            self.status.set_title('No results' if q.strip() else 'Index'); self.stack.set_visible_child_name('empty'); return False
-        for p in res:
-            f = Gio.File.new_for_path(p)
-            ctype, _ = Gio.content_type_guess(p, None)
-            icon = Gio.content_type_get_icon('inode/directory' if os.path.isdir(p) else ctype)
-            row = Gtk.ListBoxRow(); row.path = p
-            box = Gtk.Box(spacing=12, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
-            img = Gtk.Image.new_from_gicon(icon); img.set_pixel_size(32); box.append(img)
-            txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            self.stack.set_visible_child_name('none'); return
+        for p, k in res:
+            row = Gtk.ListBoxRow(css_classes=['idx-row']); row.path = p
+            box = Gtk.Box(spacing=14, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+            box.append(thumb(p, 44))
+            txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
             n = Gtk.Label(label=os.path.basename(p) or p, xalign=0); n.set_ellipsize(Pango.EllipsizeMode.END); n.add_css_class('heading')
             d = Gtk.Label(label=os.path.dirname(p).replace(HOME, '~', 1), xalign=0); d.set_ellipsize(Pango.EllipsizeMode.MIDDLE); d.add_css_class('dim-label'); d.add_css_class('caption')
-            txt.append(n); txt.append(d); box.append(txt); row.set_child(box); self.list.append(row)
-        self.stack.set_visible_child_name('list'); return False
+            txt.append(n); txt.append(d); box.append(txt)
+            fb = Gtk.Button(icon_name='folder-open-symbolic', tooltip_text='Show in folder', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER)
+            fb.connect('clicked', lambda _b, p=p: self.open(os.path.dirname(p))); box.append(fb)
+            row.set_child(box); self.list.append(row)
+        self.stack.set_visible_child_name('list')
 
     def open(self, p):
         try: Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(p).get_uri(), None)
         except Exception: subprocess.Popen(['xdg-open', p])
+
 
 Index().run(None)
