@@ -1,5 +1,12 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
+## New: Depth (LunariaOS layered glass)
+1. **Glass that bends light**: the launcher, quick settings and calendar now refract what is behind them at the edges, with a coloured rim and light from the top-left (like LunariaOS "Aero glass").
+2. **Lit edges + deep shadows** on every menu, dialog, notification, widget and lock-screen control: bright top edge, darker bottom edge, soft shadow underneath.
+3. **Raised controls**: quick-settings tiles and buttons float above the glass; active tiles glow in your accent colour.
+4. **LunariaOS chips**: thick bright outlines on the launcher categories, glowing when selected.
+5. **DM Sans**: the same font LunariaOS uses, everywhere.
+
 ## New: QOS identity (the whole OS looks different)
 1. **QOS icons**: a full rounded icon set for every app and folder.
 2. **QOS cursor**: smooth rounded cursor with an animated spinner.

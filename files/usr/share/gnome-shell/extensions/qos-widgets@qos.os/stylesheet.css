@@ -26,3 +26,6 @@
 .qos-w-fill.warn { background-color: #f5a524; }
 .qos-w-fill.bad { background-color: #e5484d; }
 .qos-widget:hover { border-color: rgba(255, 255, 255, 0.26); }
+/* depth: lit top edge, deep shadow, lifts further on hover */
+.qos-widget { border-top-color: rgba(255,255,255,0.32); border-bottom-color: rgba(0,0,0,0.25); box-shadow: 0 18px 46px rgba(4,8,16,0.45); }
+.qos-widget:hover { box-shadow: 0 26px 60px rgba(4,8,16,0.55); }

@@ -185,6 +185,20 @@ qos_look2(){ # QOS identity: own icon set, cursor, font, accent
   gsettings set org.gnome.desktop.interface accent-color 'blue' 2>/dev/null
   gsettings set org.gnome.desktop.interface font-antialiasing 'grayscale' 2>/dev/null
 }
+qos_font(){ # LunariaOS uses DM Sans: same font everywhere (falls back to Inter)
+  mkdir -p "$HOME/.local/share/fonts"
+  for u in "https://github.com/google/fonts/raw/main/ofl/dmsans/DMSans%5Bopsz,wght%5D.ttf" \
+           "https://raw.githubusercontent.com/google/fonts/main/ofl/dmsans/DMSans%5Bopsz%2Cwght%5D.ttf"; do
+    curl -fsSL -o "$HOME/.local/share/fonts/DMSans-QOS.ttf" "$u" 2>/dev/null && break
+  done
+  fc-cache -f "$HOME/.local/share/fonts" >/dev/null 2>&1
+  if fc-list | grep -q "DM Sans"; then
+    gsettings set org.gnome.desktop.interface font-name 'DM Sans 11'
+    gsettings set org.gnome.desktop.interface document-font-name 'DM Sans 11'
+    gsettings set org.gnome.desktop.wm.preferences titlebar-font 'DM Sans Bold 11'
+    ok "QOS font (DM Sans, same as LunariaOS)"
+  else rm -f "$HOME/.local/share/fonts/DMSans-QOS.ttf"; fi
+}
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
   qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
@@ -228,6 +242,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "toolkit-v1" "$STATE/known-extensions" 2>/dev/null; then echo toolkit-v1 >> "$STATE/known-extensions"; qos_toolkit; rm -f "$HOME/.config/qos-welcome-done"; fi
   if ! grep -qx "apps-v1" "$STATE/known-extensions" 2>/dev/null; then echo apps-v1 >> "$STATE/known-extensions"; qos_apps; fi
   if ! grep -qx "look-v2" "$STATE/known-extensions" 2>/dev/null; then echo look-v2 >> "$STATE/known-extensions"; qos_look2; fi
+  if ! grep -qx "font-v1" "$STATE/known-extensions" 2>/dev/null; then echo font-v1 >> "$STATE/known-extensions"; qos_font; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -262,7 +277,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -286,6 +301,7 @@ dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/ter
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null
 gsettings set org.gnome.desktop.interface icon-theme 'Adwaita' 2>/dev/null
 qos_look2
+qos_font
 mkdir -p "$HOME/.config/burn-my-windows/profiles"
 cp -n /etc/skel/.config/burn-my-windows/profiles/* "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
 rm -f "$HOME/.config/qos-welcome-done"

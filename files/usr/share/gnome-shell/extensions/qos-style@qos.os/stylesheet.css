@@ -262,3 +262,39 @@
 .qos-island .notification-banner { border-radius: 30px; background-color: rgba(14,18,26,0.94); border: 1px solid rgba(255,255,255,0.10);
   box-shadow: 0 14px 44px rgba(0,0,0,0.40); margin-top: 8px; }
 .qos-island .notification-banner .message-title, .qos-island .notification-banner .message-body { color: #ffffff; }
+
+/* ================================================================ DEPTH (LunariaOS-style layered glass)
+   every surface: light catching the top edge, darker bottom edge, deep soft shadow underneath */
+.popup-menu-content, .candidate-popup-content, .datemenu-popover, .modal-dialog, .switcher-list,
+.osd-window, .end-session-dialog, .polkit-dialog, .run-dialog, .app-folder-dialog {
+  border: 1px solid rgba(255,255,255,0.10);
+  border-top-color: rgba(255,255,255,0.30);
+  border-bottom-color: rgba(0,0,0,0.30);
+  box-shadow: 0 22px 60px rgba(4,8,16,0.55);
+}
+.quick-settings, .qos-frosted {
+  border: 1px solid rgba(255,255,255,0.12);
+  border-top-color: rgba(255,255,255,0.34);
+  border-bottom-color: rgba(0,0,0,0.25);
+}
+/* raised controls: tiles, buttons and sliders sit above the glass */
+.quick-toggle, .quick-menu-toggle .quick-toggle, .quick-settings .icon-button, .quick-settings .button {
+  border: 1px solid rgba(255,255,255,0.08);
+  border-top-color: rgba(255,255,255,0.22);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.22);
+}
+.quick-toggle:checked, .quick-menu-toggle .quick-toggle:checked {
+  border-top-color: rgba(255,255,255,0.45);
+  box-shadow: 0 6px 18px rgba(61,126,255,0.38);
+}
+.quick-toggle:active, .quick-settings .icon-button:active { box-shadow: 0 1px 4px rgba(0,0,0,0.30); }
+.slider { -barlevel-border-width: 1px; -barlevel-border-color: rgba(255,255,255,0.14); }
+.popup-menu-item:hover, .popup-menu-item:focus { box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
+.message { border: 1px solid rgba(255,255,255,0.08); border-top-color: rgba(255,255,255,0.20); box-shadow: 0 6px 18px rgba(0,0,0,0.28); }
+.notification-banner { border-top-color: rgba(255,255,255,0.30); }
+/* lock screen: clock floats above the wallpaper, pill and round buttons lit from above */
+.unlock-dialog-clock-time { text-shadow: 0 8px 34px rgba(0,0,0,0.30); }
+.unlock-dialog .login-dialog-prompt-entry, .qos-lock-round { border-top-color: rgba(255,255,255,0.62); box-shadow: 0 8px 24px rgba(0,0,0,0.28); }
+/* bar: a floating shelf */
+#dashtopanelScrollview .dash-item-container .show-apps:hover .overview-icon,
+.dashtopanelMainPanel .dash-item-container .app-well-app:hover .overview-icon { box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
