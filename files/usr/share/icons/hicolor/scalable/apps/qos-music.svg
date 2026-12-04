@@ -1,12 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f8f"/><stop offset="0.55" stop-color="#b45cff"/><stop offset="1" stop-color="#5b7cff"/></linearGradient>
-    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  </defs>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#g)"/>
-  <rect x="8" y="8" width="112" height="112" rx="28" fill="url(#s)"/>
-  <path d="M54 36 L90 29 V78" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M54 36 V86" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
-  <ellipse cx="44" cy="88" rx="12" ry="10" fill="#fff"/>
-  <ellipse cx="80" cy="80" rx="12" ry="10" fill="#fff"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs>
+<linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".28"/></filter>
+<filter id="s2" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#000" flood-opacity=".25"/></filter>
+<linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff5f9b"/><stop offset="1" stop-color="#7b3df0"/></linearGradient></defs><g filter="url(#sh)"><rect x="10" y="10" width="108" height="108" rx="28" fill="url(#bg)"/></g><circle cx="64" cy="64" r="38" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3"/><g filter="url(#s2)"><path d="M56 38l30-7v46" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 38v48" stroke="#fff" stroke-width="7" stroke-linecap="round"/><ellipse cx="46" cy="88" rx="12" ry="10" fill="#fff"/><ellipse cx="76" cy="79" rx="12" ry="10" fill="#fff"/></g><rect x="10" y="10" width="108" height="108" rx="28" fill="url(#hl)"/><rect x="10.5" y="10.5" width="107" height="107" rx="27.5" fill="none" stroke="#fff" stroke-opacity=".35"/></svg>

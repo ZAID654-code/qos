@@ -352,7 +352,7 @@ def c_info(_a):
     du = shutil.disk_usage('/')
     gpu = next((l.split(': ', 1)[1] for l in sh('lspci').splitlines() if 'VGA' in l or '3D' in l), '?') if have('lspci') else '?'
     up = int(float(Path('/proc/uptime').read_text().split()[0]) // 60)
-    print(f"""   ☾  QOS Aurora  on {os_.get('PRETTY_NAME', '').strip('"')}
+    print(f"""   ☾  QOS Beta 1  on {os_.get('PRETTY_NAME', '').strip('"')}
    CPU    {cpu}
    GPU    {gpu}
    RAM    {mem} GB

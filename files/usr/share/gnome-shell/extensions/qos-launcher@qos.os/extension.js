@@ -194,7 +194,7 @@ class Launcher {
             const l = new St.Label({style_class: 'qos-app-label', text: app.get_name(), x_align: Clutter.ActorAlign.CENTER});
             l.clutter_text.set_ellipsize(3); box.add_child(l);
             const b = new St.Button({style_class: 'qos-app', child: box, can_focus: true, reactive: true});
-            b.connect('clicked', () => this._launch(app));
+            b.connect('clicked', () => this._launch(app, b));
             b.set_pivot_point(0.5, 0.5);
             b.connect('notify::hover', () => { if (!b.pressed) b.ease({translation_y: b.hover ? -4 : 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_BACK}); });
             b.connect('notify::pressed', () => b.ease({scale_x: b.pressed ? 0.92 : 1, scale_y: b.pressed ? 0.92 : 1, duration: b.pressed ? 80 : 240,
@@ -206,7 +206,19 @@ class Launcher {
             return b;
     }
 
-    _launch(app) {
+    _launch(app, from = null) {
+        // launch burst: the icon grows out of the launcher and dissolves while the app opens
+        try {
+            const icon = from?.get_child?.()?.get_first_child?.();
+            if (icon?.mapped) {
+                const [x, y] = icon.get_transformed_position();
+                const c = new Clutter.Clone({source: icon, reactive: false});
+                Main.layoutManager.uiGroup.add_child(c);
+                c.set_position(Math.round(x), Math.round(y)); c.set_size(icon.width, icon.height);
+                c.set_pivot_point(0.5, 0.5);
+                c.ease({scale_x: 2.6, scale_y: 2.6, opacity: 0, duration: 460, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: () => c.destroy()});
+            }
+        } catch (_e) {}
         this.close();
         app.open_new_window(-1);
     }

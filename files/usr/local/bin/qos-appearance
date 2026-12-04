@@ -17,6 +17,7 @@ EFFECTS = os.path.join(HOME, '.config/qos/effects.json')
 USER_WALLS = os.path.join(HOME, '.local/share/backgrounds/qos-user')
 THEME_FILE = os.path.join(HOME, '.config/qos/theme')
 THEME_CSS = os.path.join(HOME, '.config/qos/theme.css')
+WALL_CONF = os.path.join(HOME, '.config/qos/wallpaper.json')
 THUMBS = '/usr/share/qos/themes'
 # one click = the whole look: mode, accent, wallpapers, lock layout, glass, corners, taskbar
 THEMES = [
@@ -344,7 +345,7 @@ class Win(Adw.ApplicationWindow):
         self.search.connect('search-changed', on_search)
         sbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); sbox.append(self.search)
         sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.side); sbox.append(sc); sv.set_content(sbox)
-        foot = Gtk.Label(label='QOS Aurora', css_classes=['dim-label', 'caption'], margin_bottom=10); sv.add_bottom_bar(foot)
+        foot = Gtk.Label(label='QOS Beta 1', css_classes=['dim-label', 'caption'], margin_bottom=10); sv.add_bottom_bar(foot)
         self.split = Adw.NavigationSplitView(min_sidebar_width=200, max_sidebar_width=230)
         self.split.set_sidebar(Adw.NavigationPage(title='QOS', child=sv))
         self.toasts.set_child(self.nav)
@@ -704,7 +705,7 @@ class Win(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup()
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, halign=Gtk.Align.CENTER, margin_top=18, margin_bottom=10)
         logo = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); logo.set_pixel_size(96); box.append(logo)
-        box.append(Gtk.Label(label='QOS Aurora', css_classes=['title-1'])); box.append(Gtk.Label(label='Made by Zaid · github.com/ZAID654-code/qos', css_classes=['dim-label']))
+        box.append(Gtk.Label(label='QOS Beta 1', css_classes=['title-1'])); box.append(Gtk.Label(label='Made by Zaid · github.com/ZAID654-code/qos', css_classes=['dim-label']))
         g.add(box); page.add(g)
         info = Adw.PreferencesGroup()
         def out(*a):
@@ -790,6 +791,21 @@ class Win(Adw.ApplicationWindow):
             b = Gtk.Button(child=ov, css_classes=['wall', 'flat'] + (['selected'] if cur.endswith(f) else []))
             b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); flow.append(b); self.walls[path] = b
         g3.add(flow); page.add(g3)
+        # wallpaper style: dim, blur, day & night
+        gw = Adw.PreferencesGroup(title='Wallpaper style', description='Changes are made on a copy: your pictures stay as they are')
+        try: ws = json.load(open(WALL_CONF))
+        except (OSError, ValueError): ws = {}
+        def spin_row(title, sub, key, lo, hi, dv):
+            r = Adw.SpinRow.new_with_range(lo, hi, 5 if hi > 20 else 1); r.set_title(title); r.set_subtitle(sub); r.set_value(ws.get(key, dv))
+            r.connect('notify::value', lambda rr, _p: self.wall_style(key, int(rr.get_value()))); gw.add(r)
+        spin_row('Dim', 'Darker wallpaper, easier on the eyes (percent)', 'dim', 0, 70, 0)
+        spin_row('Blur', 'Soft-focus wallpaper (strength)', 'blur', 0, 40, 0)
+        dn = Adw.SwitchRow(title='Day and night', subtitle='Light mode and its wallpaper by day, dark mode by night',
+                           active=os.path.exists(os.path.join(HOME, '.config/systemd/user/timers.target.wants/qos-autodark.timer')))
+        dn.connect('notify::active', lambda r, _p: run_bg('qos', 'autodark', 'on' if r.get_active() else 'off')); gw.add(dn)
+        rs = Adw.ActionRow(title='Reset style', activatable=True); rs.add_suffix(Gtk.Image(icon_name='edit-undo-symbolic'))
+        rs.connect('activated', lambda *_: (self.wall_style('dim', 0), self.wall_style('blur', 0), self.nav.replace([self.main_page()]))); gw.add(rs)
+        page.add(gw)
         try: mine = sorted(f for f in os.listdir(USER_WALLS) if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')))
         except OSError: mine = []
         if mine:
@@ -835,6 +851,51 @@ class Win(Adw.ApplicationWindow):
         cur = self.iface.get_string('accent-color')
         for n, b in self.accent_btns.items():
             (b.add_css_class if n == cur else b.remove_css_class)('selected')
+
+    def wall_style(self, key, val):
+        try: ws = json.load(open(WALL_CONF))
+        except (OSError, ValueError): ws = {}
+        ws[key] = val
+        bg = Gio.Settings.new('org.gnome.desktop.background')
+        cur = Gio.File.new_for_uri(bg.get_string('picture-uri-dark')).get_path() or ''
+        if cur and '/.styled-' not in cur: ws['base'] = cur
+        os.makedirs(os.path.dirname(WALL_CONF), exist_ok=True); json.dump(ws, open(WALL_CONF, 'w'), indent=1)
+        if getattr(self, '_wall_t', 0): GLib.source_remove(self._wall_t)
+        self._wall_t = GLib.timeout_add(500, self._wall_render)
+
+    def _wall_render(self):
+        self._wall_t = 0
+        try: ws = json.load(open(WALL_CONF))
+        except (OSError, ValueError): return False
+        base = ws.get('base')
+        if not base or not os.path.exists(base): self.toast_msg('Pick a wallpaper first'); return False
+        dim, blur = ws.get('dim', 0), ws.get('blur', 0)
+        bg = Gio.Settings.new('org.gnome.desktop.background')
+        if not dim and not blur:
+            bg.set_string('picture-uri-dark', 'file://' + base); return False
+        import shutil
+        tool = shutil.which('magick') or shutil.which('convert')
+        if not tool: self.toast_msg('Needs ImageMagick (run qos-switch-update)'); return False
+        os.makedirs(USER_WALLS, exist_ok=True)
+        out = os.path.join(USER_WALLS, f'.styled-{GLib.get_monotonic_time()}.jpg')
+        for old in os.listdir(USER_WALLS):
+            if old.startswith('.styled-'):
+                try: os.remove(os.path.join(USER_WALLS, old))
+                except OSError: pass
+        args = [tool, base, '-resize', '2560x1440^']
+        if blur: args += ['-blur', f'0x{blur}']
+        if dim: args += ['-fill', 'black', '-colorize', f'{dim}%']
+        args += ['-quality', '93', out]
+        def done(pid, status):
+            if os.path.exists(out):
+                bg.set_string('picture-uri-dark', 'file://' + out)
+                if self.iface.get_string('color-scheme') != 'prefer-dark': bg.set_string('picture-uri', 'file://' + out)
+                self.toast_msg('Wallpaper style applied')
+        try:
+            pid, *_ = GLib.spawn_async(args, flags=GLib.SpawnFlags.DO_NOT_REAP_CHILD | GLib.SpawnFlags.SEARCH_PATH)
+            GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, done)
+        except GLib.Error as e: self.toast_msg(str(e))
+        return False
 
     def add_image(self, *_, then_theme=False):
         dlg = Gtk.FileDialog(title='Add a wallpaper')

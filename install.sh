@@ -58,6 +58,12 @@ sudo cp -r --no-preserve=ownership "$HERE/files/." / || die "Copy failed"
 sudo chmod 755 /usr/local/bin/qos /usr/local/bin/qos-* /usr/local/bin/code /usr/local/lib/qos/qos-root /usr/local/lib/qos/qos-gdm
 # login screen (GDM): Aurora design on top of this system's own login theme, rebuilt every install/update
 sudo /usr/local/lib/qos/qos-gdm install 2>&1 | sed "s/^/  /"
+# app icons: refresh the icon cache every time (new QOS icons show up), and put QOS's own icons into the QOS icon theme
+sudo gtk-update-icon-cache -q -f /usr/share/icons/hicolor 2>/dev/null
+for v in QOS QOS-dark QOS-light; do
+  D="$HOME/.local/share/icons/$v/scalable/apps"
+  [ -d "$D" ] && cp -f /usr/share/qos/icons/apps/*.svg "$D/" 2>/dev/null && gtk-update-icon-cache -q -f "$HOME/.local/share/icons/$v" 2>/dev/null
+done
 # QOS look is a layer inside the QOS extension (works on top of Ubuntu Yaru or GNOME Adwaita), no theme swap needed
 # bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
 qos_ext(){ # $1 = zip, $2 = uuid
@@ -308,6 +314,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lunaria-v4" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v4 >> "$STATE/known-extensions"; qos_lunaria4; fi
   if ! grep -qx "silk-v1" "$STATE/known-extensions" 2>/dev/null; then echo silk-v1 >> "$STATE/known-extensions"; qos_silk; fi
   if ! grep -qx "halo-v1" "$STATE/known-extensions" 2>/dev/null; then echo halo-v1 >> "$STATE/known-extensions"; qos_halo; fi
+  if ! grep -qx "beta-1" "$STATE/known-extensions" 2>/dev/null; then echo beta-1 >> "$STATE/known-extensions"; rm -f "$HOME/.config/qos-welcome-done"; ok "QOS Beta 1"; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -342,7 +349,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions

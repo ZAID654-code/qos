@@ -67,6 +67,7 @@ export default class QosMotion extends Extension {
         guard('unlock zoom', () => this._unlockZoom());
         guard('startup intro', () => this._intro());
         guard('effects', () => this._effects());
+        guard('mode reveal', () => this._modeReveal());
     }
 
     // ---- speed: Calm / Normal / Snappy for every GNOME animation
@@ -358,6 +359,35 @@ export default class QosMotion extends Extension {
             if (shield.locked) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, play);
         })]);
         if (shield.locked) play();
+
+        // unlock: a halo ring bursts out of the sign-in card, the lock screen zooms past you, the desktop settles in
+        this._inj.overrideMethod(shield, '_continueDeactivate', orig => function (animate) {
+            const group = this._lockDialogGroup;
+            const card = this._dialog?._authPrompt;
+            let cx = global.stage.width / 2, cy = global.stage.height * 0.72;
+            try { if (card?.mapped) { const [x, y] = card.get_transformed_position(); cx = x + card.width / 2; cy = y + card.height / 2; } } catch (_e) {}
+            orig.call(this, animate);
+            if (!animate || !group?.get_transition?.('translation-y')) return;
+            group.remove_transition('translation-y');
+            group.translation_y = 0;
+            group.set_pivot_point(cx / Math.max(1, global.stage.width), cy / Math.max(1, global.stage.height));
+            // the ring
+            const ring = new St.Widget({style_class: 'qos-unlock-ring', width: 120, height: 120, reactive: false});
+            Main.layoutManager.uiGroup.add_child(ring);
+            ring.set_position(Math.round(cx - 60), Math.round(cy - 60));
+            ring.set_pivot_point(0.5, 0.5); ring.set_scale(0.4, 0.4); ring.opacity = 255;
+            ring.ease({scale_x: 9, scale_y: 9, opacity: 0, duration: 700, mode: Clutter.AnimationMode.EASE_OUT_CUBIC, onComplete: () => ring.destroy()});
+            // the lock screen flies past, the desktop comes forward
+            group.ease({scale_x: 1.18, scale_y: 1.18, opacity: 0, duration: 520, mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                onComplete: () => { group.set_scale(1, 1); group.opacity = 255; this._completeDeactivate(); }});
+            for (const a of [global.window_group, Main.layoutManager._backgroundGroup]) {
+                if (!a) continue;
+                a.set_pivot_point(0.5, 0.5); a.remove_transition('scale-x'); a.remove_transition('scale-y');
+                a.set_scale(0.9, 0.9); a.opacity = 0;
+                a.ease({scale_x: 1, scale_y: 1, opacity: 255, delay: 140, duration: 620, mode: SETTLE});
+            }
+            Main.screenShield._qosZoomed = true;
+        });
     }
 
     // ---- frosted glass behind quick settings and the calendar (blur of whatever is behind, rounded)
@@ -448,6 +478,7 @@ export default class QosMotion extends Extension {
         if (!shield) return;
         this._ids.push([shield, shield.connect('locked-changed', () => {
             if (shield.locked || this._onBattery) return;
+            if (shield._qosZoomed) { shield._qosZoomed = false; return; } // the unlock animation already did it
             for (const a of [global.window_group, Main.layoutManager._backgroundGroup]) {
                 if (!a) continue;
                 a.set_pivot_point(0.5, 0.5);
@@ -551,6 +582,71 @@ export default class QosMotion extends Extension {
         };
         build();
         this._cornerMonId = Main.layoutManager.connect('monitors-changed', build);
+    }
+
+    // ---- light <-> dark: the new look spreads out in a glowing circle from where you clicked
+    _modeReveal() {
+        const src = new TextDecoder().decode(GLib.file_get_contents(this.path + '/reveal.glsl')[1]);
+        const Reveal = GObject.registerClass(class QosReveal extends Clutter.ShaderEffect {
+            _init() { super._init(); this.set_shader_source(src); this.r = 0; this.cx = 0; this.cy = 0; }
+            vfunc_paint_target(node, ctx) {
+                const [w, h] = this.get_actor().get_size();
+                for (const [k, v] of [['W', w], ['H', h], ['cx', this.cx], ['cy', this.cy], ['r', this.r]]) this.set_uniform_value(k, fl(v));
+                super.vfunc_paint_target(node, ctx);
+            }
+        });
+        const snap = (x, y) => {
+            if (this._snapBusy) return;
+            this._snapBusy = true;
+            try {
+                new Shell.Screenshot().screenshot_stage_to_content((o, res) => {
+                    this._snapBusy = false;
+                    try { const [content] = o.screenshot_stage_to_content_finish(res); this._snap = {content, x, y, t: GLib.get_monotonic_time()}; } catch (_e) {}
+                });
+            } catch (_e) { this._snapBusy = false; }
+        };
+        // 1. the Dark Style button in quick settings: take the picture when it is pressed
+        const hookQs = () => {
+            for (const t of Main.panel.statusArea.quickSettings?.menu?._grid?.get_children() ?? []) {
+                const name = t.constructor?.name ?? '';
+                if (t._qosReveal || !(name.includes('DarkMode') || t.title === 'Dark Style' || t.title === 'Dark Mode')) continue;
+                t._qosReveal = true;
+                t.connect('notify::pressed', () => { if (t.pressed) { const [x, y] = t.get_transformed_position(); snap(x + t.width / 2, y + t.height / 2); } });
+            }
+        };
+        hookQs();
+        const qsm = Main.panel.statusArea.quickSettings?.menu;
+        if (qsm) this._ids.push([qsm, qsm.connect('open-state-changed', (_m, open) => { if (open) hookQs(); })]);
+        // 2. QOS Settings (mode cards, themes): take the picture on each click inside it
+        this._ids.push([global.stage, global.stage.connect('captured-event', (_a, ev) => {
+            if (ev.type() !== Clutter.EventType.BUTTON_PRESS) return Clutter.EVENT_PROPAGATE;
+            const w = global.display.get_focus_window();
+            if (w && (w.get_wm_class() ?? '').toLowerCase().includes('qos.appearance')) { const [x, y] = ev.get_coords(); snap(x, y); }
+            return Clutter.EVENT_PROPAGATE;
+        })]);
+        // 3. when the mode really changes, play the reveal over the old picture
+        this._iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        this._bgs = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
+        const play = () => {
+            const sn = this._snap; this._snap = null;
+            if (!sn || GLib.get_monotonic_time() - sn.t > 2500000 || !this._iface.get_boolean('enable-animations')) return;
+            const cover = new Clutter.Actor({content: sn.content, reactive: false, x: 0, y: 0, width: global.stage.width, height: global.stage.height});
+            const fx = new Reveal(); fx.cx = sn.x; fx.cy = sn.y; fx.r = 0;
+            cover.add_effect(fx);
+            Main.layoutManager.uiGroup.add_child(cover);
+            Main.layoutManager.uiGroup.set_child_above_sibling(cover, null);
+            const far = Math.hypot(Math.max(sn.x, global.stage.width - sn.x), Math.max(sn.y, global.stage.height - sn.y)) + 40;
+            const tl = new Clutter.Timeline({actor: cover, duration: 820});
+            tl.set_progress_mode(Clutter.AnimationMode.EASE_IN_OUT_CUBIC);
+            tl.connect('new-frame', () => { fx.r = far * tl.get_progress(); cover.queue_redraw(); });
+            tl.connect('completed', () => cover.destroy());
+            // a short wait so apps (and a new wallpaper) can paint underneath before the circle opens
+            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => { tl.start(); return GLib.SOURCE_REMOVE; });
+        };
+        // light/dark, a new theme or a new wallpaper: all reveal the same way
+        this._ids.push([this._iface, this._iface.connect('changed::color-scheme', play)]);
+        this._ids.push([this._bgs, this._bgs.connect('changed::picture-uri', play)]);
+        this._ids.push([this._bgs, this._bgs.connect('changed::picture-uri-dark', play)]);
     }
 
     disable() {

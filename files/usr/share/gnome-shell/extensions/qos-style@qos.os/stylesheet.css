@@ -338,3 +338,5 @@
   box-shadow: 0 18px 50px rgba(0,0,0,0.35); }
 .unlock-dialog .qos-signin-card .login-dialog-prompt-entry { width: 280px; }
 .qos-lock-layout-qos .qos-lock-round { border-radius: 999px; }
+/* unlock: the halo ring that bursts from the sign-in card */
+.qos-unlock-ring { border-radius: 999px; border: 3px solid rgba(170,200,255,0.95); box-shadow: 0 0 40px rgba(120,170,255,0.65); background-color: rgba(120,170,255,0.06); }

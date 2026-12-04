@@ -1,4 +1,13 @@
-# QOS Switch — features (LunariaOS-style, on top of Ubuntu)
+# QOS Beta 1 — features
+
+## New in Beta 1: real animations
+- **Unlock**: after your password, a glowing halo ring bursts out of the sign-in card, the lock screen flies past you and the desktop settles in.
+- **Light / dark, themes and wallpapers**: the new look spreads out in a glowing circle from where you clicked (quick settings Dark Style, QOS Settings mode cards, themes, wallpapers).
+- **Launching an app** from the launcher: its icon grows out and dissolves while the app opens.
+- **Lock screen**: chips float up one by one, the sign-in card springs in.
+- **Wallpaper style** in QOS Settings › Appearance: Dim, Blur, Day and night (made on a copy, your pictures stay the same).
+- **New QOS app icons**: QOS Settings, Weather, Music, Index, Hub, Welcome.
+- Sharper wallpapers (2560 px, high quality) and icons that always show up after an update.
 
 ## New: QOS Halo (our own identity)
 - **Halo wallpapers**: a glowing ring rising like a planet horizon, light spilling into the sky. QOS's own artwork, 5 moods (night, violet, light, ember, mint).
