@@ -128,7 +128,7 @@ name='QOS'
 
 [org/gnome/shell/extensions/dash-to-panel]
 extension-version=9999
-show-apps-icon-file='/usr/share/pixmaps/qos-mark.svg'
+show-apps-icon-file='/usr/share/pixmaps/qos-mark-bar.svg'
 show-apps-icon-side-padding=10
 panel-position='BOTTOM'
 panel-size=48

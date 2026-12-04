@@ -84,7 +84,7 @@ class Welcome(Adw.Application):
         car.append(self.page('Get your apps', 'One click opens them in Software. More on Flathub.', grid))
         # 5 more
         more = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, halign=Gtk.Align.CENTER)
-        for label, cmd in (('Bring files from Windows or Ubuntu', ['qos-import']), ('Extensions', ['extension-manager']),
+        for label, cmd in (('Appearance and lock screen', ['qos-appearance']), ('Bring files from Windows or Ubuntu', ['qos-import']), ('Extensions', ['extension-manager']),
                            ('Tweaks: fonts, themes, buttons', ['gnome-tweaks']), ('Install VS Code', ['qos-get-code'])):
             b = Gtk.Button(label=label); b.add_css_class('pill'); b.set_size_request(300, -1)
             b.connect('clicked', lambda _b, c=cmd: subprocess.Popen(c)); more.append(b)
