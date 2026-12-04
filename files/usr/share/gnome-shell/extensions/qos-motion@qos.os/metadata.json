@@ -1,0 +1,8 @@
+{
+  "uuid": "qos-motion@qos.os",
+  "name": "QOS Motion",
+  "description": "QOS's motion system: springy menus and toggles, notifications that slide in, lock screen entrance, animation speed, and battery saver for heavy effects.",
+  "shell-version": ["46", "47", "48", "49", "50", "51"],
+  "session-modes": ["user", "unlock-dialog"],
+  "url": "https://github.com/ZAID654-code/qos"
+}

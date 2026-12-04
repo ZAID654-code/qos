@@ -15,6 +15,11 @@ Or download the zip in the browser, unzip, open a terminal in the `qos-switch` f
 It asks for your password once and takes a few minutes. It never logs you out: the look and apps apply right away, the glass bar and animations start next time you restart.
 
 ## What changes
+- QOS Motion: menus pop open with a spring, quick-settings tiles squish when pressed, notifications slide in from the right, the lock-screen clock rises in while the wallpaper drifts, the play button morphs
+- Bar icons bounce on hover; launcher icons ripple in, with a Recent row and arrow-key navigation
+- Animation speed (Calm / Normal / Snappy) and Battery saver for heavy effects, in Appearance › Motion
+- QOS boot logo: the moon glows on slate while the laptop starts
+- 3 new wallpapers: Dawn, Dusk, Midnight
 - QOS look: Manrope font, sky dynamic wallpaper, floating glass bar (Dash to Panel + QOS lens), QOS shell theme, lock screen
 - LunariaOS-style launcher: the start button opens a glass pop-up with search and category chips
 - Animations: wobbly windows when you drag, 3D Coverflow Alt-Tab, windows glide in/out, Magic Lamp minimise, 3D desktop cube, blur

@@ -9,3 +9,7 @@ dconf reset -f /
 dconf load / < "$S/original.dconf"
 sudo rm -f /etc/xdg/autostart/qos-welcome.desktop /etc/default/grub.d/99-qos.cfg && sudo update-grub >/dev/null 2>&1
 echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (harmless); your files were never touched."
+# boot logo back to Ubuntu's
+if [ -f /usr/share/plymouth/themes/qos/qos.plymouth ]; then
+  sudo update-alternatives --remove default.plymouth /usr/share/plymouth/themes/qos/qos.plymouth >/dev/null 2>&1 && sudo update-initramfs -u >/dev/null 2>&1
+fi

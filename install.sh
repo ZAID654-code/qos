@@ -85,19 +85,33 @@ if [ -f /etc/default/grub ]; then
   printf 'GRUB_DEFAULT=saved\nGRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\nGRUB_DISABLE_OS_PROBER=false\n' | sudo tee /etc/default/grub.d/99-qos.cfg >/dev/null
   sudo update-grub >/dev/null 2>&1 && ok "Boot menu: QOS + Windows, 5 seconds"
 fi
+# QOS boot logo (Plymouth): the moon glows on slate. Once per version; rebuilding the boot image takes about a minute.
+qos_boot(){
+  local T=/usr/share/plymouth/themes/qos
+  [ -d /usr/share/plymouth/themes ] && [ -f "$T/qos.plymouth" ] && command -v update-alternatives >/dev/null || return 0
+  for f in entry bullet lock capslock keyboard keymap-render; do
+    [ -f "$T/$f.png" ] || { for src in spinner bgrt; do [ -f "/usr/share/plymouth/themes/$src/$f.png" ] && { sudo cp "/usr/share/plymouth/themes/$src/$f.png" "$T/"; break; }; done; }
+  done
+  sudo update-alternatives --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$T/qos.plymouth" 150 >/dev/null 2>&1
+  sudo update-alternatives --set default.plymouth "$T/qos.plymouth" >/dev/null 2>&1 || return 0
+  echo "  … rebuilding boot image for the new logo (about a minute)"
+  sudo update-initramfs -u >/dev/null 2>&1 && ok "Boot logo: QOS"
+}
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
 sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
+[ "$UPDATE" = 1 ] || qos_boot
 ok "QOS files in place"
 
 if [ "$UPDATE" = 1 ]; then
   step "Update: keeping your settings, dock and extension choices as they are"
   dconf load / < "$HERE/qos-look.dconf" && ok "LunariaOS-style bar look applied"
+  if ! grep -qx "boot-logo-v1" "$STATE/known-extensions" 2>/dev/null; then echo boot-logo-v1 >> "$STATE/known-extensions"; qos_boot; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
   SEEN="$STATE/known-extensions"; touch "$SEEN"
-  for e in qos-launcher@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
+  for e in qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
     grep -qx "$e" "$SEEN" && continue
     echo "$e" >> "$SEEN"
     case "$CUR" in *"'$e'"*) ;; *) CUR=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$CUR" "$e"); ok "New: $e";; esac
@@ -118,7 +132,7 @@ dconf load / < "$HERE/qos-ubuntu.dconf"
 dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
-for e in qos@qos.os qos-launcher@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
+for e in qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
   has "$e" && EXT+=("'$e'") || warn "extension $e not available"
@@ -127,7 +141,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-launcher@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com > "$STATE/known-extensions"
+printf "%s\n" qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 > "$STATE/known-extensions"
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
          org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do

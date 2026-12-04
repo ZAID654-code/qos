@@ -51,3 +51,5 @@
   padding: 0 3px;
 }
 .qos-notif-count.has-new { background-color: #2f7cf6; border-color: #2f7cf6; }
+.qos-launcher-section { color: rgba(255, 255, 255, 0.55); font-size: 12px; font-weight: 700; padding: 6px 8px 2px 8px; }
+.qos-app:focus { background-color: rgba(47, 124, 246, 0.35); }

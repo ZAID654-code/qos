@@ -1,0 +1,15 @@
+[Plymouth Theme]
+Name=QOS
+Description=QOS boot: the QOS moon glows on slate
+ModuleName=two-step
+
+[two-step]
+ImageDir=/usr/share/plymouth/themes/qos
+HorizontalAlignment=.5
+VerticalAlignment=.45
+Transition=none
+TransitionDuration=0.0
+BackgroundStartColor=0x1d2530
+BackgroundEndColor=0x0b0f15
+DialogVerticalAlignment=.72
+MessageBelowAnimation=true

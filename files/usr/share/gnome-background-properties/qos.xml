@@ -6,4 +6,22 @@
 <wallpaper deleted="false"><name>QOS Lagoon</name><filename>/usr/share/backgrounds/qos/qos-lagoon.jpg</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>
 <wallpaper deleted="false"><name>QOS Dune</name><filename>/usr/share/backgrounds/qos/qos-dune.jpg</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>
 <wallpaper deleted="false"><name>QOS Night</name><filename>/usr/share/backgrounds/qos/qos-night.jpg</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>
+  <wallpaper deleted="false">
+    <name>QOS Dawn</name>
+    <filename>/usr/share/backgrounds/qos/qos-dawn.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>QOS Dusk</name>
+    <filename>/usr/share/backgrounds/qos/qos-dusk.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+  </wallpaper>
+  <wallpaper deleted="false">
+    <name>QOS Midnight</name>
+    <filename>/usr/share/backgrounds/qos/qos-midnight.jpg</filename>
+    <options>zoom</options>
+    <shade_type>solid</shade_type>
+  </wallpaper>
 </wallpapers>
