@@ -42,7 +42,7 @@ PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-ext
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
 libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
-tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
+libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor"
 for p in $PKGS; do
@@ -54,7 +54,9 @@ sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flat
 # ---- QOS files
 step "Installing QOS (theme, wallpapers, animations, apps)"
 sudo cp -r --no-preserve=ownership "$HERE/files/." / || die "Copy failed"
-sudo chmod 755 /usr/local/bin/qos /usr/local/bin/qos-* /usr/local/bin/code /usr/local/lib/qos/qos-root
+sudo chmod 755 /usr/local/bin/qos /usr/local/bin/qos-* /usr/local/bin/code /usr/local/lib/qos/qos-root /usr/local/lib/qos/qos-gdm
+# login screen (GDM): Aurora design on top of this system's own login theme, rebuilt every install/update
+sudo /usr/local/lib/qos/qos-gdm install 2>&1 | sed "s/^/  /"
 # QOS look is a layer inside the QOS extension (works on top of Ubuntu Yaru or GNOME Adwaita), no theme swap needed
 # bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
 qos_ext(){ # $1 = zip, $2 = uuid

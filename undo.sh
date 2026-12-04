@@ -15,3 +15,5 @@ if [ -f /usr/share/plymouth/themes/qos/qos.plymouth ]; then
 fi
 # app style off
 [ -f "$HOME/.config/gtk-4.0/gtk.css" ] && sed -i '\#qos/gtk4/qos.css#d' "$HOME/.config/gtk-4.0/gtk.css"
+# login screen back to Ubuntu's
+[ -x /usr/local/lib/qos/qos-gdm ] && sudo /usr/local/lib/qos/qos-gdm remove

@@ -1,0 +1,51 @@
+/* ===================== QOS Aurora login screen (GDM) ===================== */
+#lockDialogGroup {
+  background-image: url("resource:///org/gnome/shell/theme/qos-login.jpg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-color: #0b1020;
+}
+.login-dialog { background-color: transparent; border: none; }
+#panel, #panel.login-screen, #panel.unlock-screen { background-color: transparent; }
+#panel .panel-button { color: #f2f7ff; border-radius: 12px; }
+#panel .panel-button:hover { background-color: rgba(255,255,255,0.12); }
+.login-dialog-logo-bin { padding: 0; height: 0; }
+.login-dialog-banner, .login-dialog-message { color: rgba(242,247,255,0.85); }
+.login-dialog-user-list-view {
+  background-color: rgba(20,26,38,0.55);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 28px;
+  padding: 14px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+}
+.login-dialog-user-list { spacing: 10px; }
+.login-dialog-user-list-item { border-radius: 18px; padding: 12px 14px; color: #f2f7ff; }
+.login-dialog-user-list-item:hover, .login-dialog-user-list-item:focus { background-color: rgba(255,255,255,0.12); }
+.login-dialog-user-list-item:selected { background-color: rgba(255,255,255,0.18); }
+.login-dialog-user-list-item .login-dialog-timed-login-indicator { background-color: #3d7eff; }
+.user-widget-label, .login-dialog .user-widget-label { color: #ffffff; font-weight: 800; font-size: 15pt; }
+.user-icon { border-radius: 999px; border: 3px solid rgba(255,255,255,0.35); }
+.login-dialog-prompt-layout { spacing: 14px; }
+.login-dialog-prompt-entry, .login-dialog StEntry {
+  border-radius: 999px;
+  padding: 12px 22px;
+  background-color: rgba(255,255,255,0.16);
+  border: 1px solid rgba(255,255,255,0.26);
+  color: #ffffff;
+  caret-color: #ffffff;
+}
+.login-dialog-prompt-entry:focus, .login-dialog StEntry:focus { border-color: rgba(255,255,255,0.6); background-color: rgba(255,255,255,0.22); }
+.login-dialog-prompt-label { color: rgba(242,247,255,0.8); font-weight: 600; }
+.login-dialog-button, .login-dialog .modal-dialog-button, .login-dialog-session-list-button {
+  border-radius: 999px;
+  background-color: rgba(255,255,255,0.14);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.18);
+  font-weight: 700;
+  padding: 10px 20px;
+}
+.login-dialog-button:hover, .login-dialog .modal-dialog-button:hover { background-color: rgba(255,255,255,0.22); }
+.login-dialog-button.a11y-button, .login-dialog-session-list-button { padding: 12px; }
+.login-dialog-not-listed-label { color: rgba(242,247,255,0.75); font-weight: 600; }
+.login-dialog-not-listed-button:hover .login-dialog-not-listed-label { color: #ffffff; }

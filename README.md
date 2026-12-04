@@ -26,6 +26,9 @@ the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned
 - Lock screen: small date above a big clock, top-left; bold clock type
 - Orbit wallpaper for dark mode; Alt+Space opens search
 
+### Login screen (new)
+After a restart, the login screen is QOS too: Orbit wallpaper, glass user card, pill password box, round buttons. Built from your own Ubuntu login theme, so it matches your GNOME version; `qos-switch-undo` restores Ubuntu's.
+
 ### Toolkit (new): 30+ real tools
 Type `qos` in a terminal. Copy text from anywhere on screen (Super+Shift+T), pick colours (Super+Shift+C), focus mode, pomodoro,
 battery health and an 80% charge limit, share Wi-Fi as a QR code, send files to your phone, update and clean everything,
