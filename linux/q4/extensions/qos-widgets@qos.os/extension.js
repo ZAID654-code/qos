@@ -3,6 +3,7 @@ import Clutter from 'gi://Clutter';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
@@ -79,6 +80,19 @@ export default class QosWidgets extends Extension {
         };
         this._ids = [[this.box, this.box.connect('notify::width', this._place_)],
             [Main.layoutManager, Main.layoutManager.connect('monitors-changed', this._place_)]];
+
+        // interactive: lift on hover, click opens the matching app
+        const apps = ['org.gnome.clocks.desktop', 'org.gnome.Weather.desktop', 'org.gnome.SystemMonitor.desktop'];
+        this.box.reactive = true;
+        this.box.get_children().forEach((c, i) => {
+            c.reactive = true; c.track_hover = true;
+            c.connect('notify::hover', () => { c.set_pivot_point(0.5, 0.5); c.ease({scale_x: c.hover ? 1.03 : 1, scale_y: c.hover ? 1.03 : 1, duration: 220, mode: Clutter.AnimationMode.EASE_OUT_BACK}); });
+            c.connect('button-release-event', () => {
+                const app = Shell.AppSystem.get_default().lookup_app(apps[i]) || (i === 0 ? Shell.AppSystem.get_default().lookup_app('org.gnome.Calendar.desktop') : null);
+                if (app) app.activate();
+                return Clutter.EVENT_STOP;
+            });
+        });
 
         // entrance: cards float in one after another
         this.box.get_children().forEach((c, i) => {

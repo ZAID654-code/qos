@@ -9,6 +9,7 @@
   padding: 18px 22px;
   color: #f4f7fb;
   min-width: 300px;
+  transition-duration: 200ms;
 }
 .qos-w-time { font-size: 54pt; font-weight: 700; letter-spacing: -2px; color: #ffffff; }
 .qos-w-date { font-size: 13pt; font-weight: 600; color: rgba(244, 247, 251, 0.78); }
@@ -24,3 +25,4 @@
 .qos-w-fill { background-color: #3d7eff; border-radius: 999px; height: 8px; }
 .qos-w-fill.warn { background-color: #f5a524; }
 .qos-w-fill.bad { background-color: #e5484d; }
+.qos-widget:hover { border-color: rgba(255, 255, 255, 0.26); }
