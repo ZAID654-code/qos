@@ -102,6 +102,14 @@ qos_gtk(){
   mkdir -p "$HOME/.config/gtk-4.0"; local G="$HOME/.config/gtk-4.0/gtk.css"
   grep -q "qos/gtk4/qos.css" "$G" 2>/dev/null || { printf '@import url("file:///usr/share/qos/gtk4/qos.css");\n' | cat - "$G" 2>/dev/null > "$G.qos" ; mv "$G.qos" "$G"; ok "App style: QOS"; }
 }
+# QOS Aurora defaults, applied once (after that your own choices stay)
+qos_aurora(){
+  local W=file:///usr/share/backgrounds/qos/qos-daylight.xml
+  gsettings set org.gnome.desktop.background picture-uri "$W"; gsettings set org.gnome.desktop.background picture-uri-dark "$W"
+  gsettings set org.gnome.desktop.screensaver picture-uri "file:///usr/share/backgrounds/qos/qos-sky.jpg" 2>/dev/null
+  [ -d /usr/share/icons/Papirus ] && gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
+  ok "QOS Aurora: Daylight wallpaper, Papirus icons"
+}
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
 sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
@@ -114,6 +122,8 @@ if [ "$UPDATE" = 1 ]; then
   dconf load / < "$HERE/qos-look.dconf" && ok "LunariaOS-style bar look applied"
   if ! grep -qx "boot-logo-v1" "$STATE/known-extensions" 2>/dev/null; then echo boot-logo-v1 >> "$STATE/known-extensions"; qos_boot; fi
   qos_gtk
+  mkdir -p "$HOME/.config/burn-my-windows/profiles"; cp -f /etc/skel/.config/burn-my-windows/profiles/qos.conf "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
+  if ! grep -qx "aurora-v1" "$STATE/known-extensions" 2>/dev/null; then echo aurora-v1 >> "$STATE/known-extensions"; qos_aurora; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -148,7 +158,8 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 > "$STATE/known-extensions"
+qos_aurora
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
          org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do

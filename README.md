@@ -14,6 +14,12 @@ Or download the zip in the browser, unzip, open a terminal in the `qos-switch` f
 
 It asks for your password once and takes a few minutes. It never logs you out: the look and apps apply right away, the glass bar and animations start next time you restart.
 
+## QOS Aurora design
+One design across the whole desktop: slate glass with a soft top light and deep shadow on the bar, menus, quick settings,
+calendar, notifications, volume pop-ups, Alt-Tab, power/password dialogs, overview, app grid, folders and search;
+LunariaOS-style apps (accent pill sidebars, rounded cards, Aurora light/dark palette); Papirus icons;
+the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned motion (elegant wobble, glide, lamp).
+
 ## What changes
 - QOS Motion: menus pop open with a spring, quick-settings tiles squish when pressed, notifications slide in from the right, the lock-screen clock rises in while the wallpaper drifts, the play button morphs
 - Bar icons bounce on hover; launcher icons ripple in, with a Recent row and arrow-key navigation

@@ -1,0 +1,12 @@
+<background>
+  <starttime><year>2026</year><month>1</month><day>1</day><hour>0</hour><minute>0</minute><second>0</second></starttime>
+  <static><duration>18000.0</duration><file>/usr/share/backgrounds/qos/qos-midnight.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-midnight.jpg</from><to>/usr/share/backgrounds/qos/qos-dawn.jpg</to></transition>
+  <static><duration>7200.0</duration><file>/usr/share/backgrounds/qos/qos-dawn.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-dawn.jpg</from><to>/usr/share/backgrounds/qos/qos-sky.jpg</to></transition>
+  <static><duration>25200.0</duration><file>/usr/share/backgrounds/qos/qos-sky.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-sky.jpg</from><to>/usr/share/backgrounds/qos/qos-dusk.jpg</to></transition>
+  <static><duration>7200.0</duration><file>/usr/share/backgrounds/qos/qos-dusk.jpg</file></static>
+  <transition type="overlay"><duration>3600.0</duration><from>/usr/share/backgrounds/qos/qos-dusk.jpg</from><to>/usr/share/backgrounds/qos/qos-midnight.jpg</to></transition>
+  <static><duration>14400.0</duration><file>/usr/share/backgrounds/qos/qos-midnight.jpg</file></static>
+</background>

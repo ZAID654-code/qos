@@ -19,8 +19,8 @@ titlebar-font='Manrope Bold 11'
 action-double-click-titlebar='toggle-maximize'
 
 [org/gnome/desktop/background]
-picture-uri='file:///usr/share/backgrounds/qos/qos-dynamic.xml'
-picture-uri-dark='file:///usr/share/backgrounds/qos/qos-dynamic.xml'
+picture-uri='file:///usr/share/backgrounds/qos/qos-daylight.xml'
+picture-uri-dark='file:///usr/share/backgrounds/qos/qos-daylight.xml'
 picture-options='zoom'
 
 [org/gnome/desktop/screensaver]

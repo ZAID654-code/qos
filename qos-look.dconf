@@ -1,11 +1,22 @@
-# LunariaOS-style bar look (re-applied on every update; your extension and app choices are never touched)
+# QOS Aurora look: re-applied on every update (bar, motion tuning). Your mode, icons, wallpaper, extensions and apps are never touched.
+
 [org/gnome/shell/extensions/dash-to-panel]
-panel-size=48
-panel-sizes='{"0":48}'
-panel-top-bottom-margins=8
-panel-side-margins=10
+panel-size=50
+panel-sizes='{"0":50}'
+panel-top-bottom-margins=10
+panel-side-margins=12
 trans-use-custom-bg=true
-trans-bg-color='#2b333e'
+trans-bg-color='#282f3b'
+trans-use-custom-gradient=true
+trans-gradient-top-color='#2c3441'
+trans-gradient-top-opacity=0.97
+trans-gradient-bottom-color='#242b36'
+trans-gradient-bottom-opacity=0.97
+trans-use-border=true
+trans-border-width=1
+trans-border-use-custom-color=true
+trans-border-custom-color='rgba(255,255,255,0.08)'
+global-border-radius=4
 trans-use-custom-opacity=true
 trans-panel-opacity=0.96
 dot-position='BOTTOM'
@@ -36,6 +47,8 @@ show-window-previews=true
 window-preview-show-title=true
 appicon-margin=3
 appicon-padding=6
+show-apps-icon-file='/usr/share/pixmaps/qos-mark-bar.svg'
+show-apps-icon-side-padding=8
 
 [org/gnome/desktop/wm/preferences]
 button-layout='appmenu:minimize,maximize,close'
@@ -43,11 +56,20 @@ button-layout='appmenu:minimize,maximize,close'
 [org/gnome/desktop/interface]
 clock-show-weekday=true
 clock-show-date=true
-color-scheme='default'
-
-[org/gnome/shell/extensions/dash-to-panel]
-show-apps-icon-file='/usr/share/pixmaps/qos-mark-bar.svg'
-show-apps-icon-side-padding=8
+enable-animations=true
 
 [org/gnome/shell/extensions/user-theme]
 name=''
+
+[org/gnome/shell/extensions/com/github/hermes83/compiz-windows-effect]
+friction=5.2
+spring-k=5.6
+mass=60.0
+speedup-factor-divider=10.0
+x-tiles=6.0
+y-tiles=6.0
+maximize-effect=true
+resize-effect=false
+
+[org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-lamp-effect]
+duration=380.0
