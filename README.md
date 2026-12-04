@@ -37,10 +37,14 @@ Then restart. Later: `qos-switch-update` to update, `qos-switch-undo` to go back
 - **Apps match the desktop:** accent pill sidebars, rounded cards, Aurora light and dark palettes, Papirus icons
 - **Wallpapers:** Daylight (dawn, sky, dusk, starry midnight through the day) and Orbit for dark mode
 - **QOS apps:** Appearance, Welcome, Index (Super+F or Alt+Space), Import Files, Install VS Code
+- **Desktop widgets:** glass clock, live weather, CPU, memory, battery and disk on your desktop
+- **QOS Hub:** every tool as a button: screen text, colour picker, battery charge limit, Wi-Fi QR, send files to your phone, update and clean
 - **Toolkit:** `qos` command with 30+ tools, screen text copy (Super+Shift+T), colour picker, focus and pomodoro, battery charge limit, Wi-Fi QR, file sharing to your phone, 17 Files right-click actions. **[All 110 features](FEATURES-AURORA.md)**
 - **Light by design:** battery saver pauses heavy effects on battery; Calm / Normal / Snappy animation speed
 
-![Quick settings](docs/aurora/quick-settings.jpg)
+![Quick settings](docs/aurora/quick-settings.jpg) ![Widgets](docs/aurora/widgets.jpg)
+
+![QOS Hub](docs/aurora/hub.png)
 
 ## Older release: QOS 5.1
 

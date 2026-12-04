@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=QOS Hub
+Comment=Screen tools, battery care, phone sharing and system care
+Exec=qos-hub
+Icon=applications-utilities
+Terminal=false
+Type=Application
+Categories=Utility;System;GTK;
+Keywords=ocr;text;colour;color;picker;battery;charge;wifi;qr;share;phone;update;clean;

@@ -1,0 +1,214 @@
+#!/usr/bin/python3
+"""QOS Hub (c) 2026 Zaid. Every QOS tool as a button: screen tools, battery, phone, care."""
+import gi, os, re, shutil, signal, subprocess, tempfile
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+CSS = '''
+.tool { border-radius: 20px; padding: 18px; min-width: 190px; min-height: 120px; }
+.tool image { -gtk-icon-size: 34px; }
+.tool .t { font-weight: 800; font-size: 12pt; }
+.tool .s { opacity: 0.65; font-size: 9.5pt; }
+.big { font-size: 26pt; font-weight: 800; }
+.mono { font-family: monospace; }
+'''
+
+
+def run(*a):
+    subprocess.Popen(list(a), start_new_session=True)
+
+
+def out(*a):
+    try:
+        return subprocess.run(list(a), capture_output=True, text=True, timeout=20).stdout.strip()
+    except Exception:
+        return ''
+
+
+def term(*a):
+    for t in (['ptyxis', '--new-window', '--'], ['gnome-terminal', '--'], ['kgx', '-e']):
+        if shutil.which(t[0]):
+            run(*t, *a); return
+    run(*a)
+
+
+class Hub(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='QOS Hub', default_width=900, default_height=700)
+        p = Gtk.CssProvider()
+        (p.load_from_string(CSS) if hasattr(p, 'load_from_string') else p.load_from_data(CSS.encode(), -1))
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.stack = Adw.ViewStack()
+        self.stack.add_titled_with_icon(self.tools(), 'tools', 'Tools', 'applications-utilities-symbolic')
+        self.stack.add_titled_with_icon(self.battery(), 'battery', 'Battery', 'battery-good-symbolic')
+        self.stack.add_titled_with_icon(self.phone(), 'phone', 'Phone', 'phone-symbolic')
+        self.stack.add_titled_with_icon(self.care(), 'care', 'Care', 'emblem-system-symbolic')
+        hb = Adw.HeaderBar(); hb.set_title_widget(Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE))
+        tv = Adw.ToolbarView(); tv.add_top_bar(hb)
+        self.toast = Adw.ToastOverlay(child=self.stack); tv.set_content(self.toast)
+        self.set_content(tv)
+        self.share_proc = None
+        self.connect('close-request', lambda *_: self.stop_share() or False)
+
+    def say(self, t):
+        self.toast.add_toast(Adw.Toast(title=t, timeout=3))
+
+    def card(self, icon, title, sub, fn):
+        b = Gtk.Button(css_classes=['tool', 'card'])
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.START)
+        box.append(Gtk.Image(icon_name=icon, halign=Gtk.Align.START))
+        box.append(Gtk.Label(label=title, css_classes=['t'], xalign=0))
+        s = Gtk.Label(label=sub, css_classes=['s'], xalign=0, wrap=True, max_width_chars=24); box.append(s)
+        b.set_child(box); b.connect('clicked', lambda *_: fn()); return b
+
+    def page(self, *groups):
+        pg = Adw.PreferencesPage()
+        for g in groups: pg.add(g)
+        return pg
+
+    # ---------------------------------------------------------- Tools
+    def tools(self):
+        g = Adw.PreferencesGroup(title='Screen tools', description='Each one also has a keyboard shortcut.')
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, homogeneous=True, max_children_per_line=4, min_children_per_line=2)
+        later = lambda *a: (self.minimize(), GLib.timeout_add(350, lambda: (run(*a), False)[1]))
+        for icon, t, s, a in (
+            ('edit-copy-symbolic', 'Copy text from screen', 'Select an area, its text is copied. English + Arabic.', ('qos', 'ocr')),
+            ('color-select-symbolic', 'Pick a colour', 'Click anywhere, the hex code is copied.', ('qos', 'color')),
+            ('camera-photo-symbolic', 'Screenshot', 'Select an area, saved to Pictures.', ('qos', 'shot')),
+            ('preferences-desktop-wallpaper-symbolic', 'Next wallpaper', 'Cycle through the QOS wallpapers.', ('qos', 'wallpaper')),
+            ('weather-clear-night-symbolic', 'Light or dark', 'Switch the whole system now.', ('qos', 'dark')),
+            ('alarm-symbolic', 'Pomodoro', '25 minutes of focus, then a break.', ('qos', 'pomodoro'))):
+            flow.append(self.card(icon, t, s, (lambda a=a: later(*a)) if a[1] in ('ocr', 'color', 'shot') else (lambda a=a: (run(*a), self.say(t)))))
+        g.add(flow)
+
+        g2 = Adw.PreferencesGroup(title='Focus')
+        notif = Gio.Settings.new('org.gnome.desktop.notifications')
+        fr = Adw.SwitchRow(title='Focus mode', subtitle='Silence notifications', active=not notif.get_boolean('show-banners'))
+        fr.connect('notify::active', lambda r, _p: notif.set_boolean('show-banners', not r.get_active())); g2.add(fr)
+        ad = Adw.SwitchRow(title='Dark mode at night', subtitle='Dark from 19:00, light from 07:00',
+                           active=os.path.exists(os.path.expanduser('~/.config/systemd/user/timers.target.wants/qos-autodark.timer')))
+        ad.connect('notify::active', lambda r, _p: run('qos', 'autodark', 'on' if r.get_active() else 'off')); g2.add(ad)
+        tr = Adw.SpinRow.new_with_range(1, 180, 1); tr.set_title('Timer'); tr.set_subtitle('Minutes'); tr.set_value(10)
+        go = Gtk.Button(label='Start', valign=Gtk.Align.CENTER, css_classes=['pill', 'suggested-action'])
+        go.connect('clicked', lambda *_: (run('qos', 'timer', f'{int(tr.get_value())}m', 'Timer'), self.say(f'Timer: {int(tr.get_value())} min')))
+        tr.add_suffix(go); g2.add(tr)
+        return self.page(g, g2)
+
+    # ---------------------------------------------------------- Battery
+    def battery(self):
+        bat = next((p for p in sorted(os.listdir('/sys/class/power_supply')) if p.startswith('BAT')), None) if os.path.isdir('/sys/class/power_supply') else None
+        rd = lambda n: open(f'/sys/class/power_supply/{bat}/{n}').read().strip() if bat and os.path.exists(f'/sys/class/power_supply/{bat}/{n}') else None
+        g = Adw.PreferencesGroup(title='Battery')
+        if not bat:
+            g.add(Adw.ActionRow(title='No battery', subtitle='This PC runs on mains power.'))
+            return self.page(g)
+        full = rd('energy_full') or rd('charge_full'); design = rd('energy_full_design') or rd('charge_full_design')
+        health = int(full) * 100 // int(design) if full and design else None
+        top = Gtk.Box(spacing=24, margin_top=6, margin_bottom=6, halign=Gtk.Align.CENTER)
+        for val, lab in ((f"{rd('capacity')}%", rd('status') or ''), (f'{health}%' if health else '?', 'Health'), (rd('cycle_count') or '?', 'Cycles')):
+            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); b.append(Gtk.Label(label=val, css_classes=['big'])); b.append(Gtk.Label(label=lab, css_classes=['dim-label'])); top.append(b)
+        g.add(top)
+        g2 = Adw.PreferencesGroup(title='Protect your battery', description='Stopping at 80% makes a laptop battery last years longer. Kept after restarts.')
+        lim = rd('charge_control_end_threshold')
+        if lim is None:
+            g2.add(Adw.ActionRow(title='Charge limit not supported on this laptop'))
+        else:
+            sp = Adw.SpinRow.new_with_range(50, 100, 5); sp.set_title('Stop charging at'); sp.set_subtitle('Percent'); sp.set_value(int(lim))
+            ap = Gtk.Button(label='Apply', valign=Gtk.Align.CENTER, css_classes=['pill', 'suggested-action'])
+            ap.connect('clicked', lambda *_: run('qos', 'charge-limit', str(int(sp.get_value())))); sp.add_suffix(ap); g2.add(sp)
+        if shutil.which('powerprofilesctl'):
+            modes = ['power-saver', 'balanced', 'performance']; cur = out('powerprofilesctl', 'get')
+            pm = Adw.ComboRow(title='Power mode', model=Gtk.StringList.new(['Battery saver', 'Balanced', 'Performance']))
+            pm.set_selected(modes.index(cur) if cur in modes else 1)
+            pm.connect('notify::selected', lambda r, _p: run('powerprofilesctl', 'set', modes[r.get_selected()])); g2.add(pm)
+        return self.page(g, g2)
+
+    # ---------------------------------------------------------- Phone
+    def phone(self):
+        g = Adw.PreferencesGroup(title='Wi-Fi to phone', description='Your phone joins this Wi-Fi by scanning the code with its camera.')
+        self.wifi_pic = Gtk.Picture(can_shrink=True, height_request=0, content_fit=Gtk.ContentFit.CONTAIN)
+        b = Gtk.Button(label='Show Wi-Fi QR code', css_classes=['pill', 'suggested-action'], halign=Gtk.Align.CENTER)
+        b.connect('clicked', lambda *_: self.wifi_qr()); g.add(b); g.add(self.wifi_pic)
+        g2 = Adw.PreferencesGroup(title='Send a file to your phone', description='Same Wi-Fi only. Scan the code or open the link on the phone.')
+        bx = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER)
+        pick = Gtk.Button(label='Choose a file…', css_classes=['pill', 'suggested-action']); pick.connect('clicked', lambda *_: self.pick_share()); bx.append(pick)
+        self.stop_btn = Gtk.Button(label='Stop sharing', css_classes=['pill', 'destructive-action'], visible=False); self.stop_btn.connect('clicked', lambda *_: self.stop_share()); bx.append(self.stop_btn)
+        g2.add(bx)
+        self.share_lbl = Gtk.Label(selectable=True, css_classes=['title-4'], margin_top=8); g2.add(self.share_lbl)
+        self.share_pic = Gtk.Picture(can_shrink=True, content_fit=Gtk.ContentFit.CONTAIN); g2.add(self.share_pic)
+        g3 = Adw.PreferencesGroup(title='Phone link')
+        r = Adw.ActionRow(title='GSConnect', subtitle='Notifications, files and clipboard with an Android phone (KDE Connect app)', activatable=True)
+        r.connect('activated', lambda *_: run('gnome-extensions', 'prefs', 'gsconnect@andyholmes.github.io')); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); g3.add(r)
+        return self.page(g, g2, g3)
+
+    def qr_png(self, data, size=10):
+        if not shutil.which('qrencode'):
+            self.say('qrencode is missing: run qos-switch-update'); return None
+        f = tempfile.NamedTemporaryFile(suffix='.png', delete=False).name
+        subprocess.run(['qrencode', '-s', str(size), '-m', '2', '-o', f, data]); return f
+
+    def wifi_qr(self):
+        lines = out('nmcli', '-t', '-f', 'active,ssid', 'dev', 'wifi').splitlines()
+        ssid = next((l.split(':', 1)[1] for l in lines if l.startswith('yes:')), None)
+        if not ssid:
+            self.say('Not connected to Wi-Fi'); return
+        pw = out('nmcli', '-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', ssid)
+        f = self.qr_png(f'WIFI:T:WPA;S:{ssid};P:{pw};;')
+        if f:
+            self.wifi_pic.set_filename(f); self.wifi_pic.set_size_request(-1, 280); self.say(f'{ssid}: scan with your phone')
+
+    def pick_share(self):
+        d = Gtk.FileDialog(title='Choose a file to send')
+        def done(dlg, res):
+            try: f = dlg.open_finish(res)
+            except GLib.Error: return
+            self.start_share(f.get_path())
+        d.open(self, None, done)
+
+    def start_share(self, path):
+        self.stop_share()
+        ip = (out('hostname', '-I').split() or ['127.0.0.1'])[0]
+        folder, name = os.path.dirname(path), os.path.basename(path)
+        self.share_proc = subprocess.Popen(['python3', '-m', 'http.server', '8765', '--bind', ip, '--directory', folder],
+                                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        from urllib.parse import quote
+        url = f'http://{ip}:8765/{quote(name)}'
+        self.share_lbl.set_label(url)
+        f = self.qr_png(url, 8)
+        if f: self.share_pic.set_filename(f); self.share_pic.set_size_request(-1, 240)
+        self.stop_btn.set_visible(True); self.say(f'Sharing {name}')
+
+    def stop_share(self):
+        if self.share_proc:
+            try: os.killpg(self.share_proc.pid, signal.SIGTERM)
+            except OSError: pass
+            self.share_proc = None
+        if hasattr(self, 'stop_btn'):
+            self.stop_btn.set_visible(False); self.share_lbl.set_label(''); self.share_pic.set_filename(None); self.share_pic.set_size_request(-1, -1)
+
+    # ---------------------------------------------------------- Care
+    def care(self):
+        g = Adw.PreferencesGroup(title='Keep QOS healthy')
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, column_spacing=12, row_spacing=12, homogeneous=True, max_children_per_line=4, min_children_per_line=2)
+        for icon, t, s, a in (
+            ('system-software-update-symbolic', 'Update everything', 'System, Flatpak, Snap apps and firmware.', ('qos', 'update')),
+            ('user-trash-symbolic', 'Free up space', 'Old packages, caches, trash and logs.', ('qos', 'clean')),
+            ('document-save-symbolic', 'Back up the system', 'A snapshot you can roll back to.', ('qos', 'backup')),
+            ('drive-harddisk-symbolic', 'Biggest files', 'The 15 largest files in your home.', ('qos', 'big')),
+            ('emblem-default-symbolic', 'Check QOS', 'Which QOS parts are running.', ('qos-doctor',))):
+            flow.append(self.card(icon, t, s, lambda a=a: term('bash', '-c', ' '.join(a) + '; echo; read -p "Press Enter to close" _')))
+        g.add(flow)
+        g2 = Adw.PreferencesGroup(title='This PC')
+        info = Gtk.Label(label=out('qos', 'info') or 'qos is not installed', css_classes=['mono'], xalign=0, selectable=True, margin_top=6, margin_bottom=6)
+        g2.add(info)
+        return self.page(g, g2)
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id='os.qos.Hub')
+    def do_activate(self):
+        (self.get_active_window() or Hub(self)).present()
+
+
+if __name__ == '__main__':
+    App().run(None)

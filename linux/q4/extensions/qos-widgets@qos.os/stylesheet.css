@@ -1,0 +1,26 @@
+.qos-widgets { spacing: 14px; }
+.qos-widget {
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(44, 52, 65, 0.62);
+  background-gradient-end: rgba(36, 43, 54, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 26px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 18px 22px;
+  color: #f4f7fb;
+  min-width: 300px;
+}
+.qos-w-time { font-size: 54pt; font-weight: 700; letter-spacing: -2px; color: #ffffff; }
+.qos-w-date { font-size: 13pt; font-weight: 600; color: rgba(244, 247, 251, 0.78); }
+.qos-w-title { font-size: 10pt; font-weight: 800; color: rgba(244, 247, 251, 0.55); letter-spacing: 1px; }
+.qos-w-temp { font-size: 34pt; font-weight: 700; color: #ffffff; }
+.qos-w-cond { font-size: 12pt; font-weight: 600; color: rgba(244, 247, 251, 0.85); }
+.qos-w-small { font-size: 10pt; color: rgba(244, 247, 251, 0.62); }
+.qos-w-wicon { icon-size: 52px; color: #ffffff; }
+.qos-w-row { spacing: 10px; }
+.qos-w-label { font-size: 10.5pt; font-weight: 700; min-width: 70px; }
+.qos-w-value { font-size: 10.5pt; font-weight: 700; color: rgba(244, 247, 251, 0.75); min-width: 44px; text-align: right; }
+.qos-w-bar { background-color: rgba(255, 255, 255, 0.12); border-radius: 999px; height: 8px; }
+.qos-w-fill { background-color: #3d7eff; border-radius: 999px; height: 8px; }
+.qos-w-fill.warn { background-color: #f5a524; }
+.qos-w-fill.bad { background-color: #e5484d; }
