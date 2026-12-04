@@ -66,6 +66,7 @@ export default class QosMotion extends Extension {
         guard('osd', () => this._osd());
         guard('unlock zoom', () => this._unlockZoom());
         guard('startup intro', () => this._intro());
+        guard('effects', () => this._effects());
     }
 
     // ---- speed: Calm / Normal / Snappy for every GNOME animation
@@ -78,6 +79,7 @@ export default class QosMotion extends Extension {
         GLib.mkdir_with_parents(GLib.path_get_dirname(CONF), 0o755);
         this._mon = file.get_parent().monitor_directory(Gio.FileMonitorFlags.NONE, null);
         this._monId = this._mon.connect('changed', (_m, f) => {
+            if (f.get_basename() === 'effects.json') { guard('effects', () => this._effects()); return; }
             if (f.get_basename() !== 'motion.json') return;
             const paused = this._conf.paused;
             this._conf = readConf();
@@ -450,8 +452,54 @@ export default class QosMotion extends Extension {
             });
     }
 
+    // ---- Appearance › Additional settings (LunariaOS "Visual effects"): blur strength + rounded screen corners
+    _effects() {
+        let e = {};
+        try { e = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'effects.json']))[1])); } catch (_e) {}
+        const blurOn = e.blur ?? true, strength = Math.max(1, Math.min(10, e.blurStrength ?? 6));
+        for (const b of this._frosted ?? []) {
+            const fx = b.get_effect('qos-blur');
+            if (!fx) continue;
+            fx.enabled = blurOn;
+            try { fx.radius = strength * 10; } catch (_e) {}
+            try { fx.sigma = strength * 5; } catch (_e) {}
+        }
+        // rounded screen corners ("virtual radius")
+        for (const a of this._cornerActors ?? []) a.destroy();
+        this._cornerActors = [];
+        if (this._cornerMonId) { Main.layoutManager.disconnect(this._cornerMonId); this._cornerMonId = 0; }
+        if (!e.corners) return;
+        const r = Math.max(4, Math.min(160, e.cornerRadius ?? 20));
+        const build = () => {
+            for (const a of this._cornerActors) a.destroy();
+            this._cornerActors = [];
+            for (const m of Main.layoutManager.monitors) {
+                for (const [cx, cy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) {
+                    const d = new St.DrawingArea({width: r, height: r, reactive: false});
+                    d.connect('repaint', area => {
+                        const cr = area.get_context();
+                        cr.setSourceRGBA(0, 0, 0, 1);
+                        cr.setFillRule(1); // even-odd: the square minus the quarter circle facing the screen centre
+                        cr.rectangle(0, 0, r, r);
+                        cr.arc(cx ? 0 : r, cy ? 0 : r, r, 0, 2 * Math.PI);
+                        cr.fill();
+                        cr.$dispose?.();
+                    });
+                    d.set_position(m.x + cx * (m.width - r), m.y + cy * (m.height - r));
+                    Main.layoutManager.addTopChrome(d, {affectsInputRegion: false, trackFullscreen: false});
+                    this._cornerActors.push(d);
+                }
+            }
+        };
+        build();
+        this._cornerMonId = Main.layoutManager.connect('monitors-changed', build);
+    }
+
     disable() {
         this._chargeCapsule?.destroy(); this._chargeCapsule = null;
+        for (const a of this._cornerActors ?? []) a.destroy();
+        this._cornerActors = [];
+        if (this._cornerMonId) { Main.layoutManager.disconnect(this._cornerMonId); this._cornerMonId = 0; }
         for (const b of this._frosted ?? []) { try { b.remove_effect_by_name('qos-blur'); b.remove_effect_by_name('qos-corners'); b.remove_style_class_name('qos-frosted'); } catch (_e) {} }
         this._frosted = [];
         this._inj?.clear();

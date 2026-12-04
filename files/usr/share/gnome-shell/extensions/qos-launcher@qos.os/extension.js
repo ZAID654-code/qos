@@ -242,6 +242,11 @@ class Launcher {
         const sf = St.ThemeContext.get_for_stage(global.stage).scale_factor; // HiDPI: size in real pixels
         this.actor.set_size((6 * 106 + 72) * sf, 580 * sf);
         this._backdrop.set_size(global.stage.width, global.stage.height);
+        try { // Appearance › Additional settings: blur on/off + strength
+            const e = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'effects.json']))[1]));
+            const fx = this.actor.get_effect('qos-blur'), k = Math.max(1, Math.min(10, e.blurStrength ?? 6));
+            if (fx) { fx.enabled = e.blur ?? true; try { fx.radius = k * 10; } catch (_e) {} try { fx.sigma = k * 5; } catch (_e) {} }
+        } catch (_e) {}
         this._backdrop.show();
         this._ripple = true;
         this._entry.set_text(''); this._cat = 0; this._chips.forEach((c, j) => c.set_checked(j === 0));

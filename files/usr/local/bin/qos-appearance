@@ -13,6 +13,8 @@ DTP = '/org/gnome/shell/extensions/dash-to-panel/'
 ACCENTS = [('red', '#e5484d'), ('orange', '#f5841f'), ('yellow', '#f0b400'), ('green', '#3bb273'), ('blue', '#2f7cf6'), ('purple', '#9b5de5')]
 WEIGHTS = [('Thin', 200), ('Light', 300), ('Medium', 500), ('Semibold', 600), ('Bold', 800)]
 MOTION = os.path.join(HOME, '.config/qos/motion.json')
+EFFECTS = os.path.join(HOME, '.config/qos/effects.json')
+USER_WALLS = os.path.join(HOME, '.local/share/backgrounds/qos-user')
 LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': ''}
 LAYOUTS = [('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
@@ -52,6 +54,10 @@ CSS = b'''
 .lay .small { font-size: 8pt; opacity: 0.75; }
 .fontchip { border-radius: 14px; min-width: 52px; min-height: 52px; font-size: 18pt; font-weight: 700; background: alpha(currentColor, 0.07); border: 2px solid transparent; }
 .fontchip.selected { background: #2f7cf6; color: white; }
+.pos-card { border-radius: 14px; padding: 4px; border: 3px solid transparent; }
+.pos-card.selected { border-color: #2f7cf6; }
+.pos-screen { border-radius: 10px; background: linear-gradient(135deg, #bfe0ff, #2f7cf6); }
+.pos-bar { background: #1f2630; border-radius: 6px; }
 .wall { border-radius: 12px; border: 3px solid transparent; }
 .wall.selected { border-color: #2f7cf6; }
 '''
@@ -115,6 +121,7 @@ class Win(Adw.ApplicationWindow):
         self.nav.add(self.main_page())
         if '--lock' in sys.argv: self.nav.push(self.lock_page())
         elif '--taskbar' in sys.argv: self.nav.push(self.taskbar_page())
+        elif '--effects' in sys.argv: self.nav.push(self.effects_page())
 
     # ---------- main page (mirrors Settings › Appearance)
     def main_page(self):
@@ -153,19 +160,13 @@ class Win(Adw.ApplicationWindow):
             r.add_suffix(box); g2.add(r); self.sync_accent()
         r = Adw.ActionRow(title='Additional Settings', activatable=True); r.add_prefix(Gtk.Image(icon_name='preferences-other-symbolic'))
         r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
-        r.connect('activated', lambda *_: subprocess.Popen(['gnome-tweaks'])); g2.add(r)
+        r.connect('activated', lambda *_: self.nav.push(self.effects_page())); g2.add(r)
         page.add(g2)
 
-        gm = Adw.PreferencesGroup(title='Motion', description='How QOS animates. Turn animations off completely in Settings › Accessibility.')
-        m = self.motion_read()
-        sp = Adw.ComboRow(title='Animation speed', model=Gtk.StringList.new(['Calm', 'Normal', 'Snappy']))
-        sp.set_selected({'calm': 0, 'normal': 1, 'snappy': 2}.get(m.get('speed'), 1))
-        sp.connect('notify::selected', lambda r, _p: self.motion_set('speed', ['calm', 'normal', 'snappy'][r.get_selected()])); gm.add(sp)
-        bs = Adw.SwitchRow(title='Battery saver for effects', subtitle='On battery, pause wobbly windows, the 3D cube and blur. They come back when you plug in.', active=m.get('batterySaver', True))
-        bs.connect('notify::active', lambda r, _p: self.motion_set('batterySaver', r.get_active())); gm.add(bs)
-        page.add(gm)
-
         g3 = Adw.PreferencesGroup(title='Background')
+        add = Gtk.Button(label='Add image', icon_name='list-add-symbolic', css_classes=['flat'])
+        add.set_child(Adw.ButtonContent(icon_name='list-add-symbolic', label='Add image'))
+        add.connect('clicked', self.add_image); g3.set_header_suffix(add)
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=3, max_children_per_line=4, column_spacing=10, row_spacing=10, homogeneous=True)
         self.walls = {}
         cur = Gio.Settings.new('org.gnome.desktop.background').get_string('picture-uri')
@@ -183,6 +184,17 @@ class Win(Adw.ApplicationWindow):
             b = Gtk.Button(child=ov, css_classes=['wall', 'flat'] + (['selected'] if cur.endswith(f) else []))
             b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); flow.append(b); self.walls[path] = b
         g3.add(flow); page.add(g3)
+        try: mine = sorted(f for f in os.listdir(USER_WALLS) if f.lower().endswith(('.jpg', '.jpeg', '.png', '.webp')))
+        except OSError: mine = []
+        if mine:
+            g4 = Adw.PreferencesGroup(title='Your images')
+            fl = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=3, max_children_per_line=4, column_spacing=10, row_spacing=10, homogeneous=True)
+            for f in mine:
+                path = os.path.join(USER_WALLS, f)
+                pic = Gtk.Picture.new_for_filename(path); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(150, 92)
+                b = Gtk.Button(child=pic, css_classes=['wall', 'flat'] + (['selected'] if cur.endswith(f) else []))
+                b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); fl.append(b); self.walls[path] = b
+            g4.add(fl); page.add(g4)
 
         tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.toast = Adw.ToastOverlay(child=page); tv.set_content(self.toast)
         return Adw.NavigationPage(title='Appearance', child=tv)
@@ -211,49 +223,153 @@ class Win(Adw.ApplicationWindow):
         for n, b in self.accent_btns.items():
             (b.add_css_class if n == cur else b.remove_css_class)('selected')
 
+    def add_image(self, *_):
+        dlg = Gtk.FileDialog(title='Add a wallpaper')
+        flt = Gtk.FileFilter(); flt.set_name('Images'); flt.add_mime_type('image/*')
+        store = Gio.ListStore.new(Gtk.FileFilter); store.append(flt); dlg.set_filters(store)
+        def done(d, res):
+            try: f = d.open_finish(res)
+            except GLib.Error: return
+            os.makedirs(USER_WALLS, exist_ok=True)
+            dst = os.path.join(USER_WALLS, os.path.basename(f.get_path()))
+            try:
+                import shutil; shutil.copy(f.get_path(), dst)
+            except OSError: return
+            self.set_wall(dst)
+            self.nav.replace([self.main_page()])
+        dlg.open(self, None, done)
+
     def set_wall(self, path):
         s = Gio.Settings.new('org.gnome.desktop.background'); uri = 'file://' + path
         s.set_string('picture-uri', uri); s.set_string('picture-uri-dark', uri)
-        for p, b in self.walls.items():
+        for p, b in getattr(self, 'walls', {}).items():
             (b.add_css_class if p == path else b.remove_css_class)('selected')
 
-    # ---------- taskbar
+    # ---------- taskbar (LunariaOS: position cards + Compact / Snap to edges / Auto-hide)
     def taskbar_page(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup(title='Taskbar', description='The bar at the bottom of the screen.')
-        size = Adw.SpinRow.new_with_range(36, 72, 2); size.set_title('Height')
-        try: size.set_value(int(dread(DTP + 'panel-size') or 48))
-        except ValueError: size.set_value(48)
-        def on_size(r, _p):
-            v = int(r.get_value()); dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', f"'{{\"0\":{v}}}'")
-        size.connect('notify::value', on_size); g.add(size)
+        g = Adw.PreferencesGroup()
+        cur = (dread(DTP + 'panel-position') or "'BOTTOM'").strip("'")
+        row = Gtk.Box(spacing=14, halign=Gtk.Align.CENTER, margin_top=4, margin_bottom=8); self.pos_btns = {}
+        for key, label in (('BOTTOM', 'Bottom'), ('TOP', 'Top'), ('LEFT', 'Left'), ('RIGHT', 'Right')):
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            b = Gtk.Button(css_classes=['pos-card', 'flat'] + (['selected'] if key == cur else []))
+            ov = Gtk.Overlay(); scr = Gtk.Box(css_classes=['pos-screen'], width_request=110, height_request=72); ov.set_child(scr)
+            vert = key in ('LEFT', 'RIGHT')
+            bar = Gtk.Box(css_classes=['pos-bar'], width_request=14 if vert else -1, height_request=-1 if vert else 14,
+                          halign={'LEFT': Gtk.Align.START, 'RIGHT': Gtk.Align.END}.get(key, Gtk.Align.FILL),
+                          valign={'TOP': Gtk.Align.START, 'BOTTOM': Gtk.Align.END}.get(key, Gtk.Align.FILL), margin_start=5, margin_end=5, margin_top=5, margin_bottom=5)
+            ov.add_overlay(bar); b.set_child(ov)
+            b.connect('clicked', lambda _b, k=key: self.set_pos(k))
+            col.append(b); col.append(Gtk.Label(label=label, css_classes=['caption']))
+            row.append(col); self.pos_btns[key] = b
+        g.add(row); page.add(g)
 
+        g1 = Adw.PreferencesGroup()
+        size = int(dread(DTP + 'panel-size') or 50) if (dread(DTP + 'panel-size') or '50').isdigit() else 50
+        cm = Adw.SwitchRow(title='Compact mode', subtitle='Makes the taskbar about half as tall', active=size <= 38)
+        def on_compact(r, _p):
+            v = 36 if r.get_active() else 50; dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', "'" + json.dumps({'0': v}) + "'")
+        cm.connect('notify::active', on_compact); g1.add(cm)
+        snap = Adw.SwitchRow(title='Snap to screen edges', subtitle='The taskbar touches the screen edges instead of floating',
+                             active=(dread(DTP + 'panel-side-margins') or '0') == '0')
+        snap.connect('notify::active', lambda r, _p: (dwrite(DTP + 'panel-side-margins', '0' if r.get_active() else '10'),
+                                                     dwrite(DTP + 'panel-top-bottom-margins', '0' if r.get_active() else '8')))
+        g1.add(snap)
+        ah = Adw.SwitchRow(title='Auto-hide', subtitle='The taskbar hides and comes back when the pointer touches its edge',
+                           active=(dread(DTP + 'intellihide') or 'false') == 'true')
+        ah.connect('notify::active', lambda r, _p: dwrite(DTP + 'intellihide', 'true' if r.get_active() else 'false')); g1.add(ah)
+        page.add(g1)
+
+        g2 = Adw.PreferencesGroup(title='More')
         op = Adw.SpinRow.new_with_range(40, 100, 5); op.set_title('Opacity'); op.set_subtitle('Percent')
         try: op.set_value(round(float(dread(DTP + 'trans-panel-opacity') or 0.96) * 100))
         except ValueError: op.set_value(96)
-        op.connect('notify::value', lambda r, _p: dwrite(DTP + 'trans-panel-opacity', str(r.get_value() / 100))); g.add(op)
-
-        pos = Adw.ComboRow(title='Position', model=Gtk.StringList.new(['Bottom', 'Top']))
-        pos.set_selected(1 if dread(DTP + 'panel-position') == "'TOP'" else 0)
-        pos.connect('notify::selected', lambda r, _p: dwrite(DTP + 'panel-position', "'TOP'" if r.get_selected() else "'BOTTOM'")); g.add(pos)
-
-        for title, key, default in (('Window previews on hover', 'show-window-previews', True), ('Auto-hide', 'intellihide', False),
-                                    ('Floating with margins', None, True)):
-            if key:
-                sw = Adw.SwitchRow(title=title, active=(dread(DTP + key) or str(default).lower()) == 'true')
-                sw.connect('notify::active', lambda r, _p, k=key: dwrite(DTP + k, 'true' if r.get_active() else 'false'))
-            else:
-                sw = Adw.SwitchRow(title=title, active=(dread(DTP + 'panel-side-margins') or '10') != '0')
-                sw.connect('notify::active', lambda r, _p: (dwrite(DTP + 'panel-side-margins', '10' if r.get_active() else '0'),
-                                                           dwrite(DTP + 'panel-top-bottom-margins', '8' if r.get_active() else '0')))
-            g.add(sw)
-        page.add(g)
-        g2 = Adw.PreferencesGroup()
+        op.connect('notify::value', lambda r, _p: dwrite(DTP + 'trans-panel-opacity', str(r.get_value() / 100))); g2.add(op)
+        pv = Adw.SwitchRow(title='Window previews on hover', active=(dread(DTP + 'show-window-previews') or 'true') == 'true')
+        pv.connect('notify::active', lambda r, _p: dwrite(DTP + 'show-window-previews', 'true' if r.get_active() else 'false')); g2.add(pv)
         more = Adw.ActionRow(title='All taskbar settings', activatable=True); more.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
         more.connect('activated', lambda *_: subprocess.Popen(['gnome-extensions', 'prefs', 'dash-to-panel@jderose9.github.com']))
         g2.add(more); page.add(g2)
         tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
         return Adw.NavigationPage(title='Taskbar', child=tv)
+
+    def set_pos(self, key):
+        dwrite(DTP + 'panel-position', f"'{key}'"); dwrite(DTP + 'panel-positions', "'" + json.dumps({'0': key}) + "'")
+        for k, b in self.pos_btns.items():
+            (b.add_css_class if k == key else b.remove_css_class)('selected')
+
+    # ---------- additional settings (LunariaOS: Visual effects + Developer)
+    def effects_read(self):
+        try: return json.load(open(EFFECTS))
+        except (OSError, ValueError): return {}
+
+    def effects_set(self, k, v):
+        d = self.effects_read(); d[k] = v
+        os.makedirs(os.path.dirname(EFFECTS), exist_ok=True); json.dump(d, open(EFFECTS, 'w'), indent=1)
+
+    def effects_page(self):
+        page = Adw.PreferencesPage(description='Here you can adjust the screen corners and glass, and preview the interface.')
+        e = self.effects_read()
+        g = Adw.PreferencesGroup(title='Visual effects')
+        def spin_switch(title, sub, icon, lo, hi, key_v, dv, key_on, don):
+            r = Adw.ActionRow(title=title, subtitle=sub); r.add_prefix(Gtk.Image(icon_name=icon))
+            sp = Gtk.SpinButton.new_with_range(lo, hi, 1); sp.set_valign(Gtk.Align.CENTER); sp.set_value(e.get(key_v, dv))
+            sp.connect('value-changed', lambda b: self.effects_set(key_v, int(b.get_value())))
+            sw = Gtk.Switch(valign=Gtk.Align.CENTER, active=e.get(key_on, don))
+            sw.connect('notify::active', lambda w, _p: (self.effects_set(key_on, w.get_active()), sp.set_sensitive(w.get_active())))
+            sp.set_sensitive(sw.get_active())
+            r.add_suffix(sp); r.add_suffix(sw); return r
+        g.add(spin_switch('Blur effects', 'Frosted glass behind the launcher, quick settings and calendar', 'weather-fog-symbolic', 1, 10, 'blurStrength', 6, 'blur', True))
+        g.add(spin_switch('Screen corners', 'Rounds the corners of your screen (radius in pixels)', 'view-fullscreen-symbolic', 4, 160, 'cornerRadius', 20, 'corners', False))
+        page.add(g)
+
+        gm = Adw.PreferencesGroup(title='Motion', description='How QOS animates. Turn animations off completely in Settings › Accessibility.')
+        m = self.motion_read()
+        sp = Adw.ComboRow(title='Animation speed', model=Gtk.StringList.new(['Calm', 'Normal', 'Snappy']))
+        sp.set_selected({'calm': 0, 'normal': 1, 'snappy': 2}.get(m.get('speed'), 1))
+        sp.connect('notify::selected', lambda r, _p: self.motion_set('speed', ['calm', 'normal', 'snappy'][r.get_selected()])); gm.add(sp)
+        bs = Adw.SwitchRow(title='Battery saver for effects', subtitle='On battery, pause wobbly windows, the 3D cube and blur. They come back when you plug in.', active=m.get('batterySaver', True))
+        bs.connect('notify::active', lambda r, _p: self.motion_set('batterySaver', r.get_active())); gm.add(bs)
+        page.add(gm)
+
+        gd = Adw.PreferencesGroup(title='Developer')
+        ui = Adw.ActionRow(title='Interface test', subtitle='Every QOS component on one page', activatable=True)
+        ui.add_prefix(Gtk.Image(icon_name='applications-engineering-symbolic')); ui.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        ui.connect('activated', lambda *_: self.nav.push(self.ui_test_page())); gd.add(ui)
+        tw = Adw.ActionRow(title='GNOME Tweaks', activatable=True); tw.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        tw.connect('activated', lambda *_: subprocess.Popen(['gnome-tweaks'])); gd.add(tw)
+        page.add(gd)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title='Additional Settings', child=tv)
+
+    def ui_test_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Buttons')
+        bx = Gtk.Box(spacing=10, margin_top=4, margin_bottom=4)
+        for lbl, cls in (('Suggested', ['suggested-action', 'pill']), ('Destructive', ['destructive-action', 'pill']), ('Flat', ['flat']), ('Normal', [])):
+            bx.append(Gtk.Button(label=lbl, css_classes=cls))
+        g.add(bx); page.add(g)
+        g2 = Adw.PreferencesGroup(title='Controls')
+        g2.add(Adw.SwitchRow(title='Row with a switch', active=True))
+        sr = Adw.ActionRow(title='Row with a slider'); sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, 100, 1); sc.set_value(60); sc.set_hexpand(True); sr.add_suffix(sc); g2.add(sr)
+        g2.add(Adw.ComboRow(title='Row with choices', model=Gtk.StringList.new(['First', 'Second', 'Third'])))
+        g2.add(Adw.EntryRow(title='Text field'))
+        pr = Adw.ActionRow(title='Progress'); pb = Gtk.ProgressBar(fraction=0.45, valign=Gtk.Align.CENTER, hexpand=True); pr.add_suffix(pb); g2.add(pr)
+        page.add(g2)
+        g3 = Adw.PreferencesGroup(title='Messages')
+        dlg = Adw.ActionRow(title='Show a dialog', activatable=True); dlg.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        def show_dialog(*_):
+            d = Adw.AlertDialog(heading='Are you sure?', body='This is how a QOS dialog looks.')
+            d.add_response('cancel', 'Cancel'); d.add_response('ok', 'Delete'); d.set_response_appearance('ok', Adw.ResponseAppearance.DESTRUCTIVE)
+            d.present(self)
+        dlg.connect('activated', show_dialog); g3.add(dlg)
+        ts = Adw.ActionRow(title='Show a toast', activatable=True); ts.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        ov = Adw.ToastOverlay(child=page)
+        ts.connect('activated', lambda *_: ov.add_toast(Adw.Toast(title='This is a toast', timeout=3))); g3.add(ts)
+        page.add(g3)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(ov)
+        return Adw.NavigationPage(title='Interface test', child=tv)
 
     # ---------- lock screen designer
     def lock_page(self):
