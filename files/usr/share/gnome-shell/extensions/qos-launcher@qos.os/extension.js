@@ -133,6 +133,7 @@ class Launcher {
             const b = new St.Button({style_class: 'qos-app', child: box, can_focus: true, reactive: true});
             b.connect('clicked', () => this._launch(app));
             b.set_pivot_point(0.5, 0.5);
+            b.connect('notify::hover', () => { if (!b.pressed) b.ease({translation_y: b.hover ? -4 : 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_BACK}); });
             b.connect('notify::pressed', () => b.ease({scale_x: b.pressed ? 0.92 : 1, scale_y: b.pressed ? 0.92 : 1, duration: b.pressed ? 80 : 240,
                 mode: b.pressed ? Clutter.AnimationMode.EASE_OUT_QUAD : Clutter.AnimationMode.EASE_OUT_BACK}));
             if (order >= 0 && order < 36) {
