@@ -124,7 +124,14 @@ export default class QosWidgets extends Extension {
     _tick() {
         const now = GLib.DateTime.new_now_local();
         const t = now.format('%H:%M');
-        if (this._time.text !== t) this._time.text = t;
+        if (this._time.text !== t) {
+            const first = !this._time.text;
+            this._time.text = t;
+            if (!first) { // new minute: roll in from below
+                this._time.remove_transition('translation-y'); this._time.translation_y = 14; this._time.opacity = 80;
+                this._time.ease({translation_y: 0, opacity: 255, duration: 480, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+            }
+        }
         const d = now.format('%A, %B %-d');
         if (this._date.text !== d) this._date.text = d;
     }

@@ -322,17 +322,21 @@ class NotifCount {
     }
 
     _update() {
+        if (this._dead) return;
         let n = 0;
         try {
             for (const s of Main.messageTray.getSources()) n += (s.notifications?.length ?? s.count ?? 0);
         } catch (_e) {}
         const t = n > 99 ? '99' : String(n);
         if (this.label.text === t) return;
+        const up = Number(t) > Number(this.label.text || 0);
         this.label.text = t;
+        if (up) { this.label.set_pivot_point(0.5, 0.5); this.label.set_scale(1.45, 1.45); this.label.ease({scale_x: 1, scale_y: 1, duration: 420, mode: Clutter.AnimationMode.EASE_OUT_BACK}); }
         if (n > 0) this.label.add_style_class_name('has-new'); else this.label.remove_style_class_name('has-new');
     }
 
     destroy() {
+        this._dead = true;
         if (this._timer) GLib.source_remove(this._timer);
         for (const id of this._trayIds ?? []) Main.messageTray.disconnect(id);
         for (const src of Main.messageTray.getSources()) { try { src.disconnectObject(this); } catch (_e) {} }

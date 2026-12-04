@@ -98,6 +98,10 @@ export default class QosMotion extends Extension {
             this.set_scale(0.9, 0.9);
             this.ease({scale_x: 1, scale_y: 1, duration: 260, mode: SPRING});
         });
+        this._inj.overrideMethod(BoxPointer.BoxPointer.prototype, 'close', orig => function (animate, onComplete) {
+            if (animate & BoxPointer.PopupAnimation.SLIDE) this.ease({scale_x: 0.94, scale_y: 0.94, duration: 150, mode: Clutter.AnimationMode.EASE_IN_QUAD});
+            orig.call(this, animate, () => { this.set_scale(1, 1); onComplete?.(); });
+        });
     }
 
     // ---- quick settings toggles squish when pressed
@@ -111,6 +115,14 @@ export default class QosMotion extends Extension {
                 tile._qosSquish = true;
                 tile.set_pivot_point(0.5, 0.5);
                 const btns = [tile, ...tile.get_children()].filter(a => a instanceof St.Button);
+                // switching on: the tile's icon pops
+                tile.connect('notify::checked', () => {
+                    if (!tile.checked || !tile.mapped) return;
+                    const ic = tile._icon ?? tile.get_first_child()?.get_first_child?.();
+                    if (!ic?.set_pivot_point) return;
+                    ic.set_pivot_point(0.5, 0.5); ic.set_scale(1.35, 1.35);
+                    ic.ease({scale_x: 1, scale_y: 1, duration: 380, mode: SPRING});
+                });
                 for (const b of btns) {
                     b.connect('notify::pressed', () => tile.ease({
                         scale_x: b.pressed ? 0.94 : 1, scale_y: b.pressed ? 0.94 : 1,
@@ -281,7 +293,12 @@ export default class QosMotion extends Extension {
                     if (clock._date) clock._date.visible = layout !== 'one' && !qosl; // QOS layout shows the date in a chip
                     if (layout === 'inverted' && clock._date) clock.set_child_above_sibling(clock._date, t);
                 };
-                clock._wallClock?.connect('notify::clock', () => guard('lock layout', apply)); // runs after GNOME's own update
+                clock._wallClock?.connect('notify::clock', () => {
+                    guard('lock layout', apply); // runs after GNOME's own update
+                    const t = clock._time; if (!t) return;   // the new minute rolls in from below
+                    t.remove_transition('translation-y'); t.translation_y = 18; t.opacity = 90;
+                    t.ease({translation_y: 0, opacity: 255, duration: 520, mode: SETTLE});
+                });
                 apply();
             });
             guard('lock transition', () => {
@@ -305,6 +322,15 @@ export default class QosMotion extends Extension {
                     const ent = d._authPrompt?._entry;
                     if (ent && !ent._qosHint) { ent._qosHint = true; try { ent.hint_text = 'Enter password to begin'; } catch (_e) {} }
                     if (qosl && cfg.card !== false) d._authPrompt?.add_style_class_name('qos-signin-card');
+                    const ap = d._authPrompt;
+                    if (ap && !ap._qosShake) {
+                        ap._qosShake = true;
+                        ap.connect('failed', () => {
+                            const seq = [16, -14, 10, -8, 5, 0]; let i = 0;
+                            const step = () => { if (i >= seq.length) return; ap.ease({translation_x: seq[i++], duration: 55, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onComplete: step}); };
+                            step();
+                        });
+                    }
                     if (uw && uw.orientation !== Clutter.Orientation.HORIZONTAL) {
                         uw.orientation = Clutter.Orientation.HORIZONTAL;
                         uw.x_align = Clutter.ActorAlign.CENTER;

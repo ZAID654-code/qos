@@ -164,6 +164,58 @@ def c_pomo(_a):
     notify('Pomodoro started', '25 minutes of focus, notifications silent', 'alarm-symbolic')
 
 
+# ---------------------------------------------------------------- lite mode (less RAM, nothing you use is removed)
+LITE_AUTOSTART = ['org.gnome.Software.desktop', 'gnome-software-service.desktop', 'update-notifier.desktop', 'apport-gtk.desktop',
+                  'org.gnome.Evolution-alarm-notify.desktop', 'evolution-alarm-notify.desktop', 'snap-userd-autostart.desktop.disabled-never',
+                  'org.gnome.SettingsDaemon.Wacom.desktop', 'ubuntu-report-on-upgrade.desktop', 'ubuntu-advantage-notification.desktop',
+                  'org.gnome.Software.desktop', 'tracker-miner-fs-3.desktop', 'localsearch-3.desktop']
+LITE_USER_UNITS = ['localsearch-3.service', 'localsearch-control-3.service', 'tracker-miner-fs-3.service', 'tracker-miner-fs-control-3.service',
+                   'tracker-extract-3.service', 'localsearch-writeback-3.service', 'evolution-addressbook-factory.service',
+                   'org.gnome.SettingsDaemon.Smartcard.service', 'org.gnome.SettingsDaemon.Smartcard.target',
+                   'org.gnome.SettingsDaemon.Wacom.service', 'org.gnome.SettingsDaemon.Wacom.target']
+LITE_SYSTEM_UNITS = ['ModemManager.service', 'cups-browsed.service', 'kerneloops.service', 'whoopsie.service', 'apport.service',
+                     'ubuntu-advantage-desktop-daemon.service', 'motd-news.timer']
+
+
+@cmd('lite', 'qos lite on|off|status: use less memory (stops background helpers nobody needs; Files search falls back to simple search)')
+def c_lite(a):
+    mode = a[0] if a else 'status'
+    auto = HOME / '.config/autostart'
+    if mode == 'status':
+        mem = {l.split(':')[0]: int(l.split()[1]) for l in open('/proc/meminfo') if l.split(':')[0] in ('MemTotal', 'MemAvailable')}
+        used = (mem['MemTotal'] - mem['MemAvailable']) / 1048576
+        on = (CONF / 'lite').exists()
+        print(f"Lite mode: {'on' if on else 'off'}   ·   memory in use: {used:.2f} GB of {mem['MemTotal'] / 1048576:.1f} GB")
+        top = sh('ps', '-eo', 'rss,comm', '--sort=-rss')
+        print('Biggest right now:')
+        for line in top.splitlines()[1:9]:
+            kb, name = line.split(None, 1); print(f'  {int(kb) / 1024:7.0f} MB  {name}')
+        return
+    on = mode == 'on'
+    auto.mkdir(parents=True, exist_ok=True)
+    for f in set(LITE_AUTOSTART):
+        p = auto / f
+        if on:
+            if any((Path(d) / f).exists() for d in ('/etc/xdg/autostart', '/usr/share/gnome/autostart')):
+                p.write_text(f'[Desktop Entry]\nType=Application\nName={f}\nHidden=true\nX-QOS-Lite=true\n')
+        elif p.exists() and 'X-QOS-Lite=true' in p.read_text(errors='ignore'):
+            p.unlink()
+    for u in LITE_USER_UNITS:
+        if on: sh('systemctl', '--user', 'mask', '--now', u)
+        else: sh('systemctl', '--user', 'unmask', u)
+    if have('gsettings'):
+        sh('gsettings', 'set', 'org.gnome.software', 'download-updates', 'false' if on else 'true')
+        sh('gsettings', 'set', 'org.gnome.software', 'allow-updates', 'true')
+    if on: sh('pkill', '-f', 'gnome-software --gapplication-service')
+    # system helpers (needs your password once)
+    script = ' ; '.join((f'systemctl disable --now {u} 2>/dev/null' if on else f'systemctl enable {u} 2>/dev/null') for u in LITE_SYSTEM_UNITS)
+    if a[1:2] != ['--no-system']: sh('pkexec', 'sh', '-c', script, capture=True) if os.environ.get('DISPLAY') or os.environ.get('WAYLAND_DISPLAY') else sh('sudo', 'sh', '-c', script)
+    CONF.mkdir(parents=True, exist_ok=True)
+    if on: (CONF / 'lite').write_text('on\n')
+    elif (CONF / 'lite').exists(): (CONF / 'lite').unlink()
+    notify('Lite mode ' + ('on' if on else 'off'), 'Less memory in the background. Log out and back in to feel it.' if on else 'Background helpers are back.', 'speedometer-symbolic')
+
+
 # ---------------------------------------------------------------- appearance automation
 @cmd('autodark', 'qos autodark on|off: dark mode after sunset (19:00) and light at 07:00')
 def c_autodark(a):

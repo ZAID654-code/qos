@@ -265,6 +265,13 @@ qos_halo(){ # QOS Halo: the QOS signature look (own design), QOS lock layout
   if /usr/local/bin/qos-appearance --apply-theme halo-night >/dev/null 2>&1; then ok "QOS Halo theme (change it in QOS Settings › Themes)"
   else warn "Halo theme could not be applied, pick it in QOS Settings › Themes"; fi
 }
+qos_lite(){ # less memory: stop background helpers nobody needs (undo: qos lite off)
+  /usr/local/bin/qos lite on --no-system >/dev/null 2>&1
+  for u in ModemManager.service cups-browsed.service kerneloops.service whoopsie.service apport.service ubuntu-advantage-desktop-daemon.service motd-news.timer; do
+    sudo systemctl disable --now "$u" >/dev/null 2>&1
+  done
+  ok "Lite mode: background helpers off (qos lite status shows memory)"
+}
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
   qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
@@ -314,6 +321,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lunaria-v4" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v4 >> "$STATE/known-extensions"; qos_lunaria4; fi
   if ! grep -qx "silk-v1" "$STATE/known-extensions" 2>/dev/null; then echo silk-v1 >> "$STATE/known-extensions"; qos_silk; fi
   if ! grep -qx "halo-v1" "$STATE/known-extensions" 2>/dev/null; then echo halo-v1 >> "$STATE/known-extensions"; qos_halo; fi
+  if ! grep -qx "lite-v1" "$STATE/known-extensions" 2>/dev/null; then echo lite-v1 >> "$STATE/known-extensions"; qos_lite; fi
   if ! grep -qx "beta-1" "$STATE/known-extensions" 2>/dev/null; then echo beta-1 >> "$STATE/known-extensions"; rm -f "$HOME/.config/qos-welcome-done"; ok "QOS Beta 1"; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
@@ -349,7 +357,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -379,6 +387,7 @@ qos_icons2
 qos_lunaria4
 qos_silk
 qos_halo
+qos_lite
 mkdir -p "$HOME/.config/burn-my-windows/profiles"
 cp -n /etc/skel/.config/burn-my-windows/profiles/* "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
 rm -f "$HOME/.config/qos-welcome-done"

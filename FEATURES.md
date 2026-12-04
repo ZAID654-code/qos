@@ -1,5 +1,13 @@
 # QOS Beta 1 — features
 
+## New in Beta 1: Lite mode + more animations
+- **Lite mode** (on by default, `qos lite off` to undo): stops background helpers nobody uses — Software's background updater, file indexer (Index uses its own fast search), contacts service, smartcard/tablet helpers, modem manager, network-printer discovery, crash reporters, Ubuntu ads. `qos lite status` shows memory and the biggest programs.
+- **Wrong password**: the sign-in card shakes.
+- **Clocks roll**: the lock-screen and desktop clocks roll in each new minute.
+- **Menus** shrink softly when they close; **quick-settings icons pop** when you switch something on.
+- **Unread badge** pops when a notification arrives; the **music capsule** bumps and the title slides in on a new song.
+- Taskbar: app icons animate on launch and when switching apps.
+
 ## New in Beta 1: real animations
 - **Unlock**: after your password, a glowing halo ring bursts out of the sign-in card, the lock screen flies past you and the desktop settles in.
 - **Light / dark, themes and wallpapers**: the new look spreads out in a glowing circle from where you clicked (quick settings Dark Style, QOS Settings mode cards, themes, wallpapers).

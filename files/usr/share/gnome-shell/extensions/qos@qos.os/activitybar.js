@@ -81,7 +81,17 @@ export class ActivityBar {
         const art = get('mpris:artUrl');
         this._art.gicon = art ? Gio.icon_new_for_string(art) : null;
         if (!art) this._art.icon_name = 'audio-x-generic-symbolic';
-        this._label.text = artist ? `${title} · ${artist}` : (title || 'Playing');
+        const txt = artist ? `${title} · ${artist}` : (title || 'Playing');
+        if (this._label.text !== txt) {   // new song: the capsule gives a little bump and the title slides in
+            const had = !!this._label.text;
+            this._label.text = txt;
+            if (had && this.actor.mapped) {
+                this.actor.set_pivot_point(0.5, 0.5); this.actor.set_scale(1.08, 1.08);
+                this.actor.ease({scale_x: 1, scale_y: 1, duration: 380, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+                this._label.translation_x = 12; this._label.opacity = 0;
+                this._label.ease({translation_x: 0, opacity: 255, duration: 360, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+            }
+        }
         const playing = p.proxy.get_cached_property('PlaybackStatus')?.unpack() === 'Playing';
         const want = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
         if (this._play.child.icon_name !== want) {
