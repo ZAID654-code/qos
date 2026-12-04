@@ -52,3 +52,41 @@ gridview > child:selected { background-color: alpha(@accent_bg_color, 0.18); }
 /* toasts and dialogs */
 toast { border-radius: 999px; }
 dialog.alert .message-area, window.dialog { border-radius: 16px; }
+
+/* ===================== QOS Aurora palette (libadwaita 1.6+ / GTK 4.16+) ===================== */
+@media (prefers-color-scheme: light) {
+  :root {
+    --window-bg-color: #f5f7fb;
+    --view-bg-color: #ffffff;
+    --headerbar-bg-color: #f5f7fb;
+    --headerbar-shade-color: rgba(18, 26, 40, 0.06);
+    --sidebar-bg-color: #edf0f6;
+    --secondary-sidebar-bg-color: #f1f3f8;
+    --card-bg-color: #ffffff;
+    --dialog-bg-color: #f8f9fc;
+    --popover-bg-color: #ffffff;
+    --thumbnail-bg-color: #ffffff;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --window-bg-color: #1f252e;
+    --window-fg-color: #f4f7fb;
+    --view-bg-color: #232a34;
+    --view-fg-color: #f4f7fb;
+    --headerbar-bg-color: #1f252e;
+    --headerbar-fg-color: #f4f7fb;
+    --headerbar-shade-color: rgba(0, 0, 0, 0.25);
+    --sidebar-bg-color: #1a2028;
+    --sidebar-fg-color: #f4f7fb;
+    --secondary-sidebar-bg-color: #1c222a;
+    --card-bg-color: #2a323e;
+    --card-fg-color: #f4f7fb;
+    --dialog-bg-color: #262d38;
+    --popover-bg-color: #2a323e;
+    --popover-fg-color: #f4f7fb;
+    --thumbnail-bg-color: #2a323e;
+  }
+  .boxed-list, list.boxed-list, .card { box-shadow: 0 0 0 1px alpha(white, 0.06), 0 2px 8px alpha(black, 0.25); }
+}
+/* the sidebar rail is a distinct surface, like LunariaOS Settings (uses each mode's sidebar colour) */
