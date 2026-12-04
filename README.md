@@ -20,6 +20,12 @@ calendar, notifications, volume pop-ups, Alt-Tab, power/password dialogs, overvi
 LunariaOS-style apps (accent pill sidebars, rounded cards, Aurora light/dark palette); Papirus icons;
 the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned motion (elegant wobble, glide, lamp).
 
+### Aurora 2 (from the LunariaOS videos)
+- Launcher is real frosted glass: whatever is behind it (windows too) is blurred, with glass-edged chips and big icons
+- Quick settings: rounded-square tiles with a glass edge, sliders in their own rounded boxes
+- Lock screen: small date above a big clock, top-left; bold clock type
+- Orbit wallpaper for dark mode; Alt+Space opens search
+
 ## What changes
 - QOS Motion: menus pop open with a spring, quick-settings tiles squish when pressed, notifications slide in from the right, the lock-screen clock rises in while the wallpaper drifts, the play button morphs
 - Bar icons bounce on hover; launcher icons ripple in, with a Recent row and arrow-key navigation

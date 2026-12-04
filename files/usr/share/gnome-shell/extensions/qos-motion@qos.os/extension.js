@@ -123,12 +123,42 @@ export default class QosMotion extends Extension {
             const d = shield._dialog;
             if (!d) return GLib.SOURCE_REMOVE;
             const clock = d._clock;
-            if (clock) {
-                clock.remove_all_transitions();
-                clock.opacity = 0;
-                clock.translation_y = 40;
-                clock.ease({opacity: 255, translation_y: 0, delay: 150, duration: 700, mode: SETTLE});
-            }
+            if (clock) guard('lock layout', () => {
+                // LunariaOS layout: small date above a big clock, top-left of the screen
+                for (const l of [clock._time, clock._date, clock._hint]) if (l) l.x_align = Clutter.ActorAlign.START;
+                if (clock._date && clock._time) clock.set_child_below_sibling(clock._date, clock._time);
+                const place = (animate) => {
+                    const mon = Main.layoutManager.primaryMonitor;
+                    const [cx, cy] = clock.get_transformed_position();
+                    const tx = clock.translation_x + (mon.x + 64) - cx;
+                    const ty = clock.translation_y - (clock._qosGnomeTy ?? 0) + (mon.y + 44) - cy;
+                    clock._qosTx = tx; clock._qosTy = ty;
+                    clock.remove_all_transitions();
+                    if (animate) {
+                        clock.translation_x = tx; clock.translation_y = ty + 34; clock.opacity = 0;
+                        clock.ease({opacity: 255, translation_y: ty, delay: 120, duration: 700, mode: SETTLE});
+                    } else {
+                        clock.translation_x = tx; clock.translation_y = ty;
+                    }
+                };
+                if (!d._qosWrapped && typeof d._setTransitionProgress === 'function') {
+                    // GNOME slides the clock while switching to the password page: keep our top-left offset underneath
+                    d._qosWrapped = true;
+                    const orig = d._setTransitionProgress;
+                    d._setTransitionProgress = function (progress) {
+                        orig.call(this, progress);
+                        if (clock._qosTy === undefined) return;
+                        clock._qosGnomeTy = clock.translation_y;
+                        clock.translation_x = clock._qosTx;
+                        clock.translation_y = clock._qosTy + clock._qosGnomeTy;
+                    };
+                }
+                if (!clock._qosPlaced) {
+                    clock._qosPlaced = true;
+                    clock.connect('notify::allocation', () => { if (!clock.get_transition('translation-y')) GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { place(false); return GLib.SOURCE_REMOVE; }); });
+                }
+                place(true);
+            });
             const bg = d._backgroundGroup;
             if (bg && !this._onBattery) {
                 bg.set_pivot_point(0.5, 0.5);

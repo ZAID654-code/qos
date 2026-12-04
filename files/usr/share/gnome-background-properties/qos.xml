@@ -1,4 +1,5 @@
 <?xml version="1.0"?><!DOCTYPE wallpapers SYSTEM "gnome-wp-list.dtd"><wallpapers>
+<wallpaper deleted="false"><name>QOS Orbit</name><filename>/usr/share/backgrounds/qos/qos-orbit.jpg</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>
 <wallpaper deleted="false"><name>QOS Daylight (dawn, sky, dusk, midnight)</name><filename>/usr/share/backgrounds/qos/qos-daylight.xml</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>
 <wallpaper deleted="false"><name>QOS Dynamic (changes with the time of day)</name><filename>/usr/share/backgrounds/qos/qos-dynamic.xml</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>
 <wallpaper deleted="false"><name>QOS Sky</name><filename>/usr/share/backgrounds/qos/qos-sky.jpg</filename><options>zoom</options><shade_type>solid</shade_type></wallpaper>

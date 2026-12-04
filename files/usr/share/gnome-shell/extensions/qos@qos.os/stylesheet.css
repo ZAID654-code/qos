@@ -85,13 +85,19 @@
 .quick-toggle-has-menu .quick-toggle-menu-button:active { background-color: rgba(255,255,255,0.19); }
 .quick-toggle-has-menu .quick-toggle-separator { background-color: rgba(255,255,255,0.10); }
 .quick-toggle-has-menu:checked .quick-toggle-separator { background-color: rgba(255,255,255,0.30); }
-/* split toggles stay one joined pill, arrow attached */
-.quick-toggle-has-menu { border-radius: 999px; }
-.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 999px 0 0 999px; }
-.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 999px 999px 0; }
-.quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 999px; }
-.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 999px 999px 0; margin-left: 0; }
-.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 999px 0 0 999px; margin-right: 0; }
+/* LunariaOS tiles: rounded squares with a faint glass edge; split tiles stay joined, arrow attached */
+.quick-toggle, .quick-toggle-has-menu { border-radius: 16px; }
+.quick-toggle { border: 1px solid rgba(255,255,255,0.08); }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 16px 0 0 16px; border-right-width: 0; }
+.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 16px 16px 0; border-left-width: 0; }
+.quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 16px; border-width: 1px; }
+.quick-toggle-has-menu .quick-toggle-menu-button { border: 1px solid rgba(255,255,255,0.08); }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 16px 16px 0; margin-left: 0; border-left-width: 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 16px 0 0 16px; margin-right: 0; border-right-width: 0; }
+.quick-toggle:checked, .quick-toggle-has-menu .quick-toggle-menu-button:checked { border-color: rgba(255,255,255,0.18); }
+/* sliders sit in their own rounded boxes */
+.quick-slider { background-color: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 4px 6px; }
+.quick-settings-system-item .icon-button, .quick-settings .icon-button { border: 1px solid rgba(255,255,255,0.08); }
 
 .quick-toggle-menu { background-color: rgba(255,255,255,0.05); color: #f4f7fb; border-radius: 22px; padding: 12px; }
 .quick-toggle-menu .header .icon { background-color: #3d7eff; background-color: -st-accent-color; color: #ffffff; border-radius: 999px; }
@@ -216,9 +222,9 @@
 
 /* ---------------------------------------------------------------- lock screen */
 .unlock-dialog { background-color: transparent; }
-.unlock-dialog-clock { spacing: 4px; padding-bottom: 40px; }
-.unlock-dialog-clock-time { font-size: 112pt; font-weight: 200; letter-spacing: -2px; color: #ffffff; text-shadow: 0 6px 34px rgba(0,0,0,0.30); }
-.unlock-dialog-clock-date { font-size: 18pt; font-weight: 700; color: rgba(255,255,255,0.92); text-shadow: 0 2px 12px rgba(0,0,0,0.25); }
+.unlock-dialog-clock { spacing: 0; padding-bottom: 0; }
+.unlock-dialog-clock-time { font-size: 86pt; font-weight: 600; letter-spacing: -3px; color: #f2f7ff; text-shadow: 0 6px 30px rgba(0,0,0,0.25); }
+.unlock-dialog-clock-date { font-size: 16pt; font-weight: 600; color: rgba(242,247,255,0.82); padding-left: 6px; }
 .unlock-dialog-clock-hint { font-size: 11pt; color: rgba(255,255,255,0.72); padding-top: 22px; }
 .unlock-dialog .login-dialog-prompt-entry, .login-dialog .login-dialog-prompt-entry {
   border-radius: 999px; padding: 11px 20px; background-color: rgba(255,255,255,0.16);

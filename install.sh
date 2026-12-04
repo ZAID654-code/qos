@@ -110,6 +110,16 @@ qos_aurora(){
   [ -d /usr/share/icons/Papirus ] && gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
   ok "QOS Aurora: Daylight wallpaper, Papirus icons"
 }
+# QOS Aurora 2 (LunariaOS videos): Orbit wallpaper in dark mode, Alt+Space opens Index. Once.
+qos_aurora2(){
+  gsettings set org.gnome.desktop.background picture-uri-dark "file:///usr/share/backgrounds/qos/qos-orbit.jpg"
+  gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "[]"
+  local P=/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/qos-search/
+  dconf write ${P}name "'QOS Search'"; dconf write ${P}command "'qos-index'"; dconf write ${P}binding "'<Alt>space'"
+  local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
+  case "$L" in *qos-search*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
+  ok "Orbit wallpaper for dark mode · Alt+Space opens search"
+}
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
 sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
@@ -124,6 +134,7 @@ if [ "$UPDATE" = 1 ]; then
   qos_gtk
   mkdir -p "$HOME/.config/burn-my-windows/profiles"; cp -f /etc/skel/.config/burn-my-windows/profiles/qos.conf "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
   if ! grep -qx "aurora-v1" "$STATE/known-extensions" 2>/dev/null; then echo aurora-v1 >> "$STATE/known-extensions"; qos_aurora; fi
+  if ! grep -qx "aurora-v2" "$STATE/known-extensions" 2>/dev/null; then echo aurora-v2 >> "$STATE/known-extensions"; qos_aurora2; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -158,8 +169,9 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 > "$STATE/known-extensions"
 qos_aurora
+qos_aurora2
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
          org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do
