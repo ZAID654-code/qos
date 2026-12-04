@@ -16,7 +16,8 @@ const Corners = GObject.registerClass(class QosLauncherCorners extends Clutter.S
     _init(src) { super._init(); this.set_shader_source(src); }
     vfunc_paint_target(node, ctx) {
         const [w, h] = this.get_actor().get_size();
-        this.set_uniform_value('W', f(w)); this.set_uniform_value('H', f(h)); this.set_uniform_value('rad', f(RADIUS));
+        const sf = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        this.set_uniform_value('W', f(w)); this.set_uniform_value('H', f(h)); this.set_uniform_value('rad', f(RADIUS * sf));
         super.vfunc_paint_target(node, ctx);
     }
 });
@@ -176,6 +177,8 @@ class Launcher {
         if (this._open) return;
         this._open = true;
         const mon = Main.layoutManager.primaryMonitor;
+        const sf = St.ThemeContext.get_for_stage(global.stage).scale_factor; // HiDPI: size in real pixels
+        this.actor.set_size((6 * 106 + 72) * sf, 580 * sf);
         this._backdrop.set_size(global.stage.width, global.stage.height);
         this._backdrop.show();
         this._ripple = true;
@@ -183,8 +186,8 @@ class Launcher {
         this._fill();
         let [bx, by] = src ? src.get_transformed_position() : [mon.x + 12, mon.y + mon.height];
         const [w, h] = [this.actor.width, this.actor.height];
-        const x = Math.max(mon.x + 12, Math.min(bx - 12, mon.x + mon.width - w - 12));
-        const y = Math.max(mon.y + 12, (src ? by : mon.y + mon.height) - h - 14);
+        const x = Math.max(mon.x + 12 * sf, Math.min(bx - 12 * sf, mon.x + mon.width - w - 12 * sf));
+        const y = Math.max(mon.y + 12 * sf, (src ? by : mon.y + mon.height) - h - 14 * sf);
         this.actor.set_position(Math.round(x), Math.round(y));
 
         this.actor.remove_all_transitions();
