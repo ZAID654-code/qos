@@ -1,0 +1,40 @@
+.qos-launcher {
+  background-color: rgba(20, 26, 36, 0.66);
+  border-radius: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.35);
+  padding: 18px;
+  spacing: 14px;
+}
+.qos-launcher-search {
+  border-radius: 999px;
+  padding: 10px 18px;
+  background-color: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  color: #fff;
+  font-size: 15px;
+}
+.qos-launcher-search:focus { border-color: rgba(120, 170, 255, 0.7); }
+.qos-launcher-chips { spacing: 8px; }
+.qos-chip {
+  border-radius: 999px;
+  padding: 6px 14px;
+  background-color: rgba(255, 255, 255, 0.08);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+  transition-duration: 150ms;
+}
+.qos-chip:hover { background-color: rgba(255, 255, 255, 0.16); }
+.qos-chip:checked { background-color: #5b8def; color: #fff; }
+.qos-launcher-row { spacing: 6px; }
+.qos-app {
+  border-radius: 18px;
+  padding: 10px 4px 8px 4px;
+  width: 96px;
+  transition-duration: 120ms;
+}
+.qos-app:hover, .qos-app:focus { background-color: rgba(255, 255, 255, 0.12); }
+.qos-app:active { background-color: rgba(255, 255, 255, 0.20); }
+.qos-app-label { color: rgba(255, 255, 255, 0.92); font-size: 12px; text-align: center; }
+.qos-launcher-empty { color: rgba(255, 255, 255, 0.6); padding: 40px; }

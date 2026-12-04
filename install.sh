@@ -96,6 +96,15 @@ ok "QOS files in place"
 if [ "$UPDATE" = 1 ]; then
   step "Update: keeping your settings, dock and extension choices as they are"
   ok "Updated QOS files and apps"
+  # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
+  CUR=$(gsettings get org.gnome.shell enabled-extensions)
+  SEEN="$STATE/known-extensions"; touch "$SEEN"
+  for e in qos-launcher@qos.os; do
+    grep -qx "$e" "$SEEN" && continue
+    echo "$e" >> "$SEEN"
+    case "$CUR" in *"'$e'"*) ;; *) CUR=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$CUR" "$e"); ok "New: $e";; esac
+  done
+  gsettings set org.gnome.shell enabled-extensions "$CUR"
   echo -e "\n${G}${B}QOS is up to date.${X} Restart to load updated animations and extensions."
   exit 0
 fi
@@ -104,7 +113,7 @@ step "Applying the QOS look"
 dconf load / < "$HERE/qos-ubuntu.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
-for e in qos@qos.os compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
+for e in qos@qos.os qos-launcher@qos.os compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
   has "$e" && EXT+=("'$e'") || warn "extension $e not available"
@@ -113,6 +122,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
+echo qos-launcher@qos.os > "$STATE/known-extensions"
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
          org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do
