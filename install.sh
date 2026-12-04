@@ -180,7 +180,7 @@ if [ "$UPDATE" = 1 ]; then
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
   SEEN="$STATE/known-extensions"; touch "$SEEN"
-  for e in qos-style@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
+  for e in qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
     grep -qx "$e" "$SEEN" && continue
     echo "$e" >> "$SEEN"
     case "$CUR" in *"'$e'"*) ;; *) CUR=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$CUR" "$e"); ok "New: $e";; esac
@@ -201,7 +201,7 @@ dconf load / < "$HERE/qos-ubuntu.dconf"
 dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
-for e in qos-style@qos.os qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
+for e in qos-style@qos.os qos-widgets@qos.os qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
   has "$e" && EXT+=("'$e'") || warn "extension $e not available"
@@ -210,7 +210,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions

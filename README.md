@@ -26,6 +26,11 @@ the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned
 - Lock screen: small date above a big clock, top-left; bold clock type
 - Orbit wallpaper for dark mode; Alt+Space opens search
 
+### Desktop widgets and QOS Hub (new)
+Glass widgets on the desktop: big clock and date, live weather, CPU, memory, battery and disk.
+QOS Hub app: every tool as a button (copy text from screen, colour picker, screenshot, focus, timer, battery health and charge limit,
+power mode, Wi-Fi QR for your phone, send a file to your phone, update, clean, backup).
+
 ### Login screen (new)
 After a restart, the login screen is QOS too: Orbit wallpaper, glass user card, pill password box, round buttons. Built from your own Ubuntu login theme, so it matches your GNOME version; `qos-switch-undo` restores Ubuntu's.
 
