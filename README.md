@@ -1,24 +1,47 @@
 # QOS
 
 **A Linux desktop that looks and moves like it was designed, not assembled.**
-Real liquid glass, spring animations everywhere, and its own apps, launcher and store.
+Frosted glass, spring animations everywhere, and its own launcher, apps and look: **QOS Aurora**.
 
-© 2026 Zaid. All rights reserved.
+© 2026 Zaid. QOS's own code, designs and wallpapers: all rights reserved. Bundled open-source parts keep their own licences (see Credits).
 
-![QOS 5.0 desktop](docs/v4/desktop-50.jpg)
+![QOS Aurora launcher](docs/aurora/launcher-glass.jpg)
+
+> **QOS Aurora 1.0 beta.** First public release of the Aurora design. It's been tested in a real GNOME Shell, not yet on many PCs. Please report anything that looks wrong.
 
 ---
 
-## Already on Ubuntu? Switch without reinstalling
+## Get QOS
 
-**QOS Switch** turns Ubuntu 24.04+ into QOS and keeps your files, apps and Windows dual boot. Undo any time with `qos-switch-undo`.
+### Already on Ubuntu 24.04 or newer? Switch without reinstalling
+**QOS Switch** turns your Ubuntu into QOS and keeps all your files, apps, Wi-Fi and Windows dual boot. Open a Terminal and run these one at a time:
 ```
 cd ~/Downloads
-wget -O qos-switch.zip https://github.com/ZAID654-code/qos/archive/refs/heads/switch.zip
-unzip -o qos-switch.zip && cd qos-switch && bash install.sh
+wget -O switch.zip https://github.com/ZAID654-code/qos/archive/refs/heads/switch.zip
+unzip -o switch.zip
+bash qos-switch/install.sh
 ```
+Then restart. Later: `qos-switch-update` to update, `qos-switch-undo` to go back to Ubuntu, `qos-doctor` if something looks unchanged.
 
-## Download QOS 5.1
+### Fresh install: QOS 5.2
+1. Download **[iso52.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso52.zip)** (about 1.7 GB) and unzip it.
+2. Windows: double-click **join-windows.bat**. Mac/Linux: run **join-mac-linux.sh**. You get **QOS-Linux.iso**.
+3. Write it to a USB stick (balenaEtcher, Rufus) or boot it in VirtualBox.
+
+## What's in QOS Aurora
+- **One design everywhere:** slate glass on the bar, menus, quick settings, calendar, notifications, volume pop-up, Alt-Tab, dialogs, overview and search
+- **Frosted glass launcher** (moon button): search, category chips, Recent row, arrow keys
+- **Quick settings** with rounded-square tiles and sliders in their own boxes
+- **Lock screen:** date above a big clock, top-left; design your own in Appearance › Lock Screen
+- **Motion:** menus spring open, tiles squish, notifications slide in, windows glide, Magic Lamp minimise, gentle wobbly windows, 3D cube, Coverflow Alt-Tab
+- **Apps match the desktop:** accent pill sidebars, rounded cards, Aurora light and dark palettes, Papirus icons
+- **Wallpapers:** Daylight (dawn, sky, dusk, starry midnight through the day) and Orbit for dark mode
+- **QOS apps:** Appearance, Welcome, Index (Super+F or Alt+Space), Import Files, Install VS Code
+- **Light by design:** battery saver pauses heavy effects on battery; Calm / Normal / Snappy animation speed
+
+![Quick settings](docs/aurora/quick-settings.jpg)
+
+## Older release: QOS 5.1
 
 1. Download **[iso51.zip](https://github.com/ZAID654-code/qos/archive/refs/heads/iso51.zip)** (about 1.7 GB).
 2. Unzip it.
@@ -31,11 +54,11 @@ unzip -o qos-switch.zip && cd qos-switch && bash install.sh
 
 ## QOS 4.0: rebuilt from scratch
 
-QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One font (Inter), one dark palette, native apps that all look and move the same.
+QOS 4.0 is a new base: **Debian 13 + GNOME 48**, with its own design. One font (Inter), one dark palette, native apps that all look and move the same.
 
 ![Apps](docs/v4/apps.png)
 
-- **LunariaOS-style bar:** one floating glass bar at the bottom: QOS button, pinned apps with hover ripple and running dots, status pills, date and time
+- **QOS bar:** one floating glass bar at the bottom: QOS button, pinned apps with hover ripple and running dots, status pills, date and time
 - **Liquid glass (4.1):** the bottom bar is a real lens: it bends and frosts the wallpaper at its edges, with colour fringing and a rim light (own shader, `linux/q4/qos@qos.os`)
 - **Wine (4.1):** run Windows .exe programs
 - **Blurred glass** on the, overview and app folders (Blur my Shell)
@@ -54,7 +77,7 @@ QOS 4.0 is a new base: **Debian 13 + GNOME 48**, styled after LunariaOS. One fon
 |---|---|
 | ![Welcome](docs/v4/welcome.png) | ![Lock](docs/v4/lock.png) |
 
-- **4.4:** LunariaOS look: light sky wallpaper with the blue orb and white arcs, light apps, dark slate glass bar, moon-and-star start button, Manrope font. Firefox is now the browser (pages load reliably). Lighter glass shader for smoother motion in VMs.
+- **4.4:** QOS look: light sky wallpaper with the blue orb and white arcs, light apps, dark slate glass bar, moon-and-star start button, Manrope font. Firefox is now the browser (pages load reliably). Lighter glass shader for smoother motion in VMs.
 - **4.5:** Activity Bar (a capsule in the bar showing what is playing, with back / play / next, springs in and out), Index (find any file on the drive as you type, Super+F), dynamic wallpaper that changes through the day, Magic Lamp minimise animation
 - **5.1:** **Import Files** app: copy Desktop, Documents, Downloads, Pictures, Music, Videos from a Windows or Ubuntu drive (read-only, BitLocker and Fast Startup explained), **Restart into Windows** in one click, dual-boot clock fix. **VS Code** installs natively from Microsoft in one click and runs with software rendering inside VMs (the Flathub version froze in VirtualBox). NTFS, exFAT, BitLocker tools. Welcome has a "Make it yours" page: Extensions, Tweaks, Import, VS Code.
 - **5.0:** windows glide in and out (Burn My Windows, Glide), 3D cube when switching desktops (Desktop Cube), Magic Lamp minimise, Index fixed (Super+F), Esc closes Welcome
@@ -124,7 +147,7 @@ Four QOS wallpapers made for the glass: Aurora, Night, Lagoon, Dune. Aurora by d
 |---|---|
 | **Liquid Glass** | Own KWin effect (`linux/qosglass`): a lens shader that bends the light behind the dock, top bar, menus, popups, notifications and widgets |
 | **Motion** | Magic lamp minimise, wobbly windows, glide, sheet dialogs, morphing popups, one spring curve in every QOS app |
-| **Layouts** | Mac (glass top bar + magnifying dock) or Night (one floating dock with Start, LunariaOS-style) |
+| **Layouts** | Mac (glass top bar + magnifying dock) or Night (one floating dock with Start) |
 | **QOS Kernel** | Linux 6.1 built by QOS (`6.1.192-qos`): fully preemptive, 1000 Hz, MGLRU, BBR. Debian's kernel is kept as "safe kernel" |
 | **Apps runtime** | QOS apps run in a tiny WebKit window (`qos-webapp`), not Chromium |
 | **Browser** | GNOME Web (Epiphany). Chrome and Firefox are in the Store |
@@ -155,3 +178,7 @@ Full feature list: [FEATURES.md](FEATURES.md) · Plans: [PLAN-3.0.md](PLAN-3.0.m
 ---
 
 QOS Mobile, a 1-bit pocket OS: open the site on your phone and add it to your home screen. Android app: QOS.apk
+
+
+## Credits
+QOS bundles these open-source GNOME Shell extensions, unchanged, under their own licences (GPL): Dash to Panel (jderose9 and contributors), Blur my Shell (aunetx), Burn My Windows and Desktop Cube (Simon Schneegans), Compiz alike Magic Lamp and Compiz windows effect (hermes83), Coverflow Alt-Tab (palatis and contributors), Caffeine (eonpatapon), GSConnect (Andy Holmes), AppIndicator support (Ubuntu). Icons: Papirus (Papirus Development Team). Font: Manrope (SIL Open Font License). Thank you.

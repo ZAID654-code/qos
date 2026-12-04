@@ -1,4 +1,4 @@
-// QOS Launcher (c) 2026 Zaid. LunariaOS-style pop-up app launcher for the QOS bar (Dash to Panel start button).
+// QOS Launcher (c) 2026 Zaid. Aurora-style pop-up app launcher for the QOS bar (Dash to Panel start button).
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
@@ -212,7 +212,7 @@ class Launcher {
     }
 }
 
-// LunariaOS-style notification count circle after the clock
+// Aurora-style notification count circle after the clock
 class NotifCount {
     constructor() {
         this._dm = Main.panel.statusArea.dateMenu;
