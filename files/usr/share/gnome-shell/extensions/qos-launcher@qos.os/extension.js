@@ -230,10 +230,11 @@ class Launcher {
         this._ripple = true;
         this._entry.set_text(''); this._cat = 0; this._chips.forEach((c, j) => c.set_checked(j === 0));
         this._fill();
-        let [bx, by] = src ? src.get_transformed_position() : [mon.x + 12, mon.y + mon.height];
+        const wa = Main.layoutManager.getWorkAreaForMonitor(Main.layoutManager.primaryIndex); // above the bar
+        let [bx, by] = src ? src.get_transformed_position() : [mon.x + 12, wa.y + wa.height];
         const [w, h] = [this.actor.width, this.actor.height];
         const x = Math.max(mon.x + 12 * sf, Math.min(bx - 12 * sf, mon.x + mon.width - w - 12 * sf));
-        const y = Math.max(mon.y + 12 * sf, (src ? by : mon.y + mon.height) - h - 14 * sf);
+        const y = Math.max(mon.y + 12 * sf, Math.min(src ? by : wa.y + wa.height, wa.y + wa.height) - h - 14 * sf);
         this.actor.set_position(Math.round(x), Math.round(y));
 
         this.actor.remove_all_transitions();

@@ -90,3 +90,18 @@ dialog.alert .message-area, window.dialog { border-radius: 16px; }
   .boxed-list, list.boxed-list, .card { box-shadow: 0 0 0 1px alpha(white, 0.06), 0 2px 8px alpha(black, 0.25); }
 }
 /* the sidebar rail is a distinct surface, like a modern settings app (uses each mode's sidebar colour) */
+
+/* LunariaOS window details: bigger corners, window buttons grouped in one pill, cards that float */
+window.csd, window.csd > .titlebar, window.csd > headerbar { border-radius: 18px 18px 0 0; }
+window.csd { border-radius: 18px; }
+windowcontrols { background-color: alpha(currentColor, 0.07); border-radius: 999px; padding: 2px 4px; border-spacing: 2px; }
+windowcontrols > button { min-width: 26px; min-height: 26px; padding: 0; border-radius: 999px; }
+windowcontrols > button > image { background: none; box-shadow: none; }
+windowcontrols > button:hover { background-color: alpha(currentColor, 0.12); }
+windowcontrols > button.close:hover { background-color: #e5484d; color: white; }
+headerbar button.image-button:not(.flat) { border-radius: 999px; }
+.boxed-list, list.boxed-list, .card { border-radius: 16px; box-shadow: 0 1px 0 alpha(white, 0.06) inset, 0 6px 18px alpha(black, 0.08); }
+.boxed-list > row:first-child { border-top-left-radius: 16px; border-top-right-radius: 16px; }
+.boxed-list > row:last-child { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
+progressbar > trough > progress { border-radius: 999px; }
+scale > trough > highlight { border-radius: 999px; }

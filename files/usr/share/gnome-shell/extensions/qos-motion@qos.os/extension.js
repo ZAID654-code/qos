@@ -190,6 +190,17 @@ export default class QosMotion extends Extension {
                 const top = sy + prompt.allocation.y1;
                 prompt._qosTy = (m.y + m.height - 90 - prompt.height) - top;
             };
+            // 3b. notifications sit under the clock, like LunariaOS
+            const nb = d._notificationsBox;
+            const placeNotes = () => {
+                if (!nb || !clock || clock._qosTx === undefined) return;
+                const m = mon();
+                const [nx, ny] = nb.get_transformed_position();
+                const [, cy] = clock.get_transformed_position();
+                nb._qosTx = nb.translation_x + (m.x + 48) - nx;
+                nb._qosTy = nb.translation_y + (cy + clock.height + 20) - ny;
+                nb.translation_x = nb._qosTx; nb.translation_y = nb._qosTy;
+            };
             const fix = () => {
                 if (clock && clock._qosTx !== undefined) {
                     clock.visible = true;
@@ -202,6 +213,24 @@ export default class QosMotion extends Extension {
                 for (const l of [clock._time, clock._date]) if (l) l.x_align = Clutter.ActorAlign.START;
                 if (clock._hint) clock._hint.hide();
                 if (clock._date && clock._time) clock.set_child_below_sibling(clock._date, clock._time);
+                // Lunaria-style layouts from Appearance › Lock Screen: classic, inverted, stacked, text, one
+                let layout = 'classic';
+                try { layout = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'lockscreen.json']))[1])).layout || 'classic'; } catch (_e) {}
+                const W = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+                const M = {0: "o'clock", 5: 'oh five', 10: 'ten', 15: 'fifteen', 20: 'twenty', 25: 'twenty five', 30: 'thirty', 35: 'thirty five', 40: 'forty', 45: 'forty five', 50: 'fifty', 55: 'fifty five'};
+                const apply = () => {
+                    const t = clock._time; if (!t) return;
+                    const now = GLib.DateTime.new_now_local(); const h = now.get_hour(), m = now.get_minute();
+                    const p2 = n => String(n).padStart(2, '0');
+                    if (layout === 'stacked') t.text = `${p2(h)}\n${p2(m)}`;
+                    else if (layout === 'text') t.text = `${W[h % 12]}\n${M[m - m % 5]}`;
+                    if (layout === 'stacked' || layout === 'text') { t.clutter_text.line_wrap = false; t.clutter_text.set_line_alignment?.(0); }
+                    t.add_style_class_name(`qos-lock-${layout}`);
+                    if (clock._date) clock._date.visible = layout !== 'one';
+                    if (layout === 'inverted' && clock._date) clock.set_child_above_sibling(clock._date, t);
+                };
+                clock._wallClock?.connect('notify::clock', () => guard('lock layout', apply)); // runs after GNOME's own update
+                apply();
             });
             guard('lock transition', () => {
                 const orig = d._setTransitionProgress;
@@ -212,8 +241,8 @@ export default class QosMotion extends Extension {
                     fix();
                 };
             });
-            for (const a of [clock, prompt, d._stack]) if (a) a.connect('notify::allocation', () =>
-                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); }); return GLib.SOURCE_REMOVE; }));
+            for (const a of [clock, prompt, d._stack, d._notificationsBox]) if (a) a.connect('notify::allocation', () =>
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); placeNotes(); }); return GLib.SOURCE_REMOVE; }));
 
             // 4. avatar + name in one row above a slim password pill
             guard('lock user row', () => {
@@ -259,7 +288,7 @@ export default class QosMotion extends Extension {
                 if (typeof d._showPrompt === 'function') d._showPrompt();
             });
             GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-                guard('lock place', () => { placeClock(); placePrompt(); fix(); });
+                guard('lock place', () => { placeClock(); placePrompt(); fix(); placeNotes(); });
                 if (clock) { clock.opacity = 0; clock.ease({opacity: 255, delay: 80, duration: 600, mode: SETTLE}); }
                 return GLib.SOURCE_REMOVE;
             });

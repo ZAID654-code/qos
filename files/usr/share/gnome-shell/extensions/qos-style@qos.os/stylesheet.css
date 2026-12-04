@@ -298,3 +298,21 @@
 /* bar: a floating shelf */
 #dashtopanelScrollview .dash-item-container .show-apps:hover .overview-icon,
 .dashtopanelMainPanel .dash-item-container .app-well-app:hover .overview-icon { box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+.unlock-dialog-clock-time.qos-lock-stacked { font-size: 120pt; letter-spacing: -4px; }
+.unlock-dialog-clock-time.qos-lock-text { font-size: 54pt; font-weight: 700; letter-spacing: -1px; }
+
+/* ================================================================ BAR (LunariaOS status pills) */
+.panel-button.qos-status-pill, .qos-dnd-pill, .qos-activity-bar {
+  background-color: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.14);
+  border-top-color: rgba(255,255,255,0.26);
+  border-radius: 999px;
+}
+.panel-button.qos-status-pill { margin: 8px 4px; padding: 0 12px; }
+.panel-button.qos-status-pill:hover, .panel-button.qos-status-pill:checked, .qos-dnd-pill:hover { background-color: rgba(255,255,255,0.14); }
+.qos-dnd-pill { color: #ffffff; font-weight: 700; font-size: 10pt; padding: 0 12px; margin: 8px 4px; min-height: 28px; }
+.qos-activity-bar { box-shadow: none; }
+#panel .clock-display .clock { font-weight: 700; padding: 0 4px; }
+#panel .panel-button.clock-display:hover { background-color: rgba(255,255,255,0.08); }
+#panel .panel-button.qos-status-pill { border-radius: 999px; margin: 8px 4px; padding: 0 12px; background-color: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.14); border-top-color: rgba(255,255,255,0.26); }
+#panel .panel-button.qos-status-pill:hover, #panel .panel-button.qos-status-pill:checked { background-color: rgba(255,255,255,0.14); }

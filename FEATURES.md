@@ -1,5 +1,16 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
+## New: Lunaria 3 (checked against the LunariaOS trailers)
+| LunariaOS | QOS now |
+|---|---|
+| Signature curved-wave wallpaper | **QOS Tide**: our own layered wave wallpaper, dark + light versions that switch with the theme (desktop, lock and login) |
+| Bar with status pills (Do not Disturb, wifi/volume/battery, clock) | Status pill around wifi · volume · battery %, a **Do not Disturb pill** that springs in when DND is on (click to turn off), bold clock |
+| Lock screen designer: Layout & Fonts (Classic, Inverted, Stacked, Text, One + font picker) | **Same in Appearance › Lock Screen**: 5 layouts incl. "twelve o'clock" text mode and stacked hours, font picker, live preview |
+| Notifications under the lock clock | Lock-screen notifications move under the clock, top-left |
+| Desktop icons (Trash, files) | Desktop icons on (Trash, your files) |
+| Window buttons grouped in a pill, big rounded windows, floating cards | App style: window buttons in one pill, 18px corners, floating cards, round progress bars |
+| Launcher above the bar | Alt+Space launcher always sits above the bar |
+
 ## New: Depth (LunariaOS layered glass)
 1. **Glass that bends light**: the launcher, quick settings and calendar now refract what is behind them at the edges, with a coloured rim and light from the top-left (like LunariaOS "Aero glass").
 2. **Lit edges + deep shadows** on every menu, dialog, notification, widget and lock-screen control: bright top edge, darker bottom edge, soft shadow underneath.
