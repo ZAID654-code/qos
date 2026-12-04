@@ -65,3 +65,5 @@
 .qos-chip:hover { border-color: rgba(255,255,255,0.62); }
 .qos-chip:checked { border-color: rgba(255,255,255,0.70); box-shadow: 0 6px 18px rgba(61,126,255,0.45); }
 .qos-app:hover .qos-app-label { text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
+.qos-chip { min-width: 0; }
+.qos-chip-scroll { -st-hfade-offset: 36px; }

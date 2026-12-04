@@ -17,7 +17,7 @@ void main(void) {
   float t = clamp(1.0 + d / rim, 0.0, 1.0);          // 1 at the edge, 0 deeper inside
   vec2 off = -n * (t * t) * rim * 0.55 / size;         // pull the picture inward near the edge
   vec4 g = texture2D(tex, uv + off);
-  vec4 col = vec4(texture2D(tex, uv + off * 1.25).r, g.g, texture2D(tex, uv + off * 0.75).b, g.a);
+  vec4 col = vec4(texture2D(tex, uv + off * 1.10).r, g.g, texture2D(tex, uv + off * 0.90).b, g.a);
   float light = dot(n, normalize(vec2(-0.55, -0.85)));
   col.rgb += col.a * pow(t, 3.0) * (0.06 + 0.24 * max(light, 0.0));
   col.rgb *= 1.0 - pow(t, 4.0) * 0.14 * max(-light, 0.0);

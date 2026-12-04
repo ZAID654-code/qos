@@ -68,10 +68,26 @@ class Launcher {
         this._chips = CATS.map(([name], i) => {
             const b = new St.Button({style_class: 'qos-chip', label: name, toggle_mode: true, checked: i === 0, can_focus: true});
             b.connect('clicked', () => { this._cat = i; this._chips.forEach((c, j) => c.set_checked(j === i)); this._fill(); });
+            b.get_child()?.clutter_text?.set_ellipsize(0); // full names, the row scrolls
+            b.style = `min-width: ${name.length * 9 + 12}px;`;
             chips.add_child(b);
             return b;
         });
-        this.actor.add_child(chips);
+        // LunariaOS: full category names in a row that scrolls sideways (mouse wheel works too), edges fade
+        const chipScroll = new St.ScrollView({x_expand: true, hscrollbar_policy: St.PolicyType.EXTERNAL, vscrollbar_policy: St.PolicyType.NEVER, overlay_scrollbars: true, style_class: 'qos-chip-scroll'});
+        if (chipScroll.set_child) chipScroll.set_child(chips); else chipScroll.add_actor(chips);
+        chipScroll.connect('scroll-event', (_a, ev) => {
+            const adj = chipScroll.hadjustment ?? chipScroll.get_hscroll_bar?.()?.get_adjustment();
+            if (!adj) return Clutter.EVENT_PROPAGATE;
+            const dir = ev.get_scroll_direction();
+            let d = 0;
+            if (dir === Clutter.ScrollDirection.DOWN || dir === Clutter.ScrollDirection.RIGHT) d = 120;
+            else if (dir === Clutter.ScrollDirection.UP || dir === Clutter.ScrollDirection.LEFT) d = -120;
+            else if (dir === Clutter.ScrollDirection.SMOOTH) { const [dx, dy] = ev.get_scroll_delta(); d = (dx + dy) * 60; }
+            adj.ease(Math.max(adj.lower, Math.min(adj.upper - adj.page_size, adj.value + d)), {duration: 180, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            return Clutter.EVENT_STOP;
+        });
+        this.actor.add_child(chipScroll);
 
         this._grid = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
         this._scroll = new St.ScrollView({x_expand: true, y_expand: true, hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true});

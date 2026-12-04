@@ -11,6 +11,8 @@
 | Window buttons grouped in a pill, big rounded windows, floating cards | App style: window buttons in one pill, 18px corners, floating cards, round progress bars |
 | New and original apps: Weather with a live sky | **QOS Weather**: full-window animated sky (rain falls, snow drifts, clouds glide, stars twinkle, storms flash), hourly strip, 3-day cards, wind/humidity/UV/pressure glass tiles |
 | Index Search ("2 photos and 0 videos") | **Index 2**: big search pill, type chips (Documents, Photos, Videos, Music, Folders), count line, photo thumbnails, recent files, show-in-folder |
+| Launcher categories with full names that scroll sideways ("Multimedia", "Games") | Same: full-name chips in a sideways-scrolling row (mouse wheel works) |
+| Notification pop-ups at the top | QOS Island: dark rounded card at the top centre |
 | Launcher above the bar | Alt+Space launcher always sits above the bar |
 
 ## New: Depth (LunariaOS layered glass)
