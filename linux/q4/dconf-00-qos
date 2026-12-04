@@ -124,7 +124,7 @@ track-changes=true
 
 
 [org/gnome/shell/extensions/user-theme]
-name='QOS'
+name=''
 
 [org/gnome/shell/extensions/dash-to-panel]
 extension-version=9999

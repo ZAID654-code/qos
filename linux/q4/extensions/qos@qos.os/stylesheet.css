@@ -1,0 +1,154 @@
+.qos-activity-bar { background-color: rgba(255,255,255,0.12); border-radius: 999px; padding: 3px 6px 3px 4px; spacing: 4px; margin: 7px 6px; box-shadow: inset 0 1px 0 rgba(255,255,255,0.18); }
+.qos-activity-icon { icon-size: 26px; border-radius: 999px; margin-right: 4px; }
+.qos-activity-label { max-width: 220px; font-weight: 700; font-size: 10.5pt; margin-right: 4px; }
+.qos-activity-button { border-radius: 999px; padding: 6px; color: #fff; }
+.qos-activity-button:hover { background-color: rgba(255,255,255,0.18); }
+
+/* ================= QOS overlay (LunariaOS slate), layered on top of any GNOME theme ================= */
+/* QOS shell theme (c) 2026 Zaid — LunariaOS-style dark slate.
+   Layered on top of the system's own shell theme (GNOME default or Ubuntu Yaru), so it works on GNOME 46-50.
+   It never changes shapes GNOME relies on (e.g. split toggles stay joined to their arrow). */
+
+/* ---------- palette (kept literal so GNOME 46 parses it too)
+   slate #2b333e · raised rgba(255,255,255,0.08) · hover 0.14 · press 0.20 · accent #2f7cf6 · text #ffffff */
+
+/* ---------- top bar / Dash to Panel buttons */
+#panel .panel-button { border-radius: 10px; color: #ffffff; transition-duration: 150ms; }
+#panel .panel-button:hover { background-color: rgba(255,255,255,0.14); }
+#panel .panel-button:active, #panel .panel-button:checked { background-color: rgba(255,255,255,0.20); }
+#panel .panel-button.clock-display { background-color: transparent; box-shadow: none; }
+
+/* ---------- menus */
+.popup-menu { color: #ffffff; }
+.popup-menu-content, .candidate-popup-content {
+  background-color: #2b333e;
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 18px;
+  box-shadow: 0 12px 32px rgba(0,0,0,0.30);
+  padding: 8px;
+}
+.popup-menu-item { color: #ffffff; border-radius: 10px; }
+.popup-menu-item:hover, .popup-menu-item:focus { background-color: rgba(255,255,255,0.10); color: #ffffff; }
+.popup-menu-item:active { background-color: rgba(255,255,255,0.18); color: #ffffff; }
+.popup-menu-item:checked { background-color: rgba(255,255,255,0.08); color: #ffffff; }
+.popup-separator-menu-item .popup-separator-menu-item-separator { background-color: rgba(255,255,255,0.10); }
+.popup-sub-menu { background-color: rgba(255,255,255,0.05); border-radius: 12px; }
+
+/* ---------- quick settings */
+.quick-settings { background-color: #2b333e; color: #ffffff; border-radius: 28px; padding: 16px; }
+.quick-settings .icon-button, .quick-settings .button {
+  background-color: rgba(255,255,255,0.08); color: #ffffff;
+}
+.quick-settings .icon-button:hover, .quick-settings .button:hover { background-color: rgba(255,255,255,0.14); }
+.quick-settings .icon-button:active, .quick-settings .button:active { background-color: rgba(255,255,255,0.20); }
+
+.quick-toggle { background-color: rgba(255,255,255,0.08); color: #ffffff; transition-duration: 180ms; }
+.quick-toggle:hover { background-color: rgba(255,255,255,0.14); color: #ffffff; }
+.quick-toggle:active { background-color: rgba(255,255,255,0.20); color: #ffffff; }
+.quick-toggle:focus { box-shadow: inset 0 0 0 2px rgba(47,124,246,0.8); }
+.quick-toggle:checked { background-color: #2f7cf6; color: #ffffff; }
+.quick-toggle:checked:hover { background-color: #4a8ff8; }
+.quick-toggle:checked:active { background-color: #2569d6; }
+.quick-toggle:focus:checked { background-color: #2f7cf6; }
+.quick-toggle:focus:hover:checked { background-color: #4a8ff8; }
+.quick-toggle:hover:checked { background-color: #4a8ff8; }
+.quick-toggle:active:checked { background-color: #2569d6; }
+
+.quick-toggle-has-menu .quick-toggle-menu-button { background-color: rgba(255,255,255,0.08); color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: rgba(255,255,255,0.14); color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:active { background-color: rgba(255,255,255,0.20); color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:focus { background-color: rgba(255,255,255,0.08); color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #2f7cf6; color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:hover { background-color: #4a8ff8; color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:active { background-color: #2569d6; color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:checked:focus { background-color: #2f7cf6; color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-separator { background-color: rgba(255,255,255,0.14); }
+.quick-toggle-has-menu:checked .quick-toggle-separator { background-color: rgba(255,255,255,0.35); }
+
+.quick-toggle-menu { background-color: rgba(255,255,255,0.06); color: #ffffff; border-radius: 18px; }
+.quick-toggle-menu .header .title { color: #ffffff; }
+.quick-toggle-menu .header .subtitle { color: rgba(255,255,255,0.65); }
+.quick-toggle-menu .popup-menu-item:hover { background-color: rgba(255,255,255,0.10); }
+
+.slider {
+  color: #ffffff;
+  -barlevel-height: 6px;
+  -barlevel-background-color: rgba(255,255,255,0.16);
+  -barlevel-active-background-color: #2f7cf6;
+  -slider-handle-radius: 9px;
+}
+.quick-slider .slider-bin:focus { background-color: rgba(255,255,255,0.08); color: #ffffff; }
+.quick-slider .icon-button { background-color: transparent; color: #ffffff; }
+
+/* ---------- date menu, calendar, notifications list */
+#calendarArea { color: #ffffff; }
+.calendar, .datemenu-today-button, .events-button, .world-clocks-button, .weather-button, .message {
+  background-color: rgba(255,255,255,0.06); color: #ffffff; border-radius: 16px;
+}
+.datemenu-today-button:hover, .events-button:hover, .world-clocks-button:hover, .weather-button:hover, .message:hover {
+  background-color: rgba(255,255,255,0.12);
+}
+.calendar .calendar-day { color: #ffffff; }
+.calendar .calendar-day:hover { background-color: rgba(255,255,255,0.12); }
+.calendar .calendar-day.calendar-today { background-color: #2f7cf6; color: #ffffff; }
+.calendar .calendar-nonwork-day, .calendar .calendar-other-month { color: rgba(255,255,255,0.55); }
+.message .message-title, .message .message-body, .message .message-header { color: #ffffff; }
+.message:second-in-stack { background-color: rgba(255,255,255,0.04); }
+.message-list .message-list-placeholder { color: rgba(255,255,255,0.6); }
+
+/* ---------- notification banners (LunariaOS: dark slate card) */
+.notification-banner {
+  background-color: #2b333e;
+  color: #ffffff;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 10px 28px rgba(0,0,0,0.30);
+}
+.notification-banner .message { background-color: transparent; }
+.notification-banner .message:hover { background-color: rgba(255,255,255,0.06); }
+
+/* ---------- OSD (volume/brightness), Alt+Tab, workspace switcher */
+.osd-window, .switcher-list, .workspace-switcher, .resize-popup {
+  background-color: #2b333e;
+  color: #ffffff;
+  border-radius: 22px;
+  border: 1px solid rgba(255,255,255,0.06);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.30);
+}
+.switcher-list .item-box { border-radius: 14px; }
+.switcher-list .item-box:selected { background-color: rgba(255,255,255,0.14); }
+
+/* ---------- lock screen */
+.unlock-dialog { background-color: transparent; }
+.unlock-dialog-clock { spacing: 6px; padding-bottom: 40px; }
+.unlock-dialog-clock-time { font-size: 112pt; font-weight: 200; letter-spacing: -2px; color: #ffffff; text-shadow: 0 4px 30px rgba(0,0,0,0.35); }
+.unlock-dialog-clock-date { font-size: 18pt; font-weight: 600; color: rgba(255,255,255,0.92); }
+.unlock-dialog-clock-hint { font-size: 11pt; color: rgba(255,255,255,0.72); padding-top: 18px; }
+.unlock-dialog .login-dialog-prompt-entry, .login-dialog .login-dialog-prompt-entry {
+  border-radius: 999px;
+  padding: 10px 18px;
+  background-color: rgba(255,255,255,0.16);
+  color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.22);
+}
+.unlock-dialog .user-icon, .login-dialog .user-icon { border-radius: 999px; border: 3px solid rgba(255,255,255,0.35); }
+.unlock-dialog .user-widget-label { font-size: 16pt; font-weight: 700; color: #ffffff; }
+.unlock-dialog .notification-banner, .unlock-dialog-notifications-container .notification {
+  border-radius: 16px; background-color: rgba(43,51,62,0.75);
+}
+
+/* calendar days: no boxes, just numbers (today stays a blue circle) */
+.calendar .calendar-day, .calendar .calendar-day-heading { background-color: transparent; border-radius: 999px; }
+.calendar .calendar-day:hover { background-color: rgba(255,255,255,0.12); }
+.calendar .calendar-day.calendar-today, .calendar .calendar-day.calendar-today:hover { background-color: #2f7cf6; color: #ffffff; }
+.calendar .calendar-month-header .pager-button, .calendar .calendar-month-label { background-color: transparent; color: #ffffff; }
+.calendar .calendar-month-header .pager-button:hover { background-color: rgba(255,255,255,0.12); }
+
+/* split toggles (Wi-Fi, Bluetooth, Power…): one joined pill, arrow attached */
+.quick-toggle-has-menu { border-radius: 999px; }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 999px 0 0 999px; }
+.quick-toggle-has-menu .quick-toggle:rtl { border-radius: 0 999px 999px 0; }
+.quick-toggle-has-menu .quick-toggle:ltr:last-child, .quick-toggle-has-menu .quick-toggle:rtl:last-child { border-radius: 999px; }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 999px 999px 0; margin-left: 0; }
+.quick-toggle-has-menu .quick-toggle-menu-button:rtl { border-radius: 999px 0 0 999px; margin-right: 0; }
+.quick-toggle-has-menu .quick-toggle-separator { width: 1px; }
