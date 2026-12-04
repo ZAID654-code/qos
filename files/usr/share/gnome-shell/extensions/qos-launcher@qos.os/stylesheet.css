@@ -38,3 +38,16 @@
 .qos-app:active { background-color: rgba(255, 255, 255, 0.20); }
 .qos-app-label { color: rgba(255, 255, 255, 0.92); font-size: 12px; text-align: center; }
 .qos-launcher-empty { color: rgba(255, 255, 255, 0.6); padding: 40px; }
+.qos-notif-count {
+  min-width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  text-align: center;
+  margin-left: 10px;
+  padding: 0 3px;
+}
+.qos-notif-count.has-new { background-color: #2f7cf6; border-color: #2f7cf6; }

@@ -42,7 +42,7 @@ PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-ext
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
 libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
-flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
+wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor"
 for p in $PKGS; do
   if dpkg -s "$p" >/dev/null 2>&1; then continue; fi

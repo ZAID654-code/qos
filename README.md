@@ -18,7 +18,7 @@ It asks for your password once and takes a few minutes. It never logs you out: t
 - QOS look: Manrope font, sky dynamic wallpaper, floating glass bar (Dash to Panel + QOS lens), QOS shell theme, lock screen
 - LunariaOS-style launcher: the start button opens a glass pop-up with search and category chips
 - Animations: windows glide in/out, Magic Lamp minimise, 3D desktop cube, blur
-- QOS apps: Welcome, Index (Super+F), Import Files (Windows/Ubuntu drives, Restart into Windows), Install VS Code (native, VM-safe)
+- QOS apps: Appearance (light/dark, taskbar, accent, wallpaper, design your own lock screen), Welcome, Index (Super+F), Import Files (Windows/Ubuntu drives, Restart into Windows), Install VS Code (native, VM-safe)
 - Extensions: Extension Manager, Tweaks, GSConnect, Caffeine, clipboard history (Super+V), tiling, tray icons
 - Flathub in Software; boot menu shows Windows for 5 seconds
 - Ubuntu Dock and desktop icons are switched off (the QOS bar replaces them)

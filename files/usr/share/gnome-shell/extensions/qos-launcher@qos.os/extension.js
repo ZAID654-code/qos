@@ -150,8 +150,42 @@ class Launcher {
     }
 }
 
+// LunariaOS-style notification count circle after the clock
+class NotifCount {
+    constructor() {
+        this._dm = Main.panel.statusArea.dateMenu;
+        this.label = new St.Label({style_class: 'qos-notif-count', text: '0', y_align: Clutter.ActorAlign.CENTER});
+        const box = this._dm?._clockDisplay?.get_parent();
+        if (box) box.add_child(this.label);
+        const ind = this._dm?._indicator;
+        if (ind) {
+            this._ind = ind;
+            ind.hide();
+            this._indId = ind.connect('notify::visible', () => { if (ind.visible) ind.hide(); });
+        }
+        this._update();
+        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => { this._update(); return GLib.SOURCE_CONTINUE; });
+    }
+
+    _update() {
+        let n = 0;
+        try {
+            for (const s of Main.messageTray.getSources()) n += (s.notifications?.length ?? s.count ?? 0);
+        } catch (_e) {}
+        this.label.text = n > 99 ? '99' : String(n);
+        if (n > 0) this.label.add_style_class_name('has-new'); else this.label.remove_style_class_name('has-new');
+    }
+
+    destroy() {
+        if (this._timer) GLib.source_remove(this._timer);
+        if (this._ind) { this._ind.disconnect(this._indId); }
+        this.label.destroy();
+    }
+}
+
 export default class QosLauncher extends Extension {
     enable() {
+        try { this._count = new NotifCount(); } catch (e) { console.error('QOS count', e); }
         this._launcher = new Launcher();
         this._hooked = [];
         this._tries = 0;
@@ -187,6 +221,8 @@ export default class QosLauncher extends Extension {
             try { btn.disconnect(id); btn.toggle_mode = toggle; } catch (_e) {}
         }
         this._hooked = [];
+        this._count?.destroy();
+        this._count = null;
         this._launcher?.destroy();
         this._launcher = null;
     }

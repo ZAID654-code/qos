@@ -38,3 +38,7 @@ button-layout='appmenu:minimize,maximize,close'
 clock-show-weekday=true
 clock-show-date=true
 color-scheme='default'
+
+[org/gnome/shell/extensions/dash-to-panel]
+show-apps-icon-file='/usr/share/pixmaps/qos-mark-bar.svg'
+show-apps-icon-side-padding=8

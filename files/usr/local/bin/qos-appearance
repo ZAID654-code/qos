@@ -1,0 +1,314 @@
+#!/usr/bin/python3
+"""QOS Appearance (c) 2026 Zaid. System mode, taskbar, lock screen designer, accent colour, wallpaper."""
+import gi, json, os, subprocess, sys
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('Gdk', '4.0')
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+HOME = os.path.expanduser('~')
+CONF = os.path.join(HOME, '.config/qos/lockscreen.json')
+USER_THEME = os.path.join(HOME, '.local/share/themes/QOS/gnome-shell/gnome-shell.css')
+SYS_THEME = '/usr/share/themes/QOS/gnome-shell/gnome-shell.css'
+WALLS = '/usr/share/backgrounds/qos'
+DTP = '/org/gnome/shell/extensions/dash-to-panel/'
+ACCENTS = [('red', '#e5484d'), ('orange', '#f5841f'), ('yellow', '#f0b400'), ('green', '#3bb273'), ('blue', '#2f7cf6'), ('purple', '#9b5de5')]
+WEIGHTS = [('Thin', 200), ('Light', 300), ('Regular', 500), ('Bold', 800)]
+LOCK_DEFAULT = {'size': 112, 'weight': 200, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill'}
+
+CSS = b'''
+.mode-card { border-radius: 14px; padding: 6px; border: 3px solid transparent; }
+.mode-card.selected { border-color: #2f7cf6; }
+.mode-light { background: linear-gradient(135deg, #dfeeff, #b9d7ff); }
+.mode-dark { background: linear-gradient(135deg, #10203c, #050b18); }
+.mode-win-l { background: #ffffff; border-radius: 6px; }
+.mode-win-d { background: #1f2733; border-radius: 6px; border: 1px solid #3a4a66; }
+.accent { min-width: 26px; min-height: 26px; border-radius: 999px; padding: 0; }
+.accent.selected { box-shadow: 0 0 0 3px alpha(currentColor, 0.0), inset 0 0 0 3px white; }
+.lock-preview { border-radius: 16px; }
+.lock-shade { background: alpha(black, 0.25); border-radius: 16px; }
+.lock-time { color: white; }
+.lock-date { color: alpha(white, 0.9); font-weight: 600; }
+.lock-hint { color: alpha(white, 0.7); font-size: 9pt; }
+.lock-avatar { background: alpha(white, 0.25); min-width: 44px; min-height: 44px; }
+.lock-field { background: alpha(white, 0.18); min-width: 180px; min-height: 30px; }
+.wall { border-radius: 12px; border: 3px solid transparent; }
+.wall.selected { border-color: #2f7cf6; }
+'''
+
+
+def dread(key):
+    r = subprocess.run(['dconf', 'read', key], capture_output=True, text=True)
+    return r.stdout.strip()
+
+
+def dwrite(key, val):
+    subprocess.run(['dconf', 'write', key, val])
+
+
+def has_key(schema, key):
+    src = Gio.SettingsSchemaSource.get_default()
+    s = src.lookup(schema, True) if src else None
+    return bool(s and s.has_key(key))
+
+
+def current_wall():
+    uri = Gio.Settings.new('org.gnome.desktop.background').get_string('picture-uri')
+    path = Gio.File.new_for_uri(uri).get_path() if uri else ''
+    if not path or path.endswith('.xml') or not os.path.exists(path):
+        path = os.path.join(WALLS, 'qos-sky.jpg')
+    return path
+
+
+def load_lock():
+    d = dict(LOCK_DEFAULT)
+    try: d.update(json.load(open(CONF)))
+    except (OSError, ValueError): pass
+    return d
+
+
+def lock_css(d):
+    hide = 'color: transparent; font-size: 1px; padding: 0;'
+    return f'''/* QOS Appearance: your lock screen (made in Appearance › Lock Screen) */
+@import url("file://{SYS_THEME}");
+.unlock-dialog-clock-time {{ font-size: {int(d['size'])}pt; font-weight: {int(d['weight'])}; color: {d['color']}; }}
+.unlock-dialog-clock-date {{ {'color: ' + d['color'] + ';' if d['date'] else hide} }}
+.unlock-dialog-clock-hint {{ {'' if d['hint'] else hide} }}
+.unlock-dialog .user-icon {{ border-radius: {'999px' if d['avatar'] == 'circle' else '22px'}; }}
+.unlock-dialog .login-dialog-prompt-entry {{ border-radius: {'999px' if d['field'] == 'pill' else '12px'}; }}
+'''
+
+
+def reload_shell_theme():
+    k = '/org/gnome/shell/extensions/user-theme/name'
+    cur = dread(k) or "'QOS'"
+    dwrite(k, "''")
+    GLib.timeout_add(400, lambda: (dwrite(k, cur), False)[1])
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Appearance', default_width=760, default_height=780)
+        p = Gtk.CssProvider(); p.load_from_data(CSS, -1) if Gtk.get_minor_version() < 12 else p.load_from_string(CSS.decode())
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        self.nav = Adw.NavigationView()
+        self.set_content(self.nav)
+        self.nav.add(self.main_page())
+        if '--lock' in sys.argv: self.nav.push(self.lock_page())
+        elif '--taskbar' in sys.argv: self.nav.push(self.taskbar_page())
+
+    # ---------- main page (mirrors Settings › Appearance)
+    def main_page(self):
+        page = Adw.PreferencesPage()
+        self.iface = Gio.Settings.new('org.gnome.desktop.interface')
+
+        g = Adw.PreferencesGroup(title='System mode')
+        row = Gtk.Box(spacing=36, halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=6)
+        self.cards = {}
+        for mode, label, cls, win in (('default', 'Light', 'mode-light', 'mode-win-l'), ('prefer-dark', 'Dark', 'mode-dark', 'mode-win-d')):
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            card = Gtk.Button(css_classes=['mode-card'])
+            inner = Gtk.Box(css_classes=[cls], width_request=150, height_request=96)
+            w = Gtk.Box(css_classes=[win], margin_start=26, margin_end=26, margin_top=18, margin_bottom=18, hexpand=True)
+            inner.append(w); card.set_child(inner)
+            card.connect('clicked', lambda _b, m=mode: self.set_mode(m))
+            box.append(card); box.append(Gtk.Label(label=label))
+            row.append(box); self.cards[mode] = card
+        g.add(row); page.add(g)
+        self.sync_mode()
+
+        g2 = Adw.PreferencesGroup(title='Customization')
+        for title, icon, fn in (('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.nav.push(self.taskbar_page())),
+                                ('Lock Screen', 'system-lock-screen-symbolic', lambda *_: self.nav.push(self.lock_page()))):
+            r = Adw.ActionRow(title=title, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon))
+            r.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); r.connect('activated', fn); g2.add(r)
+        if has_key('org.gnome.desktop.interface', 'accent-color'):
+            r = Adw.ActionRow(title='Accent color'); r.add_prefix(Gtk.Image(icon_name='applications-graphics-symbolic'))
+            box = Gtk.Box(spacing=10, valign=Gtk.Align.CENTER); self.accent_btns = {}
+            for name, hexc in ACCENTS:
+                b = Gtk.Button(css_classes=['accent'], tooltip_text=name.title())
+                prov = Gtk.CssProvider(); css = f'button {{ background: {hexc}; }}'
+                prov.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else prov.load_from_string(css)
+                b.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+                b.connect('clicked', lambda _b, n=name: self.set_accent(n)); box.append(b); self.accent_btns[name] = b
+            r.add_suffix(box); g2.add(r); self.sync_accent()
+        r = Adw.ActionRow(title='Additional Settings', activatable=True); r.add_prefix(Gtk.Image(icon_name='preferences-other-symbolic'))
+        r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        r.connect('activated', lambda *_: subprocess.Popen(['gnome-tweaks'])); g2.add(r)
+        page.add(g2)
+
+        g3 = Adw.PreferencesGroup(title='Background')
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=3, max_children_per_line=4, column_spacing=10, row_spacing=10, homogeneous=True)
+        self.walls = {}
+        cur = Gio.Settings.new('org.gnome.desktop.background').get_string('picture-uri')
+        try:
+            files = sorted(f for f in os.listdir(WALLS) if f.endswith(('.jpg', '.png', '.xml')))
+        except OSError:
+            files = []
+        for f in files:
+            path = os.path.join(WALLS, f)
+            thumb = os.path.join(WALLS, 'qos-sky.jpg') if f.endswith('.xml') else path
+            pic = Gtk.Picture.new_for_filename(thumb); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(150, 92)
+            ov = Gtk.Overlay(); ov.set_child(pic)
+            if f.endswith('.xml'):
+                ov.add_overlay(Gtk.Label(label='Dynamic', css_classes=['caption-heading'], halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=8, margin_bottom=6))
+            b = Gtk.Button(child=ov, css_classes=['wall', 'flat'] + (['selected'] if cur.endswith(f) else []))
+            b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); flow.append(b); self.walls[path] = b
+        g3.add(flow); page.add(g3)
+
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.toast = Adw.ToastOverlay(child=page); tv.set_content(self.toast)
+        return Adw.NavigationPage(title='Appearance', child=tv)
+
+    def set_mode(self, m):
+        self.iface.set_string('color-scheme', m); self.sync_mode()
+
+    def sync_mode(self):
+        cur = 'prefer-dark' if self.iface.get_string('color-scheme') == 'prefer-dark' else 'default'
+        for m, c in self.cards.items():
+            (c.add_css_class if m == cur else c.remove_css_class)('selected')
+
+    def set_accent(self, n):
+        self.iface.set_string('accent-color', n); self.sync_accent()
+
+    def sync_accent(self):
+        cur = self.iface.get_string('accent-color')
+        for n, b in self.accent_btns.items():
+            (b.add_css_class if n == cur else b.remove_css_class)('selected')
+
+    def set_wall(self, path):
+        s = Gio.Settings.new('org.gnome.desktop.background'); uri = 'file://' + path
+        s.set_string('picture-uri', uri); s.set_string('picture-uri-dark', uri)
+        for p, b in self.walls.items():
+            (b.add_css_class if p == path else b.remove_css_class)('selected')
+
+    # ---------- taskbar
+    def taskbar_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Taskbar', description='The bar at the bottom of the screen.')
+        size = Adw.SpinRow.new_with_range(36, 72, 2); size.set_title('Height')
+        try: size.set_value(int(dread(DTP + 'panel-size') or 48))
+        except ValueError: size.set_value(48)
+        def on_size(r, _p):
+            v = int(r.get_value()); dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', f"'{{\"0\":{v}}}'")
+        size.connect('notify::value', on_size); g.add(size)
+
+        op = Adw.SpinRow.new_with_range(40, 100, 5); op.set_title('Opacity'); op.set_subtitle('Percent')
+        try: op.set_value(round(float(dread(DTP + 'trans-panel-opacity') or 0.96) * 100))
+        except ValueError: op.set_value(96)
+        op.connect('notify::value', lambda r, _p: dwrite(DTP + 'trans-panel-opacity', str(r.get_value() / 100))); g.add(op)
+
+        pos = Adw.ComboRow(title='Position', model=Gtk.StringList.new(['Bottom', 'Top']))
+        pos.set_selected(1 if dread(DTP + 'panel-position') == "'TOP'" else 0)
+        pos.connect('notify::selected', lambda r, _p: dwrite(DTP + 'panel-position', "'TOP'" if r.get_selected() else "'BOTTOM'")); g.add(pos)
+
+        for title, key, default in (('Window previews on hover', 'show-window-previews', True), ('Auto-hide', 'intellihide', False),
+                                    ('Floating with margins', None, True)):
+            if key:
+                sw = Adw.SwitchRow(title=title, active=(dread(DTP + key) or str(default).lower()) == 'true')
+                sw.connect('notify::active', lambda r, _p, k=key: dwrite(DTP + k, 'true' if r.get_active() else 'false'))
+            else:
+                sw = Adw.SwitchRow(title=title, active=(dread(DTP + 'panel-side-margins') or '10') != '0')
+                sw.connect('notify::active', lambda r, _p: (dwrite(DTP + 'panel-side-margins', '10' if r.get_active() else '0'),
+                                                           dwrite(DTP + 'panel-top-bottom-margins', '8' if r.get_active() else '0')))
+            g.add(sw)
+        page.add(g)
+        g2 = Adw.PreferencesGroup()
+        more = Adw.ActionRow(title='All taskbar settings', activatable=True); more.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        more.connect('activated', lambda *_: subprocess.Popen(['gnome-extensions', 'prefs', 'dash-to-panel@jderose9.github.com']))
+        g2.add(more); page.add(g2)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title='Taskbar', child=tv)
+
+    # ---------- lock screen designer
+    def lock_page(self):
+        self.lock = load_lock()
+        page = Adw.PreferencesPage()
+
+        ov = Gtk.Overlay(css_classes=['lock-preview'], overflow=Gtk.Overflow.HIDDEN, height_request=360, margin_bottom=6)
+        pic = Gtk.Picture.new_for_filename(current_wall()); pic.set_content_fit(Gtk.ContentFit.COVER); ov.set_child(pic)
+        ov.add_overlay(Gtk.Box(css_classes=['lock-shade']))
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=56)
+        self.p_time = Gtk.Label(label=GLib.DateTime.new_now_local().format('%H:%M'), css_classes=['lock-time'])
+        self.p_date = Gtk.Label(label=GLib.DateTime.new_now_local().format('%A, %B %-d'), css_classes=['lock-date'])
+        self.p_hint = Gtk.Label(label='Click or press a key to unlock', css_classes=['lock-hint'], margin_top=10)
+        for w in (self.p_time, self.p_date, self.p_hint): col.append(w)
+        ov.add_overlay(col)
+        foot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=14)
+        self.p_av = Gtk.Box(css_classes=['lock-avatar'], halign=Gtk.Align.CENTER); self.p_field = Gtk.Box(css_classes=['lock-field'])
+        foot.append(self.p_av); foot.append(self.p_field); ov.add_overlay(foot)
+        self.prev_css = Gtk.CssProvider()
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.prev_css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        g0 = Adw.PreferencesGroup(); g0.add(ov); page.add(g0)
+
+        g = Adw.PreferencesGroup(title='Clock')
+        size = Adw.SpinRow.new_with_range(48, 160, 4); size.set_title('Size'); size.set_value(self.lock['size'])
+        size.connect('notify::value', lambda r, _p: self.lset('size', int(r.get_value()))); g.add(size)
+        wt = Adw.ComboRow(title='Weight', model=Gtk.StringList.new([w[0] for w in WEIGHTS]))
+        wt.set_selected(min(range(len(WEIGHTS)), key=lambda i: abs(WEIGHTS[i][1] - self.lock['weight'])))
+        wt.connect('notify::selected', lambda r, _p: self.lset('weight', WEIGHTS[r.get_selected()][1])); g.add(wt)
+        cr = Adw.ActionRow(title='Colour')
+        cb = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+        rgba = Gdk.RGBA(); rgba.parse(self.lock['color']); cb.set_rgba(rgba)
+        def on_color(b, _p):
+            c = b.get_rgba(); self.lset('color', '#%02x%02x%02x' % (int(c.red * 255), int(c.green * 255), int(c.blue * 255)))
+        cb.connect('notify::rgba', on_color); cr.add_suffix(cb); g.add(cr)
+        for title, key in (('Show date', 'date'), ('Show unlock hint', 'hint')):
+            sw = Adw.SwitchRow(title=title, active=self.lock[key]); sw.connect('notify::active', lambda r, _p, k=key: self.lset(k, r.get_active())); g.add(sw)
+        page.add(g)
+
+        g2 = Adw.PreferencesGroup(title='Sign-in')
+        av = Adw.ComboRow(title='Picture shape', model=Gtk.StringList.new(['Circle', 'Rounded square']))
+        av.set_selected(0 if self.lock['avatar'] == 'circle' else 1)
+        av.connect('notify::selected', lambda r, _p: self.lset('avatar', 'circle' if r.get_selected() == 0 else 'square')); g2.add(av)
+        fd = Adw.ComboRow(title='Password field', model=Gtk.StringList.new(['Pill', 'Rounded']))
+        fd.set_selected(0 if self.lock['field'] == 'pill' else 1)
+        fd.connect('notify::selected', lambda r, _p: self.lset('field', 'pill' if r.get_selected() == 0 else 'rounded')); g2.add(fd)
+        page.add(g2)
+
+        g3 = Adw.PreferencesGroup()
+        bx = Gtk.Box(spacing=12, halign=Gtk.Align.CENTER)
+        for label, cls, fn in (('Reset', [], self.lock_reset), ('Apply', ['suggested-action'], self.lock_apply), ('Apply and lock', [], self.lock_apply_lock)):
+            b = Gtk.Button(label=label, css_classes=['pill'] + cls); b.connect('clicked', fn); bx.append(b)
+        g3.add(bx); page.add(g3)
+        self.lock_preview()
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.ltoast = Adw.ToastOverlay(child=page); tv.set_content(self.ltoast)
+        return Adw.NavigationPage(title='Lock Screen', child=tv)
+
+    def lset(self, k, v):
+        self.lock[k] = v; self.lock_preview()
+
+    def lock_preview(self):
+        d = self.lock
+        css = (f".lock-time {{ font-size: {max(18, int(d['size'] * 0.42))}pt; font-weight: {d['weight']}; color: {d['color']}; }}"
+               f".lock-date {{ color: {d['color']}; }}"
+               f".lock-avatar {{ border-radius: {'999px' if d['avatar'] == 'circle' else '12px'}; }}"
+               f".lock-field {{ border-radius: {'999px' if d['field'] == 'pill' else '8px'}; }}")
+        self.prev_css.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else self.prev_css.load_from_string(css)
+        self.p_date.set_visible(d['date']); self.p_hint.set_visible(d['hint'])
+
+    def lock_apply(self, *_):
+        os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(self.lock, open(CONF, 'w'), indent=1)
+        os.makedirs(os.path.dirname(USER_THEME), exist_ok=True); open(USER_THEME, 'w').write(lock_css(self.lock))
+        reload_shell_theme()
+        self.ltoast.add_toast(Adw.Toast(title='Lock screen saved', timeout=3))
+
+    def lock_apply_lock(self, *_):
+        self.lock_apply()
+        GLib.timeout_add(1200, lambda: (subprocess.Popen(['loginctl', 'lock-session']), False)[1])
+
+    def lock_reset(self, *_):
+        self.lock = dict(LOCK_DEFAULT)
+        try: os.remove(USER_THEME)
+        except OSError: pass
+        try: os.remove(CONF)
+        except OSError: pass
+        reload_shell_theme()
+        self.nav.pop(); self.nav.push(self.lock_page())
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id='os.qos.Appearance')
+    def do_activate(self):
+        (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    App().run([a for a in sys.argv[:1]])
