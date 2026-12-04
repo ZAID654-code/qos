@@ -247,6 +247,14 @@ json.dump(d, open(p, 'w'), indent=1)
 PY
   ok "Violet Tide + centered lock screen"
 }
+qos_silk(){ # Lunaria 5: Silk Violet theme by default (soft folds of light, like the LunariaOS lock screen)
+  gsettings set org.gnome.desktop.background picture-uri "file:///usr/share/backgrounds/qos/qos-silk-dawn.jpg"
+  gsettings set org.gnome.desktop.background picture-uri-dark "file:///usr/share/backgrounds/qos/qos-silk-violet.jpg"
+  gsettings set org.gnome.desktop.screensaver picture-uri "file:///usr/share/backgrounds/qos/qos-silk-violet.jpg" 2>/dev/null
+  gsettings set org.gnome.desktop.interface accent-color 'purple' 2>/dev/null
+  mkdir -p "$HOME/.config/qos"; echo silk-violet > "$HOME/.config/qos/theme"
+  ok "Silk Violet theme (change it in QOS Customization › Themes)"
+}
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
   qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
@@ -294,6 +302,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lunaria-v3" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v3 >> "$STATE/known-extensions"; qos_lunaria3; fi
   if ! grep -qx "icons-v2" "$STATE/known-extensions" 2>/dev/null; then echo icons-v2 >> "$STATE/known-extensions"; qos_icons2; fi
   if ! grep -qx "lunaria-v4" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v4 >> "$STATE/known-extensions"; qos_lunaria4; fi
+  if ! grep -qx "silk-v1" "$STATE/known-extensions" 2>/dev/null; then echo silk-v1 >> "$STATE/known-extensions"; qos_silk; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -328,7 +337,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -356,6 +365,7 @@ qos_font
 qos_lunaria3
 qos_icons2
 qos_lunaria4
+qos_silk
 mkdir -p "$HOME/.config/burn-my-windows/profiles"
 cp -n /etc/skel/.config/burn-my-windows/profiles/* "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
 rm -f "$HOME/.config/qos-welcome-done"

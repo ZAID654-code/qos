@@ -1,5 +1,10 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
+## New: QOS Customization + Themes
+- **QOS Customization** app (was Appearance): a **Themes** gallery at the top. One click changes mode, accent, wallpapers, lock layout, glass strength, screen corners and taskbar.
+- 7 themes: **Silk Violet** (default, like the LunariaOS lock screen), Silk Blue, Daylight, Ember, Mint, Graphite, Tide.
+- **QOS Silk** wallpapers: soft folds of light in 6 moods (violet, blue, dawn, ember, mint, graphite).
+
 ## New: Lunaria 3 (checked against the LunariaOS trailers)
 | LunariaOS | QOS now |
 |---|---|

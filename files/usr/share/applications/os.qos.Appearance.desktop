@@ -1,12 +1,12 @@
 [Desktop Entry]
-Name=Appearance
-Comment=Light or dark, taskbar, lock screen, accent colour and wallpaper
+Name=QOS Customization
+Comment=Themes, wallpaper, taskbar, lock screen, effects
 Exec=qos-appearance
 Icon=qos-appearance
 Terminal=false
 Type=Application
 Categories=Settings;DesktopSettings;GTK;
-Keywords=theme;dark;light;lock;taskbar;wallpaper;accent;
+Keywords=theme;themes;customize;customization;dark;light;lock;taskbar;wallpaper;accent;appearance;
 Actions=lock;taskbar;
 
 [Desktop Action lock]

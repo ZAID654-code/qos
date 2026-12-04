@@ -15,6 +15,18 @@ WEIGHTS = [('Thin', 200), ('Light', 300), ('Medium', 500), ('Semibold', 600), ('
 MOTION = os.path.join(HOME, '.config/qos/motion.json')
 EFFECTS = os.path.join(HOME, '.config/qos/effects.json')
 USER_WALLS = os.path.join(HOME, '.local/share/backgrounds/qos-user')
+THEME_FILE = os.path.join(HOME, '.config/qos/theme')
+THUMBS = '/usr/share/qos/themes'
+# one click = the whole look: mode, accent, wallpapers, lock layout, glass, corners, taskbar
+THEMES = [
+    {'id': 'silk-violet', 'name': 'Silk Violet', 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-violet.jpg', 'lock': 'centered', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'silk-blue', 'name': 'Silk Blue', 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'silk-dawn', 'name': 'Daylight', 'scheme': 'default', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
+    {'id': 'silk-ember', 'name': 'Ember', 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-silk-ember.jpg', 'dark': 'qos-silk-ember.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'silk-mint', 'name': 'Mint', 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-silk-mint.jpg', 'dark': 'qos-silk-mint.jpg', 'lock': 'stacked', 'blur': 6, 'corners': True, 'radius': 22, 'compact': True, 'snap': False},
+    {'id': 'silk-graphite', 'name': 'Graphite', 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': True},
+    {'id': 'tide', 'name': 'Tide', 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
+]
 LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'centered', 'font': ''}
 LAYOUTS = [('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
@@ -58,6 +70,15 @@ CSS = b'''
 .pos-card.selected { border-color: #2f7cf6; }
 .pos-screen { border-radius: 10px; background: linear-gradient(135deg, #bfe0ff, #2f7cf6); }
 .pos-bar { background: #1f2630; border-radius: 6px; }
+.theme-card { border-radius: 18px; padding: 4px; border: 3px solid transparent; }
+.theme-card.selected { border-color: #2f7cf6; }
+.theme-pic { border-radius: 14px; }
+.theme-bar { background: rgba(20,24,32,0.85); border-radius: 6px; }
+.theme-win { border-radius: 8px; }
+.theme-win.dark { background: rgba(30,36,46,0.92); }
+.theme-win.light { background: rgba(255,255,255,0.92); }
+.theme-dot { border-radius: 999px; min-width: 10px; min-height: 10px; }
+.theme-name { font-weight: 800; }
 .wall { border-radius: 12px; border: 3px solid transparent; }
 .wall.selected { border-color: #2f7cf6; }
 '''
@@ -113,7 +134,7 @@ def reload_shell_theme():
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Appearance', default_width=760, default_height=780)
+        super().__init__(application=app, title='QOS Customization', default_width=760, default_height=780)
         p = Gtk.CssProvider(); p.load_from_data(CSS, -1) if Gtk.get_minor_version() < 12 else p.load_from_string(CSS.decode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
         self.nav = Adw.NavigationView()
@@ -127,6 +148,31 @@ class Win(Adw.ApplicationWindow):
     def main_page(self):
         page = Adw.PreferencesPage()
         self.iface = Gio.Settings.new('org.gnome.desktop.interface')
+
+        gt = Adw.PreferencesGroup(title='Themes', description='One click changes everything: mode, accent, wallpaper, lock screen, glass and taskbar.')
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=2, max_children_per_line=4, column_spacing=12, row_spacing=12, homogeneous=True)
+        try: cur_theme = open(THEME_FILE).read().strip()
+        except OSError: cur_theme = ''
+        self.theme_btns = {}
+        acc = dict(ACCENTS); acc.setdefault('teal', '#2190a4'); acc.setdefault('slate', '#6f8396')
+        for t in THEMES:
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            ov = Gtk.Overlay()
+            pic = Gtk.Picture.new_for_filename(os.path.join(THUMBS, t['id'] + '.jpg')); pic.set_content_fit(Gtk.ContentFit.COVER)
+            pic.set_size_request(170, 100); pic.add_css_class('theme-pic'); pic.set_overflow(Gtk.Overflow.HIDDEN); ov.set_child(pic)
+            dark = t['scheme'] == 'prefer-dark'
+            win = Gtk.Box(css_classes=['theme-win', 'dark' if dark else 'light'], width_request=70, height_request=40, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=14, margin_top=14)
+            dot = Gtk.Box(css_classes=['theme-dot'], halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=8, margin_top=8)
+            prov = Gtk.CssProvider(); css = f"box {{ background: {acc.get(t['accent'], '#2f7cf6')}; }}"
+            prov.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else prov.load_from_string(css)
+            dot.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+            win.append(dot); ov.add_overlay(win)
+            ov.add_overlay(Gtk.Box(css_classes=['theme-bar'], height_request=10, valign=Gtk.Align.END, margin_start=8, margin_end=8, margin_bottom=6))
+            b = Gtk.Button(child=ov, css_classes=['theme-card', 'flat'] + (['selected'] if t['id'] == cur_theme else []))
+            b.connect('clicked', lambda _b, th=t: self.apply_theme(th))
+            col.append(b); col.append(Gtk.Label(label=t['name'], css_classes=['theme-name']))
+            flow.append(col); self.theme_btns[t['id']] = b
+        gt.add(flow); page.add(gt)
 
         g = Adw.PreferencesGroup(title='System mode')
         row = Gtk.Box(spacing=36, halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=6)
@@ -197,7 +243,28 @@ class Win(Adw.ApplicationWindow):
             g4.add(fl); page.add(g4)
 
         tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.toast = Adw.ToastOverlay(child=page); tv.set_content(self.toast)
-        return Adw.NavigationPage(title='Appearance', child=tv)
+        return Adw.NavigationPage(title='QOS Customization', child=tv)
+
+    def apply_theme(self, t):
+        bg = Gio.Settings.new('org.gnome.desktop.background')
+        bg.set_string('picture-uri', 'file://' + os.path.join(WALLS, t['light']))
+        bg.set_string('picture-uri-dark', 'file://' + os.path.join(WALLS, t['dark']))
+        try: Gio.Settings.new('org.gnome.desktop.screensaver').set_string('picture-uri', 'file://' + os.path.join(WALLS, t['dark']))
+        except Exception: pass
+        self.iface.set_string('color-scheme', t['scheme'])
+        if has_key('org.gnome.desktop.interface', 'accent-color'): self.iface.set_string('accent-color', t['accent'])
+        lk = load_lock(); lk['layout'] = t['lock']
+        os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(lk, open(CONF, 'w'), indent=1)
+        for k, v in (('blur', True), ('blurStrength', t['blur']), ('corners', t['corners']), ('cornerRadius', t['radius'])): self.effects_set(k, v)
+        v = 36 if t['compact'] else 50
+        dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', "'" + json.dumps({'0': v}) + "'")
+        dwrite(DTP + 'panel-side-margins', '0' if t['snap'] else '10'); dwrite(DTP + 'panel-top-bottom-margins', '0' if t['snap'] else '8')
+        open(THEME_FILE, 'w').write(t['id'])
+        for i, b in self.theme_btns.items():
+            (b.add_css_class if i == t['id'] else b.remove_css_class)('selected')
+        self.sync_mode()
+        if hasattr(self, 'accent_btns'): self.sync_accent()
+        self.toast.add_toast(Adw.Toast(title=f"{t['name']} is on", timeout=3))
 
     def motion_read(self):
         try: return json.load(open(MOTION))
