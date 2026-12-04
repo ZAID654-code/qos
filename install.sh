@@ -95,6 +95,7 @@ ok "QOS files in place"
 
 if [ "$UPDATE" = 1 ]; then
   step "Update: keeping your settings, dock and extension choices as they are"
+  dconf load / < "$HERE/qos-look.dconf" && ok "LunariaOS-style bar look applied"
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -111,6 +112,7 @@ fi
 # ---- settings
 step "Applying the QOS look"
 dconf load / < "$HERE/qos-ubuntu.dconf"
+dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
 for e in qos@qos.os qos-launcher@qos.os compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
