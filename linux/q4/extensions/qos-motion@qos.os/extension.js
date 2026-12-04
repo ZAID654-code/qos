@@ -4,6 +4,8 @@ import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import St from 'gi://St';
+import GObject from 'gi://GObject';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -12,6 +14,16 @@ const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick
 const SETTLE = Clutter.AnimationMode.EASE_OUT_QUINT;  // for things that should glide to rest
 const SPEEDS = {calm: 1.3, normal: 1.0, snappy: 0.75};
 const HEAVY = ['compiz-windows-effect@hermes83.github.com', 'desktop-cube@schneegans.github.com', 'blur-my-shell@aunetx'];
+
+const fl = v => Number(v) + 1e-4;
+const Corners = GObject.registerClass(class QosMotionCorners extends Clutter.ShaderEffect {
+    _init(src, rad) { super._init(); this._rad = rad; this.set_shader_source(src); }
+    vfunc_paint_target(node, ctx) {
+        const [w, h] = this.get_actor().get_size();
+        this.set_uniform_value('W', fl(w)); this.set_uniform_value('H', fl(h)); this.set_uniform_value('rad', fl(this._rad));
+        super.vfunc_paint_target(node, ctx);
+    }
+});
 
 const CONF = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'motion.json']);
 
@@ -46,6 +58,7 @@ export default class QosMotion extends Extension {
         guard('notifications', () => this._notifications());
         guard('lock screen', () => this._lock());
         guard('battery', () => this._battery());
+        guard('frosted menus', () => this._frost());
         guard('settings watch', () => this._watchConf());
     }
 
@@ -172,6 +185,23 @@ export default class QosMotion extends Extension {
         })]);
     }
 
+    // ---- frosted glass behind quick settings and the calendar (blur of whatever is behind, rounded)
+    _frost() {
+        const src = new TextDecoder().decode(GLib.file_get_contents(this.path + '/corners.glsl')[1]);
+        this._frosted = [];
+        for (const [item, rad] of [[Main.panel.statusArea.quickSettings, 30], [Main.panel.statusArea.dateMenu, 30]]) {
+            const box = item?.menu?.box;
+            if (!box) continue;
+            box.add_style_class_name('qos-frosted');
+            box.add_effect_with_name('qos-corners', new Corners(src, rad)); // first added = applied last
+            const blur = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 0.78});
+            try { blur.radius = 60; } catch (_e) {}
+            try { blur.sigma = 30; } catch (_e) {}
+            box.add_effect_with_name('qos-blur', blur);
+            this._frosted.push(box);
+        }
+    }
+
     // ---- battery saver: pause the heaviest effects on battery, bring them back on power
     _battery() {
         this._onBattery = false;
@@ -204,6 +234,8 @@ export default class QosMotion extends Extension {
     }
 
     disable() {
+        for (const b of this._frosted ?? []) { try { b.remove_effect_by_name('qos-blur'); b.remove_effect_by_name('qos-corners'); b.remove_style_class_name('qos-frosted'); } catch (_e) {} }
+        this._frosted = [];
         this._inj?.clear();
         this._inj = null;
         for (const [o, id] of this._ids ?? []) { try { o.disconnect(id); } catch (_e) {} }
