@@ -45,7 +45,7 @@ libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks
 libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor
-gir1.2-webkit-6.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav"
+fonts-inter gir1.2-webkit-6.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav"
 for p in $PKGS; do
   if dpkg -s "$p" >/dev/null 2>&1; then continue; fi
   if sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1; then ok "$p"; else warn "$p not available here, skipped"; fi
@@ -165,6 +165,26 @@ qos_apps(){ # Office (Microsoft-style, not LibreOffice) + Music
   case "$F" in *os.qos.Music*) ;; *) gsettings set org.gnome.shell favorite-apps "$(echo "$F" | sed "s/]$/, 'os.qos.Music.desktop']/; s/\[, /[/")";; esac
   ok "Music app added (every song, free)"
 }
+qos_look2(){ # QOS identity: own icon set, cursor, font, accent
+  T=$(mktemp -d)
+  if curl -fsSL https://github.com/vinceliuice/Colloid-icon-theme/archive/refs/heads/main.tar.gz | tar -xz -C "$T" 2>/dev/null; then
+    (cd "$T"/Colloid-icon-theme-* && bash install.sh -n QOS -p -d "$HOME/.local/share/icons" >/dev/null 2>&1) \
+      && gsettings set org.gnome.desktop.interface icon-theme 'QOS' && ok "QOS icons"
+  else warn "icon download failed, try again later with qos-switch-update"; fi
+  if curl -fsSL https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Classic.tar.xz | tar -xJ -C "$T" 2>/dev/null; then
+    mkdir -p "$HOME/.local/share/icons"; rm -rf "$HOME/.local/share/icons/Bibata-Modern-Classic"
+    cp -r "$T/Bibata-Modern-Classic" "$HOME/.local/share/icons/" && gsettings set org.gnome.desktop.interface cursor-theme 'Bibata-Modern-Classic' && ok "QOS cursor"
+  fi
+  rm -rf "$T"
+  if fc-list | grep -qi "Inter"; then
+    gsettings set org.gnome.desktop.interface font-name 'Inter 11'
+    gsettings set org.gnome.desktop.interface document-font-name 'Inter 11'
+    gsettings set org.gnome.desktop.wm.preferences titlebar-font 'Inter Bold 11'
+    ok "QOS font (Inter)"
+  fi
+  gsettings set org.gnome.desktop.interface accent-color 'blue' 2>/dev/null
+  gsettings set org.gnome.desktop.interface font-antialiasing 'grayscale' 2>/dev/null
+}
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
   qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
@@ -207,6 +227,7 @@ if [ "$UPDATE" = 1 ]; then
   qos_files_actions
   if ! grep -qx "toolkit-v1" "$STATE/known-extensions" 2>/dev/null; then echo toolkit-v1 >> "$STATE/known-extensions"; qos_toolkit; rm -f "$HOME/.config/qos-welcome-done"; fi
   if ! grep -qx "apps-v1" "$STATE/known-extensions" 2>/dev/null; then echo apps-v1 >> "$STATE/known-extensions"; qos_apps; fi
+  if ! grep -qx "look-v2" "$STATE/known-extensions" 2>/dev/null; then echo look-v2 >> "$STATE/known-extensions"; qos_look2; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -241,7 +262,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -264,6 +285,7 @@ TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --ne
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null
 gsettings set org.gnome.desktop.interface icon-theme 'Adwaita' 2>/dev/null
+qos_look2
 mkdir -p "$HOME/.config/burn-my-windows/profiles"
 cp -n /etc/skel/.config/burn-my-windows/profiles/* "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
 rm -f "$HOME/.config/qos-welcome-done"

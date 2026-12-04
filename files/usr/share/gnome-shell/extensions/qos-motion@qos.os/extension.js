@@ -124,13 +124,26 @@ export default class QosMotion extends Extension {
     _notifications() {
         const tray = Main.messageTray;
         this._oldAlign = tray.bannerAlignment;
-        tray.bannerAlignment = Clutter.ActorAlign.END;
+        tray.bannerAlignment = Clutter.ActorAlign.CENTER;
+        // QOS Island: a notification grows out of a small pill at the top centre, then shrinks back into it
         this._inj.overrideMethod(tray, '_showNotification', orig => function (...args) {
             orig.apply(this, args);
             const bin = this._bannerBin;
             if (!bin) return;
-            bin.translation_x = 120;
-            bin.ease({translation_x: 0, duration: 380, mode: SPRING});
+            bin.add_style_class_name('qos-island');
+            bin.set_pivot_point(0.5, 0);
+            bin.remove_all_transitions();
+            bin.set_scale(0.22, 0.32); bin.opacity = 0; bin.translation_y = -18;
+            bin.ease({opacity: 255, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            bin.ease({scale_x: 1, scale_y: 1, translation_y: 0, duration: 520, mode: SPRING});
+        });
+        this._inj.overrideMethod(tray, '_hideNotification', orig => function (animate) {
+            orig.call(this, animate);
+            const bin = this._bannerBin;
+            if (bin && animate) {
+                bin.set_pivot_point(0.5, 0);
+                bin.ease({scale_x: 0.25, scale_y: 0.3, duration: 220, mode: Clutter.AnimationMode.EASE_IN_QUAD});
+            }
         });
     }
 

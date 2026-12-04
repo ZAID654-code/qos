@@ -1,5 +1,11 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
+## New: QOS identity (the whole OS looks different)
+1. **QOS icons**: a full rounded icon set for every app and folder.
+2. **QOS cursor**: smooth rounded cursor with an animated spinner.
+3. **QOS font**: Inter everywhere (menus, apps, titles).
+4. **QOS Island**: notifications grow out of a small pill at the top centre and shrink back into it.
+
 ## New: Motion 2 (more animation)
 1. **Menus cascade**: every panel menu and the quick settings tiles slide in one after another.
 2. **Volume / brightness pop-up** springs up instead of fading.
