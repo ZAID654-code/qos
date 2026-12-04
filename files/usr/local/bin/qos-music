@@ -1,0 +1,150 @@
+#!/usr/bin/python3
+"""QOS Music (c) 2026 Zaid. Every song, free, in a light window: YouTube Music in a slim QOS frame.
+No Spotify, nothing to import. Keeps playing when you close the window (Ctrl+Q quits).
+Your sign-in is kept in ~/.local/share/qos-music."""
+import gi, os, sys
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('WebKit', '6.0')
+from gi.repository import Gtk, Adw, Gio, GLib, WebKit
+
+APP_ID = 'os.qos.Music'
+HOME = 'https://music.youtube.com/'
+ALLOWED = ('music.youtube.com', 'accounts.google.com', 'accounts.youtube.com', 'www.google.com', 'consent.youtube.com', 'consent.google.com', 'myaccount.google.com')
+DATA = os.path.join(GLib.get_user_data_dir(), 'qos-music')
+CACHE = os.path.join(GLib.get_user_cache_dir(), 'qos-music')
+
+CSS = '''
+window.qos-music { background: #0b0f16; }
+.qos-music headerbar { background: rgba(14,18,26,0.92); box-shadow: none; border-bottom: 1px solid rgba(255,255,255,0.06); min-height: 42px; }
+.qos-music headerbar button { border-radius: 999px; min-width: 30px; min-height: 30px; }
+.qos-music .title { font-weight: 800; letter-spacing: 0.2px; }
+.qos-music .load { min-height: 2px; }
+.qos-music .load trough { background: transparent; min-height: 2px; }
+.qos-music .load progress { background: linear-gradient(90deg, #7aa7ff, #b98bff); min-height: 2px; border-radius: 2px; }
+'''
+
+# small page tweaks: QOS fonts and rounded art, hide the "get the app" nags
+PAGE_CSS = '''
+ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer, tp-yt-paper-dialog.ytmusic-popup-container:has(ytmusic-mealbar-promo-renderer) { display: none !important; }
+ytmusic-two-row-item-renderer img, ytmusic-responsive-list-item-renderer img, #thumbnail img { border-radius: 12px !important; }
+ytmusic-player-bar { border-top: 1px solid rgba(255,255,255,0.06) !important; }
+* { scroll-behavior: smooth; }
+'''
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Music', default_width=1180, default_height=760)
+        self.add_css_class('qos-music')
+        self.set_hide_on_close(True)  # music keeps playing after closing the window
+
+        os.makedirs(DATA, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
+        session = WebKit.NetworkSession.new(DATA, CACHE)
+        cm = session.get_cookie_manager()
+        cm.set_persistent_storage(os.path.join(DATA, 'cookies.sqlite'), WebKit.CookiePersistentStorage.SQLITE)
+        cm.set_accept_policy(WebKit.CookieAcceptPolicy.NO_THIRD_PARTY)
+
+        ucm = WebKit.UserContentManager()
+        ucm.add_style_sheet(WebKit.UserStyleSheet(PAGE_CSS, WebKit.UserContentInjectedFrames.TOP_FRAME,
+                                                  WebKit.UserStyleLevel.USER, None, None))
+        self.web = WebKit.WebView(network_session=session, user_content_manager=ucm)
+        s = self.web.get_settings()
+        s.set_enable_media_stream(False)
+        s.set_enable_webgl(False)
+        s.set_enable_developer_extras(False)
+        s.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER if os.environ.get('QOS_MUSIC_SOFT') else WebKit.HardwareAccelerationPolicy.ALWAYS)
+        self.web.set_background_color(_rgba('#0b0f16'))
+        self.web.connect('decide-policy', self._policy)
+        self.web.connect('create', self._new_window)
+        self.web.connect('notify::estimated-load-progress', self._progress)
+        self.web.connect('notify::title', lambda w, _p: self._title.set_subtitle(_clean(w.get_title())))
+        self.web.connect('load-failed', self._failed)
+
+        hb = Adw.HeaderBar()
+        self._title = Adw.WindowTitle(title='Music', subtitle='')
+        hb.set_title_widget(self._title)
+        back = Gtk.Button(icon_name='go-previous-symbolic', tooltip_text='Back')
+        back.connect('clicked', lambda *_: self.web.go_back())
+        home = Gtk.Button(icon_name='go-home-symbolic', tooltip_text='Home')
+        home.connect('clicked', lambda *_: self.web.load_uri(HOME))
+        search = Gtk.Button(icon_name='system-search-symbolic', tooltip_text='Search (Ctrl+F)')
+        search.connect('clicked', lambda *_: self.focus_search())
+        hb.pack_start(back); hb.pack_start(home); hb.pack_end(search)
+
+        self._bar = Gtk.ProgressBar(css_classes=['load'])
+        self._toast = Adw.ToastOverlay(child=self.web)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(hb); box.append(self._bar); box.append(self._toast)
+        self._toast.set_vexpand(True)
+        self.set_content(box)
+        self.web.load_uri(HOME)
+
+    def focus_search(self):
+        self.web.evaluate_javascript("(document.querySelector('ytmusic-search-box')||{}).click&&document.querySelector('ytmusic-search-box').click();"
+                                     "setTimeout(()=>{const i=document.querySelector('ytmusic-search-box input');if(i)i.focus();},120);",
+                                     -1, None, None, None, None, None)
+
+    def play_pause(self):
+        self.web.evaluate_javascript("const b=document.querySelector('#play-pause-button');if(b)b.click();",
+                                     -1, None, None, None, None, None)
+
+    def _policy(self, web, decision, kind):
+        if kind != WebKit.PolicyDecisionType.NAVIGATION_ACTION:
+            return False
+        uri = decision.get_navigation_action().get_request().get_uri()
+        host = GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host() if uri.startswith('http') else ''
+        if host and not any(host == h or host.endswith('.' + h) for h in ALLOWED) and not host.endswith('google.com'):
+            Gio.AppInfo.launch_default_for_uri(uri, None)  # anything else opens in the normal browser
+            decision.ignore(); return True
+        return False
+
+    def _new_window(self, web, action):
+        uri = action.get_request().get_uri()
+        if uri:
+            Gio.AppInfo.launch_default_for_uri(uri, None)
+        return None
+
+    def _progress(self, web, _p):
+        v = web.get_estimated_load_progress()
+        self._bar.set_fraction(v); self._bar.set_opacity(0 if v >= 1 else 1)
+
+    def _failed(self, web, _ev, uri, err):
+        self._toast.add_toast(Adw.Toast(title='No internet — Music will reload when you are back online', timeout=4))
+        GLib.timeout_add_seconds(6, lambda: (web.reload(), False)[1])
+        return False
+
+
+def _clean(t):
+    t = (t or '').replace(' - YouTube Music', '').strip()
+    return '' if t in ('YouTube Music', 'Music') else t
+
+
+def _rgba(hexs):
+    from gi.repository import Gdk
+    c = Gdk.RGBA(); c.parse(hexs); return c
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        self.win = None
+        for name, keys, cb in (('quit', ['<Ctrl>q'], lambda *_: self.quit()),
+                               ('search', ['<Ctrl>f', '<Ctrl>k'], lambda *_: self.win and self.win.focus_search()),
+                               ('playpause', ['<Ctrl>space'], lambda *_: self.win and self.win.play_pause())):
+            a = Gio.SimpleAction.new(name, None); a.connect('activate', cb); self.add_action(a)
+            self.set_accels_for_action('app.' + name, keys)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
+        p = Gtk.CssProvider(); p.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(__import__('gi.repository.Gdk', fromlist=['Gdk']).Display.get_default(), p, 800)
+        self.hold()  # stay alive (and keep playing) with the window closed
+
+    def do_activate(self):
+        if not self.win:
+            self.win = Win(self)
+        self.win.present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

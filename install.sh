@@ -44,7 +44,8 @@ gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-
 libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
 libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
-gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor"
+gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor
+gir1.2-webkit-6.0 gstreamer1.0-plugins-good gstreamer1.0-plugins-bad gstreamer1.0-libav"
 for p in $PKGS; do
   if dpkg -s "$p" >/dev/null 2>&1; then continue; fi
   if sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "$p" >/dev/null 2>&1; then ok "$p"; else warn "$p not available here, skipped"; fi
@@ -135,6 +136,35 @@ qos_kb(){ # id name command binding
   local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
   case "$L" in *"$P"*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
 }
+qos_apps(){ # Office (Microsoft-style, not LibreOffice) + Music
+  if ! dpkg -s onlyoffice-desktopeditors >/dev/null 2>&1; then
+    if [ "$(dpkg --print-architecture)" = amd64 ]; then
+      T=$(mktemp -d)
+      if curl -fsSL -o "$T/office.deb" https://download.onlyoffice.com/install/desktop/editors/linux/onlyoffice-desktopeditors_amd64.deb \
+         && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "$T/office.deb" >/dev/null 2>&1; then
+        ok "Office installed (Word, Excel and PowerPoint files)"
+      else warn "Office download failed, try again later with: qos-switch-update"; fi
+      rm -rf "$T"
+    else warn "Office needs a 64-bit Intel/AMD PC, skipped"; fi
+  fi
+  if dpkg -s onlyoffice-desktopeditors >/dev/null 2>&1; then
+    if dpkg -l 'libreoffice*' 2>/dev/null | grep -q '^ii'; then
+      echo yes > "$STATE/libreoffice-removed"
+      sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq 'libreoffice*' >/dev/null 2>&1 && sudo apt-get autoremove -y -qq >/dev/null 2>&1
+      ok "LibreOffice removed (Office replaces it)"
+    fi
+    for m in application/vnd.openxmlformats-officedocument.wordprocessingml.document application/msword \
+             application/vnd.openxmlformats-officedocument.spreadsheetml.sheet application/vnd.ms-excel text/csv \
+             application/vnd.openxmlformats-officedocument.presentationml.presentation application/vnd.ms-powerpoint \
+             application/vnd.oasis.opendocument.text application/vnd.oasis.opendocument.spreadsheet application/vnd.oasis.opendocument.presentation; do
+      xdg-mime default onlyoffice-desktopeditors.desktop "$m" 2>/dev/null
+    done
+  fi
+  sudo gtk-update-icon-cache -q /usr/share/icons/hicolor 2>/dev/null
+  F=$(gsettings get org.gnome.shell favorite-apps)
+  case "$F" in *os.qos.Music*) ;; *) gsettings set org.gnome.shell favorite-apps "$(echo "$F" | sed "s/]$/, 'os.qos.Music.desktop']/; s/\[, /[/")";; esac
+  ok "Music app added (every song, free)"
+}
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
   qos_kb qos-color "Pick a colour" "qos color" "<Super><Shift>c"
@@ -176,6 +206,7 @@ if [ "$UPDATE" = 1 ]; then
   gsettings set org.gnome.shell disable-user-extensions false
   qos_files_actions
   if ! grep -qx "toolkit-v1" "$STATE/known-extensions" 2>/dev/null; then echo toolkit-v1 >> "$STATE/known-extensions"; qos_toolkit; rm -f "$HOME/.config/qos-welcome-done"; fi
+  if ! grep -qx "apps-v1" "$STATE/known-extensions" 2>/dev/null; then echo apps-v1 >> "$STATE/known-extensions"; qos_apps; fi
   ok "Updated QOS files and apps"
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
@@ -210,7 +241,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -228,6 +259,7 @@ for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome or
   done
 done
 gsettings set org.gnome.shell favorite-apps "[$(IFS=,; echo "${FAV[*]}")]"
+qos_apps
 TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null

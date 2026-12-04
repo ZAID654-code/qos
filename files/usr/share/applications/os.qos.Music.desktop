@@ -1,0 +1,15 @@
+[Desktop Entry]
+Type=Application
+Name=Music
+Comment=Every song, free: search and play anything
+Exec=qos-music
+Icon=qos-music
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Keywords=music;songs;player;youtube;playlist;
+StartupWMClass=os.qos.Music
+Actions=quit;
+
+[Desktop Action quit]
+Name=Quit Music
+Exec=pkill -f /usr/local/bin/qos-music

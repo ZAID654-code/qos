@@ -2,6 +2,7 @@
 import Clutter from 'gi://Clutter';
 import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
+import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -58,7 +59,7 @@ class Launcher {
         frost(this.actor, shaderPath);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
 
-        this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps', can_focus: true, x_expand: true});
+        this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps and files', can_focus: true, x_expand: true});
         this._entry.clutter_text.connect('text-changed', () => this._fill());
         this._entry.clutter_text.connect('activate', () => { const f = this._shown[0]; if (f) this._launch(f); });
         this.actor.add_child(this._entry);
@@ -104,8 +105,9 @@ class Launcher {
             const c = (info?.get_categories?.() ?? '').split(';');
             return cats.some(x => c.includes(x));
         });
+        if (q.length >= 2) this._files(q);
         if (!this._shown.length) {
-            this._grid.add_child(new St.Label({style_class: 'qos-launcher-empty', text: q ? 'No apps match' : 'Nothing here yet', x_align: Clutter.ActorAlign.CENTER}));
+            if (!q) this._grid.add_child(new St.Label({style_class: 'qos-launcher-empty', text: 'Nothing here yet', x_align: Clutter.ActorAlign.CENTER}));
             return;
         }
         let row = null;
@@ -123,6 +125,50 @@ class Launcher {
         this._shown.forEach((app, i) => {
             if (i % COLS === 0) { row = new St.BoxLayout({style_class: 'qos-launcher-row'}); this._grid.add_child(row); }
             row.add_child(this._tile(app, animate ? i + COLS : -1));
+        });
+    }
+
+    // Index: files in your home folder (plocate), shown under the apps
+    _files(q) {
+        const token = this._fileToken = (this._fileToken ?? 0) + 1;
+        if (this._fileTimer) GLib.source_remove(this._fileTimer);
+        this._fileTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => {
+            this._fileTimer = 0;
+            let proc;
+            try {
+                proc = Gio.Subprocess.new(['plocate', '-i', '-l', '400', '--', q], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            } catch (_e) { return GLib.SOURCE_REMOVE; }
+            proc.communicate_utf8_async(null, null, (p, res) => {
+                let out = '';
+                try { [, out] = p.communicate_utf8_finish(res); } catch (_e) { return; }
+                if (token !== this._fileToken || !this._open) return;
+                const home = GLib.get_home_dir() + '/';
+                const hits = (out ?? '').split('\n').filter(f => f.startsWith(home) && !f.slice(home.length).split('/').some(x => x.startsWith('.')))
+                    .filter(f => GLib.path_get_basename(f).toLowerCase().includes(q))
+                    .sort((a, b) => a.length - b.length).slice(0, 6);
+                if (!hits.length) return;
+                this._grid.add_child(new St.Label({style_class: 'qos-launcher-section', text: 'Files'}));
+                for (const f of hits) {
+                    const file = Gio.File.new_for_path(f);
+                    let icon = null;
+                    try { icon = file.query_info('standard::icon', 0, null).get_icon(); } catch (_e) {}
+                    const row = new St.BoxLayout({style: 'spacing: 12px;'});
+                    row.add_child(new St.Icon({gicon: icon ?? Gio.ThemedIcon.new('text-x-generic'), icon_size: 28}));
+                    const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+                    col.add_child(new St.Label({style_class: 'qos-file-name', text: GLib.path_get_basename(f)}));
+                    col.add_child(new St.Label({style_class: 'qos-file-dir', text: '~/' + GLib.path_get_dirname(f).slice(home.length)}));
+                    row.add_child(col);
+                    const b = new St.Button({style_class: 'qos-file', child: row, can_focus: true, reactive: true, x_expand: true});
+                    b.connect('clicked', () => {
+                        this.close();
+                        try { Gio.AppInfo.launch_default_for_uri(file.get_uri(), global.create_app_launch_context(0, -1)); } catch (e) { logError(e); }
+                    });
+                    b.opacity = 0; b.translation_y = 8;
+                    this._grid.add_child(b);
+                    b.ease({opacity: 255, translation_y: 0, duration: 220, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+                }
+            });
+            return GLib.SOURCE_REMOVE;
         });
     }
 
@@ -200,6 +246,7 @@ class Launcher {
     }
 
     close() {
+        if (this._fileTimer) { GLib.source_remove(this._fileTimer); this._fileTimer = 0; }
         if (!this._open) return;
         this._open = false;
         if (this._grab) { Main.popModal(this._grab); this._grab = null; }

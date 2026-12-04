@@ -8,7 +8,6 @@ dconf dump / > "$S/qos-before-undo-$(date +%Y%m%d-%H%M%S).dconf"
 dconf reset -f /
 dconf load / < "$S/original.dconf"
 sudo rm -f /etc/xdg/autostart/qos-welcome.desktop /etc/default/grub.d/99-qos.cfg && sudo update-grub >/dev/null 2>&1
-echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (harmless); your files were never touched."
 # boot logo back to Ubuntu's
 if [ -f /usr/share/plymouth/themes/qos/qos.plymouth ]; then
   sudo update-alternatives --remove default.plymouth /usr/share/plymouth/themes/qos/qos.plymouth >/dev/null 2>&1 && sudo update-initramfs -u >/dev/null 2>&1
@@ -17,3 +16,9 @@ fi
 [ -f "$HOME/.config/gtk-4.0/gtk.css" ] && sed -i '\#qos/gtk4/qos.css#d' "$HOME/.config/gtk-4.0/gtk.css"
 # login screen back to Ubuntu's
 [ -x /usr/local/lib/qos/qos-gdm ] && sudo /usr/local/lib/qos/qos-gdm remove
+# Office: put LibreOffice back if QOS removed it
+if [ -f "${STATE:-$HOME/.config/qos-switch}/libreoffice-removed" ]; then
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq libreoffice >/dev/null 2>&1 && echo "LibreOffice restored"
+  rm -f "${STATE:-$HOME/.config/qos-switch}/libreoffice-removed"
+fi
+echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (harmless); your files were never touched."

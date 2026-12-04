@@ -1,0 +1,23 @@
+# QOS Switch — features (LunariaOS-style, on top of Ubuntu)
+
+## New in this update
+1. **Lock screen like LunariaOS**: sharp wallpaper (no blur), date + big clock top-left, avatar + name + password pill at the bottom, ready to type straight away, settings button bottom-left, power button bottom-right.
+2. **Login screen**: QOS wallpaper through Ubuntu's own login-screen setting and the QOS login theme.
+3. **Office**: ONLYOFFICE, Word, Excel and PowerPoint style editors with the Microsoft-style ribbon. Opens .docx .xlsx .pptx by default. LibreOffice is removed (undo puts it back).
+4. **Music**: every song, free, in a light QOS window (YouTube Music). No Spotify, nothing to import. Keeps playing when closed. Ctrl+F search, Ctrl+Space play/pause, Ctrl+Q quit.
+5. **Index in the launcher**: type in the launcher and your files show up under the apps; click to open.
+
+## LunariaOS list, matched
+| LunariaOS | QOS |
+|---|---|
+| Lively animations on every component | QOS Motion: springs on menus, toggles, banners, launcher, lock |
+| Customizable interface | QOS Appearance app (motion speed, lock designer, wallpapers) |
+| Dynamic wallpapers | QOS Daylight: wallpaper changes with the time of day |
+| Multitasking with one keybind | Alt+Space launcher, Super overview, tiling |
+| Index: find any file | Index app + files in the launcher |
+| Activity Bar for media | Activity Bar capsule (play morph, artwork) |
+| Customizable lock screen | Lunaria-style lock + lock designer |
+| Windows apps out of the box | Wine installed |
+
+## Still included
+Frosted quick settings and calendar, desktop widgets (clock, weather, system meters), QOS Hub (OCR, colour picker, battery charge limit, Wi-Fi QR, phone sharing, care), 30+ `qos` commands, 17 Files actions, boot logo, Plymouth theme, `qos-doctor`, `qos-switch-update`, `qos-switch-undo`.
