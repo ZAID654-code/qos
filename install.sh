@@ -41,7 +41,7 @@ sudo apt-get update -qq || warn "apt update had problems, continuing"
 PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-extension-blur-my-shell
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
-unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
+libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
 flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor"
 for p in $PKGS; do
@@ -54,6 +54,17 @@ sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flat
 step "Installing QOS (theme, wallpapers, animations, apps)"
 sudo cp -r --no-preserve=ownership "$HERE/files/." / || die "Copy failed"
 sudo chmod 755 /usr/local/bin/qos-* /usr/local/bin/code
+# Shell theme: build on THIS system's own GNOME theme (a GNOME 48 base is rejected by GNOME 46 -> Ubuntu look stays)
+QCSS=/usr/share/themes/QOS/gnome-shell/gnome-shell.css
+RES=/usr/share/gnome-shell/gnome-shell-theme.gresource
+BASE=""
+if command -v gresource >/dev/null && [ -f "$RES" ]; then
+  L=$(gresource list "$RES")
+  for c in gnome-shell-dark.css gnome-shell.css; do echo "$L" | grep -qx "/org/gnome/shell/theme/$c" && { BASE="resource:///org/gnome/shell/theme/$c"; break; }; done
+fi
+if [ -n "$BASE" ] && [ "$GV" != 48 ]; then
+  sudo sed -i "1,5s#@import url(\"[^\"]*\");#@import url(\"$BASE\");#" "$QCSS" && ok "Theme matched to GNOME $GV"
+fi
 # bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
 for z in "$HERE"/extras/*.zip; do
   u=$(basename "$z" .zip); d=/usr/share/gnome-shell/extensions/$u
