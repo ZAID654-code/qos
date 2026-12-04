@@ -22,6 +22,12 @@ It asks for your password once and takes a few minutes. It never logs you out: t
 - Flathub in Software; boot menu shows Windows for 5 seconds
 - Ubuntu Dock and desktop icons are switched off (the QOS bar replaces them)
 
+## Update
+```
+qos-switch-update
+```
+Gets the newest version. Your settings, dock and extension choices stay as they are.
+
 ## Undo
 ```
 qos-switch-undo

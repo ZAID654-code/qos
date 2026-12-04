@@ -30,6 +30,7 @@ sudo -v || die "Password needed to install."
 # ---- backup
 step "Backing up your current settings"
 mkdir -p "$STATE"
+UPDATE=0; [ -f "$STATE/original.dconf" ] && UPDATE=1
 [ -f "$STATE/original.dconf" ] || dconf dump / > "$STATE/original.dconf"
 dconf dump / > "$STATE/before-$(date +%Y%m%d-%H%M%S).dconf"
 ok "Saved to $STATE"
@@ -78,8 +79,15 @@ if [ -f /etc/default/grub ]; then
 fi
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
+sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
 ok "QOS files in place"
 
+if [ "$UPDATE" = 1 ]; then
+  step "Update: keeping your settings, dock and extension choices as they are"
+  ok "Updated QOS files and apps"
+  echo -e "\n${G}${B}QOS is up to date.${X} Restart to load updated animations and extensions."
+  exit 0
+fi
 # ---- settings
 step "Applying the QOS look"
 dconf load / < "$HERE/qos-ubuntu.dconf"
