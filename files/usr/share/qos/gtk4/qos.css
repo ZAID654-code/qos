@@ -1,10 +1,10 @@
-/* QOS app style (LunariaOS look) for every GTK 4 / libadwaita app: Settings, Files, Text Editor, Software…
+/* QOS app style (QOS Aurora look) for every GTK 4 / libadwaita app: Settings, Files, Text Editor, Software…
    Loaded from ~/.config/gtk-4.0/gtk.css. Remove that line to go back to stock. Works in light and dark. */
 
 /* windows: softer corners, airy */
 window.csd, window.csd > .titlebar { border-radius: 14px; }
 
-/* sidebars (Settings, Files): grey rail, selected item = solid accent pill like LunariaOS */
+/* sidebars (Settings, Files): grey rail, selected item = solid accent pill Aurora style */
 .navigation-sidebar, .sidebar-pane, .sidebar { background-color: alpha(currentColor, 0.035); }
 .navigation-sidebar > row, .sidebar-pane .navigation-sidebar > row {
   border-radius: 10px; margin: 1px 8px; padding: 2px 4px; min-height: 36px;
@@ -89,4 +89,4 @@ dialog.alert .message-area, window.dialog { border-radius: 16px; }
   }
   .boxed-list, list.boxed-list, .card { box-shadow: 0 0 0 1px alpha(white, 0.06), 0 2px 8px alpha(black, 0.25); }
 }
-/* the sidebar rail is a distinct surface, like LunariaOS Settings (uses each mode's sidebar colour) */
+/* the sidebar rail is a distinct surface, like a modern settings app (uses each mode's sidebar colour) */

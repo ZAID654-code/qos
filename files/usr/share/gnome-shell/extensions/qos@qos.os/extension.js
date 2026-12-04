@@ -29,7 +29,7 @@ export default class QosExtension extends Extension {
             Main.overview.hide();
         try { this._activity = new ActivityBar(); } catch (e) { logError(e, 'QOS activity bar'); }
         this._userCss();
-        // Bar is solid LunariaOS slate now: the per-frame glass lens is off (lighter on GPU and battery).
+        // Bar is solid slate now: the per-frame glass lens is off (lighter on GPU and battery).
         this._glass = [];
         if (!QOS_GLASS) return;
         try {

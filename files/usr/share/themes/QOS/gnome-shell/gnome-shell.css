@@ -1,4 +1,4 @@
-/* QOS shell theme (c) 2026 Zaid — LunariaOS-style dark slate.
+/* QOS shell theme (c) 2026 Zaid — Aurora-style dark slate.
    Layered on top of the system's own shell theme (GNOME default or Ubuntu Yaru), so it works on GNOME 46-50.
    It never changes shapes GNOME relies on (e.g. split toggles stay joined to their arrow). */
 
@@ -89,7 +89,7 @@
 .message:second-in-stack { background-color: rgba(255,255,255,0.04); }
 .message-list .message-list-placeholder { color: rgba(255,255,255,0.6); }
 
-/* ---------- notification banners (LunariaOS: dark slate card) */
+/* ---------- notification banners  */
 .notification-banner {
   background-color: #2b333e;
   color: #ffffff;

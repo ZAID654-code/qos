@@ -1,7 +1,7 @@
 {
   "uuid": "qos-launcher@qos.os",
   "name": "QOS Launcher",
-  "description": "LunariaOS-style pop-up launcher: glass panel, search, category chips. Opens from the start button on the bar.",
+  "description": "Pop-up app launcher: frosted glass panel, search, category chips. Opens from the start button on the bar.",
   "shell-version": [
     "46",
     "47",

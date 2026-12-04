@@ -1,4 +1,4 @@
-# QOS Switch — turn your Ubuntu into QOS
+# QOS Switch · QOS Aurora 1.0 beta — turn your Ubuntu into QOS
 
 Keeps **all your files, apps, Wi-Fi, accounts and Windows dual boot**. No reinstall, no USB.
 
@@ -17,10 +17,10 @@ It asks for your password once and takes a few minutes. It never logs you out: t
 ## QOS Aurora design
 One design across the whole desktop: slate glass with a soft top light and deep shadow on the bar, menus, quick settings,
 calendar, notifications, volume pop-ups, Alt-Tab, power/password dialogs, overview, app grid, folders and search;
-LunariaOS-style apps (accent pill sidebars, rounded cards, Aurora light/dark palette); Papirus icons;
+Aurora-style apps (accent pill sidebars, rounded cards, Aurora light/dark palette); Papirus icons;
 the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned motion (elegant wobble, glide, lamp).
 
-### Aurora 2 (from the LunariaOS videos)
+### Aurora 2 (from the videos)
 - Launcher is real frosted glass: whatever is behind it (windows too) is blurred, with glass-edged chips and big icons
 - Quick settings: rounded-square tiles with a glass edge, sliders in their own rounded boxes
 - Lock screen: small date above a big clock, top-left; bold clock type
@@ -32,10 +32,10 @@ the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned
 - Animation speed (Calm / Normal / Snappy) and Battery saver for heavy effects, in Appearance › Motion
 - QOS boot logo: the moon glows on slate while the laptop starts
 - 3 new wallpapers: Dawn, Dusk, Midnight
-- QOS app style: Settings, Files and every GTK 4 app get the LunariaOS look (accent pill sidebar, rounded cards, pill fields, springy switches)
+- QOS app style: Settings, Files and every GTK 4 app get the QOS Aurora look (accent pill sidebar, rounded cards, pill fields, springy switches)
 - `qos-doctor` shows which QOS parts are running and any errors
 - QOS look: Manrope font, sky dynamic wallpaper, floating glass bar (Dash to Panel + QOS lens), QOS shell theme, lock screen
-- LunariaOS-style launcher: the start button opens a glass pop-up with search and category chips
+- Aurora-style launcher: the start button opens a glass pop-up with search and category chips
 - Animations: wobbly windows when you drag, 3D Coverflow Alt-Tab, windows glide in/out, Magic Lamp minimise, 3D desktop cube, blur
 - QOS apps: Appearance (light/dark, taskbar, accent, wallpaper, design your own lock screen), Welcome, Index (Super+F), Import Files (Windows/Ubuntu drives, Restart into Windows), Install VS Code (native, VM-safe)
 - Extensions: Extension Manager, Tweaks, GSConnect, Caffeine, clipboard history (Super+V), tiling, tray icons
@@ -53,3 +53,7 @@ Gets the newest version. Your settings, dock and extension choices stay as they 
 qos-switch-undo
 ```
 Restores your exact Ubuntu settings from before the first switch (backup in `~/.config/qos-switch`).
+
+
+## Credits
+Bundled open-source GNOME Shell extensions, unchanged, under their own licences (GPL): Dash to Panel, Blur my Shell, Burn My Windows, Desktop Cube, Compiz alike Magic Lamp, Compiz windows effect, Coverflow Alt-Tab, Caffeine. Papirus icons, Manrope font (OFL). QOS's own code, design and wallpapers © 2026 Zaid.

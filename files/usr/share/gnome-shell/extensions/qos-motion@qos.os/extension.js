@@ -124,7 +124,7 @@ export default class QosMotion extends Extension {
             if (!d) return GLib.SOURCE_REMOVE;
             const clock = d._clock;
             if (clock) guard('lock layout', () => {
-                // LunariaOS layout: small date above a big clock, top-left of the screen
+                // layout: small date above a big clock, top-left of the screen
                 for (const l of [clock._time, clock._date, clock._hint]) if (l) l.x_align = Clutter.ActorAlign.START;
                 if (clock._date && clock._time) clock.set_child_below_sibling(clock._date, clock._time);
                 const place = (animate) => {

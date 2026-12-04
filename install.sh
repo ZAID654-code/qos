@@ -97,7 +97,7 @@ qos_boot(){
   echo "  … rebuilding boot image for the new logo (about a minute)"
   sudo update-initramfs -u >/dev/null 2>&1 && ok "Boot logo: QOS"
 }
-# QOS app style (LunariaOS look) for Settings, Files and every GTK 4 app; keeps anything you already had
+# QOS app style (QOS Aurora look) for Settings, Files and every GTK 4 app; keeps anything you already had
 qos_gtk(){
   mkdir -p "$HOME/.config/gtk-4.0"; local G="$HOME/.config/gtk-4.0/gtk.css"
   grep -q "qos/gtk4/qos.css" "$G" 2>/dev/null || { printf '@import url("file:///usr/share/qos/gtk4/qos.css");\n' | cat - "$G" 2>/dev/null > "$G.qos" ; mv "$G.qos" "$G"; ok "App style: QOS"; }
@@ -110,7 +110,7 @@ qos_aurora(){
   [ -d /usr/share/icons/Papirus ] && gsettings set org.gnome.desktop.interface icon-theme 'Papirus'
   ok "QOS Aurora: Daylight wallpaper, Papirus icons"
 }
-# QOS Aurora 2 (LunariaOS videos): Orbit wallpaper in dark mode, Alt+Space opens Index. Once.
+# QOS Aurora 2 : Orbit wallpaper in dark mode, Alt+Space opens Index. Once.
 qos_aurora2(){
   gsettings set org.gnome.desktop.background picture-uri-dark "file:///usr/share/backgrounds/qos/qos-orbit.jpg"
   gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "[]"
@@ -129,7 +129,7 @@ ok "QOS files in place"
 
 if [ "$UPDATE" = 1 ]; then
   step "Update: keeping your settings, dock and extension choices as they are"
-  dconf load / < "$HERE/qos-look.dconf" && ok "LunariaOS-style bar look applied"
+  dconf load / < "$HERE/qos-look.dconf" && ok "Aurora-style bar look applied"
   if ! grep -qx "boot-logo-v1" "$STATE/known-extensions" 2>/dev/null; then echo boot-logo-v1 >> "$STATE/known-extensions"; qos_boot; fi
   qos_gtk
   mkdir -p "$HOME/.config/burn-my-windows/profiles"; cp -f /etc/skel/.config/burn-my-windows/profiles/qos.conf "$HOME/.config/burn-my-windows/profiles/" 2>/dev/null
@@ -144,11 +144,11 @@ if [ "$UPDATE" = 1 ]; then
     echo "$e" >> "$SEEN"
     case "$CUR" in *"'$e'"*) ;; *) CUR=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$CUR" "$e"); ok "New: $e";; esac
   done
-  # one-time move to the LunariaOS bar (Dash to Panel) from other docks
+  # one-time move to the bar (Dash to Panel) from other docks
   if ! grep -qx "lunaria-bar-v1" "$SEEN"; then
     echo lunaria-bar-v1 >> "$SEEN"
     CUR=$(python3 -c "import ast,sys;l=[e for e in ast.literal_eval(sys.argv[1].replace('@as ','')) if e not in ('dash2dock-lite@icedman.github.com','dash-to-dock@micxgx.gmail.com','ubuntu-dock@ubuntu.com')];l+=[] if 'dash-to-panel@jderose9.github.com' in l else ['dash-to-panel@jderose9.github.com'];print(l)" "$CUR")
-    ok "Bar: QOS (LunariaOS-style) bar on, other docks off"
+    ok "Bar: QOS (Aurora-style) bar on, other docks off"
   fi
   gsettings set org.gnome.shell enabled-extensions "$CUR"
   echo -e "\n${G}${B}QOS is up to date.${X} Restart to load updated animations and extensions. After restarting, run qos-doctor if anything looks unchanged."

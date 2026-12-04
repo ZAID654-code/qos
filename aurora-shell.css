@@ -79,7 +79,7 @@
 .quick-toggle-has-menu .quick-toggle-menu-button:active { background-color: rgba(255,255,255,0.19); }
 .quick-toggle-has-menu .quick-toggle-separator { background-color: rgba(255,255,255,0.10); }
 .quick-toggle-has-menu:checked .quick-toggle-separator { background-color: rgba(255,255,255,0.30); }
-/* LunariaOS tiles: rounded squares with a faint glass edge; split tiles stay joined, arrow attached */
+/* tiles: rounded squares with a faint glass edge; split tiles stay joined, arrow attached */
 .quick-toggle, .quick-toggle-has-menu { border-radius: 16px; }
 .quick-toggle { border: 1px solid rgba(255,255,255,0.08); }
 .quick-toggle-has-menu .quick-toggle:ltr { border-radius: 16px 0 0 16px; border-right-width: 0; }
