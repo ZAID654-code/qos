@@ -219,6 +219,7 @@ qos_lunaria3(){ # Lunaria 3: Tide wallpaper (light + dark), status pills, batter
   F=$(gsettings get org.gnome.shell favorite-apps | sed "s/'org.gnome.Weather.desktop'/'os.qos.Weather.desktop'/")
   case "$F" in *os.qos.Weather*) ;; *) F=$(echo "$F" | sed "s/]$/, 'os.qos.Weather.desktop']/");; esac
   gsettings set org.gnome.shell favorite-apps "$F"
+  rm -f "$HOME/.config/qos-welcome-done"  # show "New in QOS" once
   ok "Tide wallpaper, status pills, battery %, QOS Weather"
 }
 qos_toolkit(){

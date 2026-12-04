@@ -10,7 +10,7 @@ IFACE = Gio.Settings.new('org.gnome.desktop.interface')
 BG = Gio.Settings.new('org.gnome.desktop.background')
 ACCENTS = ['blue', 'teal', 'green', 'yellow', 'orange', 'red', 'pink', 'purple', 'slate']
 HEX = {'blue': '#3584e4', 'teal': '#2190a4', 'green': '#3a944a', 'yellow': '#c88800', 'orange': '#ed5b00', 'red': '#e62d42', 'pink': '#d56199', 'purple': '#9141ac', 'slate': '#6f8396'}
-WALLS = ['dynamic', 'sky', 'wave', 'aurora', 'lagoon', 'dune', 'night']
+WALLS = ['tide', 'dynamic', 'sky', 'wave', 'aurora', 'lagoon', 'dune', 'night']
 APPS = [('Google Chrome', 'com.google.Chrome'), ('VS Code', 'com.visualstudio.code'), ('Spotify', 'com.spotify.Client'), ('Discord', 'com.discordapp.Discord'), ('Steam', 'com.valvesoftware.Steam'), ('LibreOffice', 'org.libreoffice.LibreOffice')]
 
 CSS = b'''
@@ -51,7 +51,7 @@ class Welcome(Adw.Application):
         # 1 hello
         car.append(self.page('Welcome to QOS', 'Fast, beautiful and yours. Four quick steps and you are ready.', icon='/usr/share/pixmaps/qos-logo.svg'))
         new = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER)
-        new.append(Gtk.Label(label='Glass widgets on your desktop · QOS Hub app with every tool as a button', xalign=0))
+        new.append(Gtk.Label(label='Tide wallpaper · status pills · LunariaOS lock layouts · QOS Weather · Index 2 · Music · Office', xalign=0))
         for line in ('Super+Shift+T   copy text from anywhere on screen (English + Arabic)',
                      'Super+Shift+C   pick any colour on screen',
                      'Super+Shift+F   focus mode · Super+Alt+P   pomodoro',
@@ -126,8 +126,11 @@ class Welcome(Adw.Application):
         btn.add_css_class('on')
 
     def set_wall(self, btn, w):
-        uri = 'file:///usr/share/backgrounds/qos/qos-dynamic.xml' if w == 'dynamic' else f'file:///usr/share/backgrounds/qos/qos-{w}.jpg'
-        BG.set_string('picture-uri', uri); BG.set_string('picture-uri-dark', uri)
+        if w == 'tide':  # light wallpaper in light mode, dark one in dark mode
+            BG.set_string('picture-uri', 'file:///usr/share/backgrounds/qos/qos-tide-light.jpg'); BG.set_string('picture-uri-dark', 'file:///usr/share/backgrounds/qos/qos-tide-dark.jpg')
+        else:
+            uri = 'file:///usr/share/backgrounds/qos/qos-dynamic.xml' if w == 'dynamic' else f'file:///usr/share/backgrounds/qos/qos-{w}.jpg'
+            BG.set_string('picture-uri', uri); BG.set_string('picture-uri-dark', uri)
         for b in self.wbtn: b.remove_css_class('on')
         btn.add_css_class('on')
 
