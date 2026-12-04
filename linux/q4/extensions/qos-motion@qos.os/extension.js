@@ -128,61 +128,128 @@ export default class QosMotion extends Extension {
         });
     }
 
-    // ---- lock screen: clock rises in, wallpaper slowly drifts closer
+    // ---- lock screen, LunariaOS style: sharp wallpaper, date + big clock top-left,
+    //      avatar + name + password pill at the bottom right away, settings bottom-left, power bottom-right
     _lock() {
         const shield = Main.screenShield;
         if (!shield) throw new Error('no screen shield');
         const play = () => {
             const d = shield._dialog;
-            if (!d) return GLib.SOURCE_REMOVE;
-            const clock = d._clock;
-            if (clock) guard('lock layout', () => {
-                // layout: small date above a big clock, top-left of the screen
-                for (const l of [clock._time, clock._date, clock._hint]) if (l) l.x_align = Clutter.ActorAlign.START;
-                if (clock._date && clock._time) clock.set_child_below_sibling(clock._date, clock._time);
-                const place = (animate) => {
-                    const mon = Main.layoutManager.primaryMonitor;
-                    const [cx, cy] = clock.get_transformed_position();
-                    const tx = clock.translation_x + (mon.x + 64) - cx;
-                    const ty = clock.translation_y - (clock._qosGnomeTy ?? 0) + (mon.y + 44) - cy;
-                    clock._qosTx = tx; clock._qosTy = ty;
-                    clock.remove_all_transitions();
-                    if (animate) {
-                        clock.translation_x = tx; clock.translation_y = ty + 34; clock.opacity = 0;
-                        clock.ease({opacity: 255, translation_y: ty, delay: 120, duration: 700, mode: SETTLE});
-                    } else {
-                        clock.translation_x = tx; clock.translation_y = ty;
+            if (!d || d._qosLunaria) return GLib.SOURCE_REMOVE;
+            d._qosLunaria = true;
+            const clock = d._clock, prompt = d._promptBox;
+            const mon = () => Main.layoutManager.primaryMonitor;
+
+            // 1. no blur, no dimming: show the wallpaper as it is
+            guard('lock wallpaper', () => {
+                const sharpen = () => {
+                    for (const w of d._backgroundGroup?.get_children() ?? []) {
+                        const e = w.get_effect('blur');
+                        if (e) { e.radius = 0; e.brightness = 0.94; }
                     }
                 };
-                if (!d._qosWrapped && typeof d._setTransitionProgress === 'function') {
-                    // GNOME slides the clock while switching to the password page: keep our top-left offset underneath
-                    d._qosWrapped = true;
-                    const orig = d._setTransitionProgress;
-                    d._setTransitionProgress = function (progress) {
-                        orig.call(this, progress);
-                        if (clock._qosTy === undefined) return;
-                        clock._qosGnomeTy = clock.translation_y;
-                        clock.translation_x = clock._qosTx;
-                        clock.translation_y = clock._qosTy + clock._qosGnomeTy;
-                    };
+                if (typeof d._updateBackgroundEffects === 'function') {
+                    const orig = d._updateBackgroundEffects;
+                    d._updateBackgroundEffects = function () { orig.call(this); sharpen(); };
                 }
-                if (!clock._qosPlaced) {
-                    clock._qosPlaced = true;
-                    clock.connect('notify::allocation', () => { if (!clock.get_transition('translation-y')) GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { place(false); return GLib.SOURCE_REMOVE; }); });
-                }
-                place(true);
+                sharpen();
             });
-            const bg = d._backgroundGroup;
-            if (bg && !this._onBattery) {
-                bg.set_pivot_point(0.5, 0.5);
-                bg.set_scale(1.0, 1.0);
-                bg.ease({scale_x: 1.05, scale_y: 1.05, duration: 14000, mode: Clutter.AnimationMode.EASE_OUT_SINE});
-            }
+
+            // 2. clock top-left, always visible
+            const placeClock = () => {
+                if (!clock) return;
+                const m = mon();
+                const [cx, cy] = clock.get_transformed_position();
+                clock._qosTx = clock.translation_x + (m.x + 56) - cx;
+                clock._qosTy = clock.translation_y + (m.y + 40) - cy;
+            };
+            // 3. prompt at the bottom centre
+            const placePrompt = () => {
+                if (!prompt || !d._stack) return;
+                const m = mon();
+                const [, sy] = d._stack.get_transformed_position();
+                const top = sy + prompt.allocation.y1;
+                prompt._qosTy = (m.y + m.height - 90 - prompt.height) - top;
+            };
+            const fix = () => {
+                if (clock && clock._qosTx !== undefined) {
+                    clock.visible = true;
+                    clock.set({opacity: 255, scale_x: 1, scale_y: 1, translation_x: clock._qosTx, translation_y: clock._qosTy});
+                }
+                if (prompt && prompt._qosTy !== undefined)
+                    prompt.translation_y = prompt._qosTy + (prompt._qosAnim ?? 0);
+            };
+            if (clock) guard('lock clock', () => {
+                for (const l of [clock._time, clock._date]) if (l) l.x_align = Clutter.ActorAlign.START;
+                if (clock._hint) clock._hint.hide();
+                if (clock._date && clock._time) clock.set_child_below_sibling(clock._date, clock._time);
+            });
+            guard('lock transition', () => {
+                const orig = d._setTransitionProgress;
+                if (typeof orig !== 'function') return;
+                d._setTransitionProgress = function (progress) {
+                    orig.call(this, progress);
+                    if (prompt) prompt._qosAnim = prompt.translation_y; // GNOME's own slide, kept on top of ours
+                    fix();
+                };
+            });
+            for (const a of [clock, prompt, d._stack]) if (a) a.connect('notify::allocation', () =>
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); }); return GLib.SOURCE_REMOVE; }));
+
+            // 4. avatar + name in one row above a slim password pill
+            guard('lock user row', () => {
+                const sync = () => {
+                    const well = d._authPrompt?._userWell;
+                    if (well && !well._qosHooked) { well._qosHooked = true; well.connect('notify::child', () => guard('lock user row', sync)); }
+                    const uw = well?.get_child();
+                    if (uw && uw.orientation !== Clutter.Orientation.HORIZONTAL) {
+                        uw.orientation = Clutter.Orientation.HORIZONTAL;
+                        uw.x_align = Clutter.ActorAlign.CENTER;
+                        uw.add_style_class_name('qos-lock-user');
+                    }
+                };
+                const origShow = d._showPrompt;
+                if (typeof origShow === 'function')
+                    d._showPrompt = function (...args) { const r = origShow.apply(this, args); guard('lock user row', sync); return r; };
+            });
+
+            // 5. round buttons: quick settings bottom-left, power bottom-right
+            guard('lock buttons', () => {
+                const mk = (icon, x, cb) => {
+                    const b = new St.Button({style_class: 'qos-lock-round', can_focus: true, reactive: true,
+                        child: new St.Icon({icon_name: icon, icon_size: 18})});
+                    b.connect('clicked', cb);
+                    d.add_child(b);
+                    const pos = () => {
+                        const m = mon();
+                        b.set_position(x(m, b), m.y + m.height - 24 - b.height);
+                    };
+                    b.connect('notify::width', pos);
+                    GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { pos(); return GLib.SOURCE_REMOVE; });
+                    return b;
+                };
+                mk('emblem-system-symbolic', m => m.x + 22, () => Main.panel.statusArea.quickSettings?.menu?.open());
+                mk('system-shutdown-symbolic', (m, b) => m.x + m.width - 22 - b.width, () => {
+                    import('resource:///org/gnome/shell/misc/systemActions.js')
+                        .then(S => S.getDefault().activatePowerOff()).catch(logError);
+                });
+            });
+
+            // 6. password ready right away, with a soft rise
+            guard('lock prompt', () => {
+                if (typeof d._showPrompt === 'function') d._showPrompt();
+            });
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                guard('lock place', () => { placeClock(); placePrompt(); fix(); });
+                if (clock) { clock.opacity = 0; clock.ease({opacity: 255, delay: 80, duration: 600, mode: SETTLE}); }
+                return GLib.SOURCE_REMOVE;
+            });
             return GLib.SOURCE_REMOVE;
         };
         this._ids.push([shield, shield.connect('locked-changed', () => {
             if (shield.locked) GLib.timeout_add(GLib.PRIORITY_DEFAULT, 60, play);
         })]);
+        if (shield.locked) play();
     }
 
     // ---- frosted glass behind quick settings and the calendar (blur of whatever is behind, rounded)
