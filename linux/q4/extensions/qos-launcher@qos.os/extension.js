@@ -1,5 +1,6 @@
 // QOS Launcher (c) 2026 Zaid. LunariaOS-style pop-up app launcher for the QOS bar (Dash to Panel start button).
 import Clutter from 'gi://Clutter';
+import GObject from 'gi://GObject';
 import GLib from 'gi://GLib';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
@@ -7,6 +8,31 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const COLS = 6;
+const RADIUS = 28;
+const f = v => Number(v) + 1e-4; // float uniforms
+
+// Frosted glass: GNOME blurs whatever is behind the launcher (windows too), a tiny shader rounds the corners.
+const Corners = GObject.registerClass(class QosLauncherCorners extends Clutter.ShaderEffect {
+    _init(src) { super._init(); this.set_shader_source(src); }
+    vfunc_paint_target(node, ctx) {
+        const [w, h] = this.get_actor().get_size();
+        this.set_uniform_value('W', f(w)); this.set_uniform_value('H', f(h)); this.set_uniform_value('rad', f(RADIUS));
+        super.vfunc_paint_target(node, ctx);
+    }
+});
+
+function frost(actor, shaderPath) {
+    let src = null;
+    try { src = new TextDecoder().decode(GLib.file_get_contents(shaderPath)[1]); } catch (_e) {}
+    try {
+        if (src) actor.add_effect_with_name('qos-corners', new Corners(src)); // added first = applied last (outermost)
+        const blur = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 0.82});
+        try { blur.radius = 64; } catch (_e) {}
+        try { blur.sigma = 32; } catch (_e) {}
+        actor.add_effect_with_name('qos-blur', blur);
+    } catch (e) { console.warn('QOS launcher glass: ' + e.message); }
+}
+
 const CATS = [
     ['All', null],
     ['Internet', ['Network', 'WebBrowser', 'Email', 'Chat']],
@@ -19,7 +45,7 @@ const CATS = [
 ];
 
 class Launcher {
-    constructor() {
+    constructor(shaderPath) {
         this._cat = 0;
         this._open = false;
         this._backdrop = new St.Widget({reactive: true, visible: false, x: 0, y: 0});
@@ -28,6 +54,7 @@ class Launcher {
 
         this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: COLS * 110 + 44, height: 560});
         this.actor.set_pivot_point(0, 1);
+        frost(this.actor, shaderPath);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
 
         this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps', can_focus: true, x_expand: true});
@@ -100,7 +127,7 @@ class Launcher {
 
     _tile(app, order) {
             const box = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
-            box.add_child(new St.Icon({gicon: app.get_icon(), icon_size: 52, x_align: Clutter.ActorAlign.CENTER}));
+            box.add_child(new St.Icon({gicon: app.get_icon(), icon_size: 60, x_align: Clutter.ActorAlign.CENTER}));
             const l = new St.Label({style_class: 'qos-app-label', text: app.get_name(), x_align: Clutter.ActorAlign.CENTER});
             l.clutter_text.set_ellipsize(3); box.add_child(l);
             const b = new St.Button({style_class: 'qos-app', child: box, can_focus: true, reactive: true});
@@ -158,6 +185,7 @@ class Launcher {
         const x = Math.max(mon.x + 12, Math.min(bx - 12, mon.x + mon.width - w - 12));
         const y = Math.max(mon.y + 12, (src ? by : mon.y + mon.height) - h - 14);
         this.actor.set_position(Math.round(x), Math.round(y));
+
         this.actor.remove_all_transitions();
         this.actor.set({opacity: 0, scale_x: 0.94, scale_y: 0.94, translation_y: 14, visible: true});
         Main.layoutManager.uiGroup.set_child_above_sibling(this._backdrop, null);
@@ -220,7 +248,7 @@ class NotifCount {
 export default class QosLauncher extends Extension {
     enable() {
         try { this._count = new NotifCount(); } catch (e) { console.error('QOS count', e); }
-        this._launcher = new Launcher();
+        this._launcher = new Launcher(this.path + '/corners.glsl');
         this._hooked = [];
         this._tries = 0;
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {

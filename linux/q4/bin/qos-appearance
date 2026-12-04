@@ -11,9 +11,9 @@ SYS_THEME = '/usr/share/themes/QOS/gnome-shell/gnome-shell.css'
 WALLS = '/usr/share/backgrounds/qos'
 DTP = '/org/gnome/shell/extensions/dash-to-panel/'
 ACCENTS = [('red', '#e5484d'), ('orange', '#f5841f'), ('yellow', '#f0b400'), ('green', '#3bb273'), ('blue', '#2f7cf6'), ('purple', '#9b5de5')]
-WEIGHTS = [('Thin', 200), ('Light', 300), ('Regular', 500), ('Bold', 800)]
+WEIGHTS = [('Thin', 200), ('Light', 300), ('Medium', 500), ('Semibold', 600), ('Bold', 800)]
 MOTION = os.path.join(HOME, '.config/qos/motion.json')
-LOCK_DEFAULT = {'size': 112, 'weight': 200, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill'}
+LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill'}
 
 CSS = b'''
 .mode-card { border-radius: 14px; padding: 6px; border: 3px solid transparent; }
@@ -239,11 +239,12 @@ class Win(Adw.ApplicationWindow):
         ov = Gtk.Overlay(css_classes=['lock-preview'], overflow=Gtk.Overflow.HIDDEN, height_request=360, margin_bottom=6)
         pic = Gtk.Picture.new_for_filename(current_wall()); pic.set_content_fit(Gtk.ContentFit.COVER); ov.set_child(pic)
         ov.add_overlay(Gtk.Box(css_classes=['lock-shade']))
-        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, halign=Gtk.Align.CENTER, valign=Gtk.Align.START, margin_top=56)
+        col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_top=22, margin_start=28)
         self.p_time = Gtk.Label(label=GLib.DateTime.new_now_local().format('%H:%M'), css_classes=['lock-time'])
         self.p_date = Gtk.Label(label=GLib.DateTime.new_now_local().format('%A, %B %-d'), css_classes=['lock-date'])
         self.p_hint = Gtk.Label(label='Click or press a key to unlock', css_classes=['lock-hint'], margin_top=10)
-        for w in (self.p_time, self.p_date, self.p_hint): col.append(w)
+        for w in (self.p_date, self.p_time): w.set_xalign(0); col.append(w)
+        self.p_hint.set_halign(Gtk.Align.CENTER); self.p_hint.set_valign(Gtk.Align.END); self.p_hint.set_margin_bottom(96); ov.add_overlay(self.p_hint)
         ov.add_overlay(col)
         foot = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=14)
         self.p_av = Gtk.Box(css_classes=['lock-avatar'], halign=Gtk.Align.CENTER); self.p_field = Gtk.Box(css_classes=['lock-field'])
@@ -292,7 +293,7 @@ class Win(Adw.ApplicationWindow):
     def lock_preview(self):
         d = self.lock
         css = (f".lock-time {{ font-size: {max(18, int(d['size'] * 0.42))}pt; font-weight: {d['weight']}; color: {d['color']}; }}"
-               f".lock-date {{ color: {d['color']}; }}"
+               f".lock-date {{ color: {d['color']}; opacity: 0.85; font-size: 11pt; }}"
                f".lock-avatar {{ border-radius: {'999px' if d['avatar'] == 'circle' else '12px'}; }}"
                f".lock-field {{ border-radius: {'999px' if d['field'] == 'pill' else '8px'}; }}")
         self.prev_css.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else self.prev_css.load_from_string(css)
