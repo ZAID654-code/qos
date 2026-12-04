@@ -80,21 +80,33 @@ export default class QosExtension extends Extension {
 
     // Your own styles from Appearance (lock screen designer): ~/.config/qos/shell.css, live-reloaded.
     _userCss() {
-        this._cssFile = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'shell.css']));
+        // theme.css (QOS Customization › Themes) then shell.css (lock designer), both live-reloaded
+        const dir = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos']);
+        this._cssFiles = ['theme.css', 'shell.css'].map(n => Gio.File.new_for_path(GLib.build_filenamev([dir, n])));
+        this._cssFile = this._cssFiles[1];
         const ctx = St.ThemeContext.get_for_stage(global.stage);
         const load = () => {
             const theme = ctx.get_theme();
-            if (!theme) return;
-            try { if (this._loadedOn === theme) theme.unload_stylesheet(this._cssFile); } catch (_e) {}
+            if (!theme || this._loading) return;
+            this._loading = true;
+            try { loadInner(theme); } finally { this._loading = false; }
+        };
+        const loadInner = theme => {
+            for (const f of this._cssFiles) { try { if (this._loadedOn === theme) theme.unload_stylesheet(f); } catch (_e) {} }
             this._loadedOn = null;
-            if (this._cssFile.query_exists(null)) {
-                try { theme.load_stylesheet(this._cssFile); this._loadedOn = theme; } catch (e) { logError(e, 'QOS user css'); }
+            for (const f of this._cssFiles) {
+                if (!f.query_exists(null)) continue;
+                try { theme.load_stylesheet(f); this._loadedOn = theme; } catch (e) { logError(e, 'QOS user css'); }
             }
         };
-        this._ctxId = ctx.connect('changed', () => { this._loadedOn = null; GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { load(); return GLib.SOURCE_REMOVE; }); });
+        // reload only when GNOME swaps in a new theme object (loading our own sheet also emits 'changed': never loop)
+        this._ctxId = ctx.connect('changed', () => {
+            if (this._loading || ctx.get_theme() === this._loadedOn) return;
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { load(); return GLib.SOURCE_REMOVE; });
+        });
         try {
-            this._mon = this._cssFile.get_parent().monitor_directory(Gio.FileMonitorFlags.NONE, null);
-            this._monId = this._mon.connect('changed', (_m, f) => { if (f.get_basename() === 'shell.css') load(); });
+            this._mon = this._cssFiles[0].get_parent().monitor_directory(Gio.FileMonitorFlags.NONE, null);
+            this._monId = this._mon.connect('changed', (_m, f) => { if (['shell.css', 'theme.css'].includes(f.get_basename())) load(); });
         } catch (_e) {}
         load();
     }
@@ -184,7 +196,7 @@ export default class QosExtension extends Extension {
         Main.panel.statusArea.quickSettings?.remove_style_class_name('qos-status-pill');
         if (this._monId) { this._mon.disconnect(this._monId); this._mon.cancel(); this._monId = 0; }
         if (this._ctxId) { St.ThemeContext.get_for_stage(global.stage).disconnect(this._ctxId); this._ctxId = 0; }
-        try { this._loadedOn?.unload_stylesheet(this._cssFile); } catch (_) {}
+        for (const f of this._cssFiles ?? []) { try { this._loadedOn?.unload_stylesheet(f); } catch (_) {} }
         this._loadedOn = null;
         this._startId = this._poll = this._dtpId = 0;
         this._clear();

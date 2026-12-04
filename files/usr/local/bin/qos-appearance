@@ -16,16 +16,17 @@ MOTION = os.path.join(HOME, '.config/qos/motion.json')
 EFFECTS = os.path.join(HOME, '.config/qos/effects.json')
 USER_WALLS = os.path.join(HOME, '.local/share/backgrounds/qos-user')
 THEME_FILE = os.path.join(HOME, '.config/qos/theme')
+THEME_CSS = os.path.join(HOME, '.config/qos/theme.css')
 THUMBS = '/usr/share/qos/themes'
 # one click = the whole look: mode, accent, wallpapers, lock layout, glass, corners, taskbar
 THEMES = [
-    {'id': 'silk-violet', 'name': 'Silk Violet', 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-violet.jpg', 'lock': 'centered', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'silk-blue', 'name': 'Silk Blue', 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'silk-dawn', 'name': 'Daylight', 'scheme': 'default', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
-    {'id': 'silk-ember', 'name': 'Ember', 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-silk-ember.jpg', 'dark': 'qos-silk-ember.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'silk-mint', 'name': 'Mint', 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-silk-mint.jpg', 'dark': 'qos-silk-mint.jpg', 'lock': 'stacked', 'blur': 6, 'corners': True, 'radius': 22, 'compact': True, 'snap': False},
-    {'id': 'silk-graphite', 'name': 'Graphite', 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': True},
-    {'id': 'tide', 'name': 'Tide', 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
+    {'id': 'silk-violet', 'name': 'Silk Violet', 'pal': ('#7b6cff', (34, 28, 82), '#1d1946', '#141133'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-violet.jpg', 'lock': 'centered', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'silk-blue', 'name': 'Silk Blue', 'pal': ('#3d8bff', (22, 34, 66), '#16223a', '#101a2d'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'silk-dawn', 'name': 'Daylight', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
+    {'id': 'silk-ember', 'name': 'Ember', 'pal': ('#ff7a3d', (54, 26, 22), '#2b1714', '#1f100e'), 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-silk-ember.jpg', 'dark': 'qos-silk-ember.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'silk-mint', 'name': 'Mint', 'pal': ('#2fd3b0', (16, 46, 46), '#10292a', '#0b1f20'), 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-silk-mint.jpg', 'dark': 'qos-silk-mint.jpg', 'lock': 'stacked', 'blur': 6, 'corners': True, 'radius': 22, 'compact': True, 'snap': False},
+    {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': True},
+    {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
 ]
 LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'centered', 'font': ''}
 LAYOUTS = [('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
@@ -70,6 +71,11 @@ CSS = b'''
 .pos-card.selected { border-color: #2f7cf6; }
 .pos-screen { border-radius: 10px; background: linear-gradient(135deg, #bfe0ff, #2f7cf6); }
 .pos-bar { background: #1f2630; border-radius: 6px; }
+.hero { border-radius: 22px; }
+.navigation-sidebar > row.qos-sep, .navigation-sidebar > row.qos-sep:hover { background: none; min-height: 0; padding: 0; margin: 2px 8px; }
+.keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
+.hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
+.hero-name { color: white; font-size: 26pt; font-weight: 800; text-shadow: 0 2px 12px alpha(black, 0.45); }
 .theme-card { border-radius: 18px; padding: 4px; border: 3px solid transparent; }
 .theme-card.selected { border-color: #2f7cf6; }
 .theme-pic { border-radius: 14px; }
@@ -82,6 +88,111 @@ CSS = b'''
 .wall { border-radius: 12px; border: 3px solid transparent; }
 .wall.selected { border-color: #2f7cf6; }
 '''
+
+
+def hex_rgb(h):
+    h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def theme_css(pal):
+    acc, (r, g, b), bar1, bar2 = pal
+    ar, ag, ab = hex_rgb(acc)
+    return f'''/* QOS Customization theme (generated) */
+.popup-menu-content, .candidate-popup-content, .datemenu-popover, .modal-dialog, .switcher-list, .osd-window,
+.end-session-dialog, .polkit-dialog, .run-dialog, .app-folder-dialog, .notification-banner, .qos-island .notification-banner {{
+  background-gradient-start: rgba({r + 8},{g + 8},{b + 10},0.97); background-gradient-end: rgba({r},{g},{b},0.97); background-color: rgb({r},{g},{b}); }}
+.quick-settings, .qos-frosted {{ background-color: rgba({r},{g},{b},0.58); }}
+.qos-launcher {{ background-color: rgba({r + 10},{g + 10},{b + 14},0.52); }}
+.qos-widget {{ background-gradient-start: rgba({r + 8},{g + 8},{b + 12},0.62); background-gradient-end: rgba({r},{g},{b},0.62); }}
+.message {{ background-color: rgba({r + 14},{g + 14},{b + 18},1); }}
+.quick-toggle:checked, .quick-menu-toggle .quick-toggle:checked, .quick-menu-toggle:checked .quick-toggle-arrow,
+.qos-chip:checked, .qos-w-fill, .calendar-today, .calendar .calendar-today, .qos-dnd-pill:checked {{ background-color: {acc}; }}
+.quick-toggle:checked {{ box-shadow: 0 6px 18px rgba({ar},{ag},{ab},0.40); }}
+.qos-chip:checked {{ box-shadow: 0 6px 18px rgba({ar},{ag},{ab},0.45); }}
+.slider {{ -barlevel-active-background-color: {acc}; -slider-handle-border-color: {acc}; }}
+.qos-launcher-search:focus, .login-dialog-prompt-entry:focus {{ border-color: rgba({ar},{ag},{ab},0.75); }}
+.qos-activity-bar, .qos-dnd-pill, #panel .panel-button.qos-status-pill {{ border-color: rgba({ar},{ag},{ab},0.30); border-top-color: rgba(255,255,255,0.28); }}
+.qos-island .notification-banner {{ border-color: rgba({ar},{ag},{ab},0.30); }}
+'''
+
+
+def wallpaper_palette(path):
+    """Pick the theme colours out of a picture (like Material You): vivid accent + matching dark surface."""
+    import colorsys
+    from gi.repository import GdkPixbuf
+    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 64, 36, False)
+    px, n, rs = pb.get_pixels(), pb.get_n_channels(), pb.get_rowstride()
+    best = []
+    for yy in range(pb.get_height()):
+        for xx in range(pb.get_width()):
+            i = yy * rs + xx * n; r, g, b = px[i], px[i + 1], px[i + 2]
+            hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+            best.append((ss * vv, hh, ss, vv))
+    best.sort(reverse=True); top = best[:max(1, len(best) // 8)]
+    import math
+    x = sum(math.cos(t[1] * 2 * math.pi) for t in top); y = sum(math.sin(t[1] * 2 * math.pi) for t in top)
+    hue = (math.atan2(y, x) / (2 * math.pi)) % 1
+    ar, ag, ab = (int(c * 255) for c in colorsys.hsv_to_rgb(hue, 0.62, 0.98))
+    sr, sg, sb = (int(c * 255) for c in colorsys.hsv_to_rgb(hue, 0.45, 0.24))
+    b1 = '#%02x%02x%02x' % tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue, 0.40, 0.17))
+    b2 = '#%02x%02x%02x' % tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue, 0.40, 0.12))
+    return ('#%02x%02x%02x' % (ar, ag, ab), (sr, sg, sb), b1, b2), hue
+
+
+def nearest_accent(hue):
+    # GNOME's named accents by hue
+    table = [(0.0, 'red'), (0.07, 'orange'), (0.14, 'yellow'), (0.33, 'green'), (0.5, 'teal'), (0.6, 'blue'), (0.75, 'purple'), (0.9, 'pink'), (1.0, 'red')]
+    return min(table, key=lambda t: abs(t[0] - hue))[1]
+
+
+def sh(*a):
+    try: return subprocess.run(list(a), capture_output=True, text=True, timeout=8).stdout.strip()
+    except Exception: return ''
+
+
+def run_bg(*a):
+    try: subprocess.Popen(list(a), start_new_session=True)
+    except Exception: pass
+
+
+def run_term(*a):
+    import shutil
+    for t in (['ptyxis', '--new-window', '--'], ['gnome-terminal', '--'], ['kgx', '-e']):
+        if shutil.which(t[0]):
+            return run_bg(*t, 'bash', '-c', ' '.join(a) + '; echo; read -p "Done. Press Enter to close."')
+
+
+def wp_get(dev):
+    out = sh('wpctl', 'get-volume', dev)
+    try: return round(float(out.split()[1]) * 100)
+    except Exception: return None
+
+
+def brightness_get():
+    out = sh('gdbus', 'call', '--session', '-d', 'org.gnome.SettingsDaemon.Power', '-o', '/org/gnome/SettingsDaemon/Power',
+             '-m', 'org.freedesktop.DBus.Properties.Get', 'org.gnome.SettingsDaemon.Power.Screen', 'Brightness')
+    import re
+    m = re.search(r'(-?\d+)', out)
+    v = int(m.group(1)) if m else -1
+    return v if v >= 0 else None
+
+
+def brightness_set(v):
+    run_bg('gdbus', 'call', '--session', '-d', 'org.gnome.SettingsDaemon.Power', '-o', '/org/gnome/SettingsDaemon/Power',
+           '-m', 'org.freedesktop.DBus.Properties.Set', 'org.gnome.SettingsDaemon.Power.Screen', 'Brightness', f'<int32 {v}>')
+
+
+def battery_info():
+    import glob
+    for b in sorted(glob.glob('/sys/class/power_supply/BAT*')):
+        rd = lambda n: (open(os.path.join(b, n)).read().strip() if os.path.exists(os.path.join(b, n)) else '')
+        try: pct = int(rd('capacity'))
+        except ValueError: continue
+        st = {'Charging': 'Charging', 'Discharging': 'On battery', 'Full': 'Fully charged', 'Not charging': 'Plugged in, not charging'}.get(rd('status'), rd('status'))
+        full, design = rd('energy_full') or rd('charge_full'), rd('energy_full_design') or rd('charge_full_design')
+        health = f'{round(int(full) * 100 / int(design))}% of when it was new' if full.isdigit() and design.isdigit() and int(design) else ''
+        return {'pct': pct, 'state': st, 'health': health}
+    return None
 
 
 def dread(key):
@@ -133,46 +244,427 @@ def reload_shell_theme():
 
 
 class Win(Adw.ApplicationWindow):
+    SECTIONS = [('themes', 'Themes', 'applications-graphics-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
+                ('taskbar', 'Taskbar', 'preferences-desktop-display-symbolic'), ('lock', 'Lock Screen', 'system-lock-screen-symbolic'),
+                ('effects', 'Effects', 'starred-symbolic'), None,
+                ('network', 'Wi-Fi & Network', 'network-wireless-symbolic'), ('bluetooth', 'Bluetooth', 'bluetooth-active-symbolic'),
+                ('display', 'Display', 'video-display-symbolic'), ('sound', 'Sound', 'audio-speakers-symbolic'),
+                ('power', 'Power & Battery', 'battery-good-symbolic'), ('notifications', 'Notifications', 'preferences-system-notifications-symbolic'),
+                ('apps', 'Default Apps', 'view-app-grid-symbolic'), ('keys', 'Shortcuts', 'input-keyboard-symbolic'),
+                ('updates', 'Updates', 'software-update-available-symbolic'), None, ('about', 'About QOS', 'help-about-symbolic')]
+
     def __init__(self, app):
-        super().__init__(application=app, title='QOS Customization', default_width=760, default_height=780)
+        super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
         p = Gtk.CssProvider(); p.load_from_data(CSS, -1) if Gtk.get_minor_version() < 12 else p.load_from_string(CSS.decode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        self.nav = Adw.NavigationView()
-        self.set_content(self.nav)
-        self.nav.add(self.main_page())
-        if '--lock' in sys.argv: self.nav.push(self.lock_page())
-        elif '--taskbar' in sys.argv: self.nav.push(self.taskbar_page())
-        elif '--effects' in sys.argv: self.nav.push(self.effects_page())
-
-    # ---------- main page (mirrors Settings › Appearance)
-    def main_page(self):
-        page = Adw.PreferencesPage()
         self.iface = Gio.Settings.new('org.gnome.desktop.interface')
+        self.toasts = Adw.ToastOverlay()
+        self.nav = Adw.NavigationView()
+        # sidebar (LunariaOS settings style: icon + name, selected = accent pill)
+        self.side = Gtk.ListBox(css_classes=['navigation-sidebar'], selection_mode=Gtk.SelectionMode.SINGLE)
+        self.keys = []
+        for sec in self.SECTIONS:
+            if sec is None:
+                sep = Gtk.ListBoxRow(selectable=False, activatable=False, can_focus=False, css_classes=['qos-sep']); sep.key = None
+                sep.set_child(Gtk.Separator(margin_top=6, margin_bottom=6, margin_start=10, margin_end=10)); self.side.append(sep); self.keys.append(None); continue
+            key, name, icon = sec
+            self.keys.append(key)
+            row = Gtk.ListBoxRow(); row.key = key
+            bx = Gtk.Box(spacing=12, margin_top=4, margin_bottom=4, margin_start=4)
+            bx.append(Gtk.Image(icon_name=icon)); bx.append(Gtk.Label(label=name, xalign=0))
+            row.set_child(bx); self.side.append(row)
+        self.side.connect('row-selected', lambda _l, row: row and row.key and self.open_section(row.key))
+        sv = Adw.ToolbarView(); sh = Adw.HeaderBar(); sh.set_title_widget(Gtk.Label(label='QOS', css_classes=['heading'])); sv.add_top_bar(sh)
+        sc = Gtk.ScrolledWindow(vexpand=True); sc.set_child(self.side); sv.set_content(sc)
+        foot = Gtk.Label(label='QOS Aurora', css_classes=['dim-label', 'caption'], margin_bottom=10); sv.add_bottom_bar(foot)
+        self.split = Adw.NavigationSplitView(min_sidebar_width=200, max_sidebar_width=230)
+        self.split.set_sidebar(Adw.NavigationPage(title='QOS', child=sv))
+        self.toasts.set_child(self.nav)
+        self.split.set_content(Adw.NavigationPage(title='QOS Customization', child=self.toasts))
+        self.set_content(self.split)
+        start = 'lock' if '--lock' in sys.argv else 'taskbar' if '--taskbar' in sys.argv else 'effects' if '--effects' in sys.argv \
+            else 'appearance' if '--appearance' in sys.argv else next((a[2:] for a in sys.argv[1:] if a.startswith('--') and a[2:] in self.keys), 'themes')
+        self.goto(start)
 
-        gt = Adw.PreferencesGroup(title='Themes', description='One click changes everything: mode, accent, wallpaper, lock screen, glass and taskbar.')
-        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=2, max_children_per_line=4, column_spacing=12, row_spacing=12, homogeneous=True)
-        try: cur_theme = open(THEME_FILE).read().strip()
-        except OSError: cur_theme = ''
+    def goto(self, key):
+        self.side.select_row(self.side.get_row_at_index(self.keys.index(key)))
+
+    def open_section(self, key):
+        build = {'themes': self.themes_page, 'appearance': self.main_page, 'taskbar': self.taskbar_page, 'lock': self.lock_page,
+                 'effects': self.effects_page, 'about': self.about_page, 'network': self.network_page, 'bluetooth': self.bt_page,
+                 'display': self.display_page, 'sound': self.sound_page, 'power': self.power_page, 'notifications': self.notif_page,
+                 'apps': self.apps_page, 'keys': self.keys_page, 'updates': self.updates_page}[key]
+        self.nav.replace([build()])
+        self.split.set_show_content(True)
+
+    def toast_msg(self, text):
+        self.toasts.add_toast(Adw.Toast(title=text, timeout=3))
+
+    # ---------- themes (one click = the whole look)
+    def themes_page(self):
+        page = Adw.PreferencesPage()
+        try: cur = open(THEME_FILE).read().strip()
+        except OSError: cur = 'silk-violet'
+        t0 = next((t for t in THEMES if t['id'] == cur), THEMES[0])
+        hero = Adw.PreferencesGroup()
+        ov = Gtk.Overlay(css_classes=['hero'], overflow=Gtk.Overflow.HIDDEN, height_request=230)
+        self.hero_pic = Gtk.Picture(content_fit=Gtk.ContentFit.COVER); ov.set_child(self.hero_pic)
+        txt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.START, valign=Gtk.Align.END, margin_start=24, margin_bottom=20)
+        txt.append(Gtk.Label(label='CURRENT THEME', xalign=0, css_classes=['hero-cap']))
+        self.hero_name = Gtk.Label(xalign=0, css_classes=['hero-name']); txt.append(self.hero_name)
+        ov.add_overlay(txt)
+        self.hero = ov; self.set_hero(t0)
+        hero.add(ov); page.add(hero)
+
+        gt = Adw.PreferencesGroup(title='Themes', description='One click changes everything: light or dark, accent, wallpaper, colours of the bar and menus, lock screen, glass and taskbar.')
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=2, max_children_per_line=4, column_spacing=14, row_spacing=14, homogeneous=True)
         self.theme_btns = {}
         acc = dict(ACCENTS); acc.setdefault('teal', '#2190a4'); acc.setdefault('slate', '#6f8396')
         for t in THEMES:
             col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             ov = Gtk.Overlay()
             pic = Gtk.Picture.new_for_filename(os.path.join(THUMBS, t['id'] + '.jpg')); pic.set_content_fit(Gtk.ContentFit.COVER)
-            pic.set_size_request(170, 100); pic.add_css_class('theme-pic'); pic.set_overflow(Gtk.Overflow.HIDDEN); ov.set_child(pic)
+            pic.set_size_request(200, 116); pic.add_css_class('theme-pic'); pic.set_overflow(Gtk.Overflow.HIDDEN); ov.set_child(pic)
             dark = t['scheme'] == 'prefer-dark'
-            win = Gtk.Box(css_classes=['theme-win', 'dark' if dark else 'light'], width_request=70, height_request=40, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=14, margin_top=14)
+            win = Gtk.Box(css_classes=['theme-win', 'dark' if dark else 'light'], width_request=80, height_request=46, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=14, margin_top=14)
             dot = Gtk.Box(css_classes=['theme-dot'], halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=8, margin_top=8)
-            prov = Gtk.CssProvider(); css = f"box {{ background: {acc.get(t['accent'], '#2f7cf6')}; }}"
+            prov = Gtk.CssProvider(); css = f"box {{ background: {t['pal'][0] if t.get('pal') else acc.get(t['accent'], '#2f7cf6')}; }}"
             prov.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else prov.load_from_string(css)
             dot.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
             win.append(dot); ov.add_overlay(win)
-            ov.add_overlay(Gtk.Box(css_classes=['theme-bar'], height_request=10, valign=Gtk.Align.END, margin_start=8, margin_end=8, margin_bottom=6))
-            b = Gtk.Button(child=ov, css_classes=['theme-card', 'flat'] + (['selected'] if t['id'] == cur_theme else []))
+            bar = Gtk.Box(css_classes=['theme-bar'], height_request=11, valign=Gtk.Align.END, margin_start=8, margin_end=8, margin_bottom=6)
+            if t.get('pal'):
+                bp = Gtk.CssProvider(); bcss = f"box {{ background: {t['pal'][2]}; }}"
+                bp.load_from_data(bcss.encode(), -1) if Gtk.get_minor_version() < 12 else bp.load_from_string(bcss)
+                bar.get_style_context().add_provider(bp, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+            ov.add_overlay(bar)
+            b = Gtk.Button(child=ov, css_classes=['theme-card', 'flat'] + (['selected'] if t['id'] == cur else []))
             b.connect('clicked', lambda _b, th=t: self.apply_theme(th))
             col.append(b); col.append(Gtk.Label(label=t['name'], css_classes=['theme-name']))
             flow.append(col); self.theme_btns[t['id']] = b
         gt.add(flow); page.add(gt)
+
+        gd = Adw.PreferencesGroup(title='Make your own')
+        dyn = Adw.ActionRow(title='Colours from your wallpaper', subtitle='QOS reads your wallpaper and paints the accent, bar and menus to match', activatable=True)
+        dyn.add_prefix(Gtk.Image(icon_name='color-select-symbolic'))
+        ab = Gtk.Button(label='Apply', css_classes=['pill', 'suggested-action'], valign=Gtk.Align.CENTER); ab.connect('clicked', lambda *_: self.dynamic_theme())
+        dyn.add_suffix(ab); dyn.connect('activated', lambda *_: self.dynamic_theme())
+        gd.add(dyn)
+        pick = Adw.ActionRow(title='Pick a picture…', subtitle='Use any image as your wallpaper and build a theme from it', activatable=True)
+        pick.add_prefix(Gtk.Image(icon_name='image-x-generic-symbolic')); pick.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        pick.connect('activated', lambda *_: self.add_image(then_theme=True)); gd.add(pick)
+        page.add(gd)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title='Themes', child=tv)
+
+    def set_hero(self, t):
+        f = os.path.join(WALLS, t['dark'] if t['scheme'] == 'prefer-dark' else t['light'])
+        if t['id'] == 'dynamic': f = t['dark']
+        self.hero_pic.set_filename(f if os.path.exists(f) else os.path.join(THUMBS, t['id'] + '.jpg'))
+        self.hero_name.set_label(t['name'])
+
+    def dynamic_theme(self, path=None):
+        if not path:
+            uri = Gio.Settings.new('org.gnome.desktop.background').get_string('picture-uri-dark' if self.iface.get_string('color-scheme') == 'prefer-dark' else 'picture-uri')
+            path = Gio.File.new_for_uri(uri).get_path() if uri else None
+        if not path or not os.path.exists(path) or path.endswith('.xml'):
+            self.toast_msg('Pick a picture first'); return
+        try: pal, hue = wallpaper_palette(path)
+        except Exception as e: self.toast_msg(f'Could not read that picture ({e})'); return
+        t = {'id': 'dynamic', 'name': 'Your wallpaper', 'pal': pal, 'scheme': 'prefer-dark', 'accent': nearest_accent(hue),
+             'light': path, 'dark': path, 'lock': load_lock().get('layout', 'centered'), 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True}
+        self.apply_theme(t)
+
+
+    # ================= system pages: the everyday Ubuntu settings, in one QOS place =================
+    def page_wrap(self, title, page, gnome_panel=None):
+        if gnome_panel:
+            g = Adw.PreferencesGroup()
+            r = Adw.ActionRow(title='More options', subtitle='Open this page in GNOME Settings', activatable=True)
+            r.add_suffix(Gtk.Image(icon_name='adw-external-link-symbolic'))
+            r.connect('activated', lambda *_: run_bg('gnome-control-center', gnome_panel)); g.add(r); page.add(g)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title=title, child=tv)
+
+    def gsw(self, group, title, subtitle, schema, key, invert=False):
+        if not has_key(schema, key): return None
+        st = Gio.Settings.new(schema)
+        row = Adw.SwitchRow(title=title, subtitle=subtitle or '', active=st.get_boolean(key) != invert)
+        row.connect('notify::active', lambda r, _p: st.set_boolean(key, r.get_active() != invert)); group.add(row); return row
+
+    # ---- network
+    def network_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Wi-Fi')
+        on = sh('nmcli', 'radio', 'wifi') == 'enabled'
+        sw = Adw.SwitchRow(title='Wi-Fi', active=on); g.add(sw)
+        nets = Adw.PreferencesGroup(title='Networks')
+        def fill():
+            rows = []
+            out = sh('nmcli', '-t', '-f', 'IN-USE,SSID,SIGNAL,SECURITY', 'dev', 'wifi', 'list', '--rescan', 'auto')
+            seen = set()
+            for line in out.splitlines():
+                parts = line.replace('\\:', '\x00').split(':')
+                if len(parts) < 4: continue
+                inuse, ssid, sig, sec = (x.replace('\x00', ':') for x in parts[:4])
+                if not ssid or ssid in seen: continue
+                seen.add(ssid)
+                sigv = int(sig or 0)
+                icon = 'network-wireless-signal-' + ('excellent' if sigv > 75 else 'good' if sigv > 50 else 'ok' if sigv > 25 else 'weak') + '-symbolic'
+                r = Adw.ActionRow(title=ssid, subtitle=('Connected · ' if inuse == '*' else '') + (sec or 'Open'), activatable=inuse != '*')
+                r.add_prefix(Gtk.Image(icon_name=icon))
+                if sec and sec != '--': r.add_suffix(Gtk.Image(icon_name='system-lock-screen-symbolic', css_classes=['dim-label']))
+                if inuse == '*': r.add_suffix(Gtk.Image(icon_name='object-select-symbolic'))
+                r.connect('activated', lambda _r, ss=ssid, sc=sec: self.wifi_connect(ss, sc and sc != '--'))
+                nets.add(r); rows.append(r)
+            if not rows:
+                nets.add(Adw.ActionRow(title='No networks found' if on else 'Wi-Fi is off'))
+        sw.connect('notify::active', lambda r, _p: (run_bg('nmcli', 'radio', 'wifi', 'on' if r.get_active() else 'off'), self.toast_msg('Wi-Fi ' + ('on' if r.get_active() else 'off'))))
+        page.add(g); fill(); page.add(nets)
+        gi_ = Adw.PreferencesGroup(title='This connection')
+        ip = sh('hostname', '-I').split()
+        gi_.add(Adw.ActionRow(title='IP address', subtitle=ip[0] if ip else '—'))
+        qr = Adw.ActionRow(title='Share Wi-Fi with a QR code', subtitle='Scan it with your phone to join', activatable=True)
+        qr.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); qr.connect('activated', lambda *_: run_bg('qos', 'wifi-qr')); gi_.add(qr)
+        page.add(gi_)
+        return self.page_wrap('Wi-Fi & Network', page, 'wifi')
+
+    def wifi_connect(self, ssid, secured):
+        if not secured:
+            run_bg('nmcli', 'dev', 'wifi', 'connect', ssid); self.toast_msg(f'Connecting to {ssid}…'); return
+        d = Adw.AlertDialog(heading=f'Connect to {ssid}', body='Enter the Wi-Fi password')
+        e = Gtk.PasswordEntry(show_peek_icon=True, activates_default=True); d.set_extra_child(e)
+        d.add_response('cancel', 'Cancel'); d.add_response('ok', 'Connect'); d.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED); d.set_default_response('ok')
+        def resp(_d, r):
+            if r == 'ok':
+                run_bg('nmcli', 'dev', 'wifi', 'connect', ssid, 'password', e.get_text()); self.toast_msg(f'Connecting to {ssid}…')
+        d.connect('response', resp); d.present(self)
+
+    # ---- bluetooth
+    def bt_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Bluetooth')
+        powered = 'Powered: yes' in sh('bluetoothctl', 'show')
+        sw = Adw.SwitchRow(title='Bluetooth', subtitle='Visible as "' + GLib.get_host_name() + '"', active=powered)
+        sw.connect('notify::active', lambda r, _p: run_bg('bluetoothctl', 'power', 'on' if r.get_active() else 'off')); g.add(sw); page.add(g)
+        dg = Adw.PreferencesGroup(title='My devices')
+        devs = [l.split(' ', 2) for l in sh('bluetoothctl', 'devices', 'Paired').splitlines() if l.startswith('Device ')]
+        for _, mac, name in devs:
+            info = sh('bluetoothctl', 'info', mac)
+            conn = 'Connected: yes' in info
+            r = Adw.ActionRow(title=name, subtitle='Connected' if conn else 'Not connected')
+            icon = next((l.split(':', 1)[1].strip() for l in info.splitlines() if l.strip().startswith('Icon:')), 'bluetooth') + '-symbolic'
+            r.add_prefix(Gtk.Image(icon_name=icon))
+            b = Gtk.Button(label='Disconnect' if conn else 'Connect', css_classes=['pill'], valign=Gtk.Align.CENTER)
+            b.connect('clicked', lambda _b, m=mac, c=conn: (run_bg('bluetoothctl', 'disconnect' if c else 'connect', m), self.toast_msg('Working on it…')))
+            r.add_suffix(b); dg.add(r)
+        if not devs: dg.add(Adw.ActionRow(title='No paired devices yet', subtitle='Use "More options" to pair a new one'))
+        page.add(dg)
+        return self.page_wrap('Bluetooth', page, 'bluetooth')
+
+    # ---- display
+    def display_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Brightness and colour')
+        br = brightness_get()
+        if br is not None:
+            r = Adw.ActionRow(title='Brightness'); r.add_prefix(Gtk.Image(icon_name='display-brightness-symbolic'))
+            sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1, 100, 1); sc.set_value(br); sc.set_hexpand(True); sc.set_size_request(260, -1)
+            sc.connect('value-changed', lambda s_: brightness_set(int(s_.get_value()))); r.add_suffix(sc); g.add(r)
+        CS = 'org.gnome.settings-daemon.plugins.color'
+        self.gsw(g, 'Night Light', 'Warmer colours in the evening, easier on your eyes', CS, 'night-light-enabled')
+        if has_key(CS, 'night-light-temperature'):
+            st = Gio.Settings.new(CS)
+            r = Adw.ActionRow(title='Night Light warmth')
+            sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 1700, 4700, 100); sc.set_inverted(True); sc.set_hexpand(True); sc.set_size_request(260, -1)
+            sc.set_value(st.get_uint('night-light-temperature')); sc.connect('value-changed', lambda s_: st.set_uint('night-light-temperature', int(s_.get_value())))
+            r.add_suffix(sc); g.add(r)
+        page.add(g)
+        g2 = Adw.PreferencesGroup(title='Text')
+        it = Gio.Settings.new('org.gnome.desktop.interface')
+        r = Adw.ComboRow(title='Text size', model=Gtk.StringList.new(['Small', 'Normal', 'Large', 'Larger']))
+        sizes = [0.9, 1.0, 1.15, 1.3]; cur = it.get_double('text-scaling-factor')
+        r.set_selected(min(range(4), key=lambda i: abs(sizes[i] - cur)))
+        r.connect('notify::selected', lambda c, _p: it.set_double('text-scaling-factor', sizes[c.get_selected()])); g2.add(r)
+        page.add(g2)
+        return self.page_wrap('Display', page, 'display')
+
+    # ---- sound
+    def sound_page(self):
+        page = Adw.PreferencesPage()
+        for gt, title, dev, icon, top in (('Output', 'Volume', '@DEFAULT_AUDIO_SINK@', 'audio-volume-high-symbolic', 150),
+                                          ('Input', 'Microphone', '@DEFAULT_AUDIO_SOURCE@', 'audio-input-microphone-symbolic', 100)):
+            v = wp_get(dev)
+            if v is None: continue
+            g = Adw.PreferencesGroup(title=gt)
+            r = Adw.ActionRow(title=title); r.add_prefix(Gtk.Image(icon_name=icon))
+            sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 0, top, 1); sc.set_value(v); sc.set_hexpand(True); sc.set_size_request(260, -1)
+            sc.connect('value-changed', lambda s_, d=dev: run_bg('wpctl', 'set-volume', d, f'{int(s_.get_value())}%')); r.add_suffix(sc)
+            g.add(r); page.add(g)
+        g3 = Adw.PreferencesGroup(title='More')
+        self.gsw(g3, 'Volume above 100%', 'Louder, may sound distorted', 'org.gnome.desktop.sound', 'allow-volume-above-100-percent')
+        self.gsw(g3, 'System sounds', 'Little sounds for alerts and actions', 'org.gnome.desktop.sound', 'event-sounds')
+        mix = Adw.ActionRow(title='Per-app volume', subtitle='Change the volume of each app', activatable=True)
+        mix.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); mix.connect('activated', lambda *_: run_bg('pavucontrol')); g3.add(mix)
+        page.add(g3)
+        return self.page_wrap('Sound', page, 'sound')
+
+    # ---- power
+    def power_page(self):
+        page = Adw.PreferencesPage()
+        bat = battery_info()
+        if bat:
+            gb = Adw.PreferencesGroup(title='Battery')
+            r = Adw.ActionRow(title=f"{bat['pct']}%", subtitle=bat['state']); r.add_css_class('property')
+            lv = Gtk.LevelBar(min_value=0, max_value=100, value=bat['pct'], valign=Gtk.Align.CENTER, hexpand=True); lv.set_size_request(240, 10); r.add_suffix(lv)
+            gb.add(r)
+            if bat.get('health'): gb.add(Adw.ActionRow(title='Battery health', subtitle=bat['health']))
+            self.gsw(gb, 'Show battery percentage', 'In the taskbar', 'org.gnome.desktop.interface', 'show-battery-percentage')
+            b80 = Gtk.Button(label='Limit to 80%', css_classes=['pill'], valign=Gtk.Align.CENTER); b80.connect('clicked', lambda *_: run_bg('qos', 'charge-limit', '80'))
+            b100 = Gtk.Button(label='Full', css_classes=['pill', 'flat'], valign=Gtk.Align.CENTER); b100.connect('clicked', lambda *_: run_bg('qos', 'charge-limit', '100'))
+            cl = Adw.ActionRow(title='Charge limit', subtitle='Stop charging at 80% to help the battery last for years'); cl.add_suffix(b80); cl.add_suffix(b100); gb.add(cl)
+            page.add(gb)
+        gp = Adw.PreferencesGroup(title='Power mode')
+        prof = sh('powerprofilesctl', 'get')
+        if prof:
+            box = Gtk.Box(css_classes=['linked'], halign=Gtk.Align.CENTER, margin_top=4, margin_bottom=4); first = None
+            for key, label in (('power-saver', 'Battery saver'), ('balanced', 'Balanced'), ('performance', 'Performance')):
+                b = Gtk.ToggleButton(label=label, active=prof == key)
+                if first: b.set_group(first)
+                else: first = b
+                b.set_size_request(150, 40); b.connect('toggled', lambda bt, k=key: bt.get_active() and run_bg('powerprofilesctl', 'set', k)); box.append(b)
+            gp.add(box)
+        else: gp.add(Adw.ActionRow(title='Power modes are not available on this PC'))
+        page.add(gp)
+        gs = Adw.PreferencesGroup(title='Screen and sleep')
+        ss = Gio.Settings.new('org.gnome.desktop.session')
+        r = Adw.ComboRow(title='Turn the screen off after', model=Gtk.StringList.new(['1 minute', '2 minutes', '5 minutes', '10 minutes', '15 minutes', 'Never']))
+        vals = [60, 120, 300, 600, 900, 0]; cur = ss.get_uint('idle-delay')
+        r.set_selected(vals.index(cur) if cur in vals else 2)
+        r.connect('notify::selected', lambda c, _p: ss.set_uint('idle-delay', vals[c.get_selected()])); gs.add(r)
+        self.gsw(gs, 'Dim the screen when idle', '', 'org.gnome.settings-daemon.plugins.power', 'idle-dim')
+        page.add(gs)
+        return self.page_wrap('Power & Battery', page, 'power')
+
+    # ---- notifications
+    def notif_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Notifications')
+        N = 'org.gnome.desktop.notifications'
+        self.gsw(g, 'Do not Disturb', 'Silence pop-ups; a pill shows in the taskbar while it is on', N, 'show-banners', invert=True)
+        self.gsw(g, 'On the lock screen', 'Show notifications under the lock-screen clock', N, 'show-in-lock-screen')
+        page.add(g)
+        ga = Adw.PreferencesGroup(title='Apps')
+        try:
+            apps = Gio.Settings.new(N).get_strv('application-children')
+        except Exception: apps = []
+        for child in sorted(apps)[:40]:
+            try:
+                st = Gio.Settings.new_with_path(N + '.application', f'/org/gnome/desktop/notifications/application/{child}/')
+                aid = st.get_string('application-id'); info = Gio.DesktopAppInfo.new(aid) if aid else None
+                name = info.get_display_name() if info else child
+                r = Adw.SwitchRow(title=name, active=st.get_boolean('enable'))
+                if info and info.get_icon(): r.add_prefix(Gtk.Image(gicon=info.get_icon(), pixel_size=24))
+                r.connect('notify::active', lambda rr, _p, s_=st: s_.set_boolean('enable', rr.get_active())); ga.add(r)
+            except Exception: continue
+        if apps: page.add(ga)
+        return self.page_wrap('Notifications', page, 'notifications')
+
+    # ---- default apps
+    def apps_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Default apps', description='Which app opens each kind of file')
+        for title, mime in (('Web browser', 'x-scheme-handler/https'), ('Music', 'audio/mpeg'), ('Videos', 'video/mp4'), ('Photos', 'image/jpeg'),
+                            ('Documents', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),
+                            ('Spreadsheets', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'), ('PDF', 'application/pdf'), ('Text', 'text/plain')):
+            apps = Gio.AppInfo.get_all_for_type(mime)
+            if not apps: continue
+            cur = Gio.AppInfo.get_default_for_type(mime, False)
+            r = Adw.ComboRow(title=title, model=Gtk.StringList.new([a.get_display_name() for a in apps]))
+            if cur: r.set_selected(next((i for i, a in enumerate(apps) if a.get_id() == cur.get_id()), 0))
+            def ch(c, _p, aa=apps, m=mime):
+                a = aa[c.get_selected()]
+                try:
+                    a.set_as_default_for_type(m)
+                    if m == 'x-scheme-handler/https':
+                        a.set_as_default_for_type('x-scheme-handler/http'); a.set_as_default_for_type('text/html')
+                except GLib.Error: pass
+            r.connect('notify::selected', ch); g.add(r)
+        page.add(g)
+        gs = Adw.PreferencesGroup(title='Start with QOS')
+        sa = Adw.ActionRow(title='Startup apps', subtitle='Apps that open when you sign in', activatable=True)
+        sa.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); sa.connect('activated', lambda *_: run_bg('gnome-tweaks')); gs.add(sa)
+        page.add(gs)
+        return self.page_wrap('Default Apps', page, 'applications')
+
+    # ---- shortcuts
+    def keys_page(self):
+        page = Adw.PreferencesPage()
+        for gname, items in (('QOS', [('Alt+Space', 'Launcher with app and file search'), ('Super+Shift+T', 'Copy text from the screen'),
+                                       ('Super+Shift+C', 'Pick a colour'), ('Super+Shift+F', 'Focus mode'), ('Super+Alt+P', 'Pomodoro timer'),
+                                       ('Super+T', 'Keep a window on top'), ('Super+F', 'Index: find any file')]),
+                             ('Everyday', [('Super', 'Overview'), ('Super+L', 'Lock the screen'), ('Print', 'Screenshot'),
+                                           ('Super+Left / Right', 'Snap a window to one half'), ('Super+Up', 'Maximise'), ('Alt+Tab', 'Switch windows'),
+                                           ('Ctrl+Alt+T', 'Terminal')])):
+            g = Adw.PreferencesGroup(title=gname)
+            for k, d in items:
+                r = Adw.ActionRow(title=d)
+                r.add_suffix(Gtk.Label(label=k, css_classes=['keycap'])); g.add(r)
+            page.add(g)
+        return self.page_wrap('Shortcuts', page, 'keyboard')
+
+    # ---- updates
+    def updates_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Updates')
+        for title, sub, cmd in (('Update QOS', 'Newest QOS look, apps and fixes (your settings stay)', ['qos-switch-update']),
+                                ('Update all apps and the system', 'Ubuntu packages, Flatpaks, Snaps and firmware', ['qos', 'update']),
+                                ('Clean up', 'Free space: old packages, caches and the trash', ['qos', 'clean'])):
+            r = Adw.ActionRow(title=title, subtitle=sub)
+            b = Gtk.Button(label='Run', css_classes=['pill', 'suggested-action'] if cmd[0] == 'qos-switch-update' else ['pill'], valign=Gtk.Align.CENTER)
+            b.connect('clicked', lambda _b, c=cmd: run_term(*c)); r.add_suffix(b); g.add(r)
+        page.add(g)
+        g2 = Adw.PreferencesGroup(title='Health')
+        d = Adw.ActionRow(title='QOS check-up', subtitle='Shows what is on, what is missing, and recent errors')
+        b = Gtk.Button(label='Check', css_classes=['pill'], valign=Gtk.Align.CENTER); b.connect('clicked', lambda *_: run_term('qos-doctor')); d.add_suffix(b); g2.add(d)
+        page.add(g2)
+        return self.page_wrap('Updates', page, 'system')
+
+    # ---------- about
+    def about_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, halign=Gtk.Align.CENTER, margin_top=18, margin_bottom=10)
+        logo = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); logo.set_pixel_size(96); box.append(logo)
+        box.append(Gtk.Label(label='QOS Aurora', css_classes=['title-1'])); box.append(Gtk.Label(label='Made by Zaid · github.com/ZAID654-code/qos', css_classes=['dim-label']))
+        g.add(box); page.add(g)
+        info = Adw.PreferencesGroup()
+        def out(*a):
+            try: return subprocess.run(list(a), capture_output=True, text=True, timeout=5).stdout.strip()
+            except Exception: return ''
+        osr = {}
+        try:
+            for line in open('/etc/os-release'):
+                k, _, v = line.strip().partition('='); osr[k] = v.strip('"')
+        except OSError: pass
+        mem = ''
+        try: mem = f"{int(open('/proc/meminfo').readline().split()[1]) / 1048576:.1f} GiB"
+        except Exception: pass
+        cpu = ''
+        try: cpu = next(l.split(':', 1)[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name'))
+        except Exception: pass
+        st = os.statvfs('/'); disk = f"{st.f_bavail * st.f_frsize / 1e9:.0f} GB free of {st.f_blocks * st.f_frsize / 1e9:.0f} GB"
+        for k, v in (('Device name', GLib.get_host_name()), ('Base system', osr.get('PRETTY_NAME', 'Linux')), ('Desktop', 'GNOME ' + out('gnome-shell', '--version').replace('GNOME Shell ', '')),
+                     ('Processor', cpu), ('Memory', mem), ('Disk', disk)):
+            r = Adw.ActionRow(title=k, subtitle=v or '—'); r.add_css_class('property'); info.add(r)
+        page.add(info)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title='About QOS', child=tv)
+
+    # ---------- main page (mirrors Settings › Appearance)
+    def main_page(self):
+        page = Adw.PreferencesPage()
+        self.iface = Gio.Settings.new('org.gnome.desktop.interface')
 
         g = Adw.PreferencesGroup(title='System mode')
         row = Gtk.Box(spacing=36, halign=Gtk.Align.CENTER, margin_top=6, margin_bottom=6)
@@ -190,8 +682,8 @@ class Win(Adw.ApplicationWindow):
         self.sync_mode()
 
         g2 = Adw.PreferencesGroup(title='Customization')
-        for title, icon, fn in (('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.nav.push(self.taskbar_page())),
-                                ('Lock Screen', 'system-lock-screen-symbolic', lambda *_: self.nav.push(self.lock_page()))):
+        for title, icon, fn in (('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.goto('taskbar')),
+                                ('Lock Screen', 'system-lock-screen-symbolic', lambda *_: self.goto('lock'))):
             r = Adw.ActionRow(title=title, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon))
             r.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); r.connect('activated', fn); g2.add(r)
         if has_key('org.gnome.desktop.interface', 'accent-color'):
@@ -206,7 +698,7 @@ class Win(Adw.ApplicationWindow):
             r.add_suffix(box); g2.add(r); self.sync_accent()
         r = Adw.ActionRow(title='Additional Settings', activatable=True); r.add_prefix(Gtk.Image(icon_name='preferences-other-symbolic'))
         r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
-        r.connect('activated', lambda *_: self.nav.push(self.effects_page())); g2.add(r)
+        r.connect('activated', lambda *_: self.goto('effects')); g2.add(r)
         page.add(g2)
 
         g3 = Adw.PreferencesGroup(title='Background')
@@ -242,8 +734,8 @@ class Win(Adw.ApplicationWindow):
                 b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); fl.append(b); self.walls[path] = b
             g4.add(fl); page.add(g4)
 
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.toast = Adw.ToastOverlay(child=page); tv.set_content(self.toast)
-        return Adw.NavigationPage(title='QOS Customization', child=tv)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title='Appearance', child=tv)
 
     def apply_theme(self, t):
         bg = Gio.Settings.new('org.gnome.desktop.background')
@@ -259,12 +751,15 @@ class Win(Adw.ApplicationWindow):
         v = 36 if t['compact'] else 50
         dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', "'" + json.dumps({'0': v}) + "'")
         dwrite(DTP + 'panel-side-margins', '0' if t['snap'] else '10'); dwrite(DTP + 'panel-top-bottom-margins', '0' if t['snap'] else '8')
+        pal = t.get('pal')
+        if pal:
+            os.makedirs(os.path.dirname(THEME_CSS), exist_ok=True); open(THEME_CSS, 'w').write(theme_css(pal))
+            dwrite(DTP + 'trans-gradient-top-color', f"'{pal[2]}'"); dwrite(DTP + 'trans-gradient-bottom-color', f"'{pal[3]}'"); dwrite(DTP + 'trans-bg-color', f"'{pal[3]}'")
         open(THEME_FILE, 'w').write(t['id'])
-        for i, b in self.theme_btns.items():
+        for i, b in getattr(self, 'theme_btns', {}).items():
             (b.add_css_class if i == t['id'] else b.remove_css_class)('selected')
-        self.sync_mode()
-        if hasattr(self, 'accent_btns'): self.sync_accent()
-        self.toast.add_toast(Adw.Toast(title=f"{t['name']} is on", timeout=3))
+        if hasattr(self, 'hero'): self.set_hero(t)
+        self.toast_msg(f"{t['name']} is on")
 
     def motion_read(self):
         try: return json.load(open(MOTION))
@@ -290,7 +785,7 @@ class Win(Adw.ApplicationWindow):
         for n, b in self.accent_btns.items():
             (b.add_css_class if n == cur else b.remove_css_class)('selected')
 
-    def add_image(self, *_):
+    def add_image(self, *_, then_theme=False):
         dlg = Gtk.FileDialog(title='Add a wallpaper')
         flt = Gtk.FileFilter(); flt.set_name('Images'); flt.add_mime_type('image/*')
         store = Gio.ListStore.new(Gtk.FileFilter); store.append(flt); dlg.set_filters(store)
@@ -303,7 +798,8 @@ class Win(Adw.ApplicationWindow):
                 import shutil; shutil.copy(f.get_path(), dst)
             except OSError: return
             self.set_wall(dst)
-            self.nav.replace([self.main_page()])
+            if then_theme: self.dynamic_theme(dst)
+            else: self.nav.replace([self.main_page()])
         dlg.open(self, None, done)
 
     def set_wall(self, path):
@@ -460,7 +956,7 @@ class Win(Adw.ApplicationWindow):
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self.prev_css, Gtk.STYLE_PROVIDER_PRIORITY_USER)
         g0 = Adw.PreferencesGroup(); g0.add(ov); page.add(g0)
 
-        gl = Adw.PreferencesGroup(title='Layout & Fonts')
+        gl = Adw.PreferencesGroup(title='Layout and Fonts')
         lay_box = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=6, column_spacing=8, row_spacing=8, homogeneous=True)
         self.lay_btns = {}
         for key, name in LAYOUTS:
@@ -514,7 +1010,7 @@ class Win(Adw.ApplicationWindow):
             b = Gtk.Button(label=label, css_classes=['pill'] + cls); b.connect('clicked', fn); bx.append(b)
         g3.add(bx); page.add(g3)
         self.lock_preview()
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.ltoast = Adw.ToastOverlay(child=page); tv.set_content(self.ltoast)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
         return Adw.NavigationPage(title='Lock Screen', child=tv)
 
     def lset(self, k, v):
@@ -550,7 +1046,7 @@ class Win(Adw.ApplicationWindow):
         os.makedirs(os.path.dirname(CONF), exist_ok=True); json.dump(self.lock, open(CONF, 'w'), indent=1)
         os.makedirs(os.path.dirname(USER_THEME), exist_ok=True); open(USER_THEME, 'w').write(lock_css(self.lock))
         reload_shell_theme()
-        self.ltoast.add_toast(Adw.Toast(title='Lock screen saved', timeout=3))
+        self.toast_msg('Lock screen saved')
 
     def lock_apply_lock(self, *_):
         self.lock_apply()
@@ -563,7 +1059,7 @@ class Win(Adw.ApplicationWindow):
         try: os.remove(CONF)
         except OSError: pass
         reload_shell_theme()
-        self.nav.pop(); self.nav.push(self.lock_page())
+        self.nav.replace([self.lock_page()])
 
 
 class App(Adw.Application):

@@ -1,5 +1,14 @@
 # QOS Switch — features (LunariaOS-style, on top of Ubuntu)
 
+## New: QOS Settings
+- One app with a LunariaOS-style sidebar: **Themes, Appearance, Taskbar, Lock Screen, Effects**, then the everyday system pages:
+  **Wi-Fi & Network** (networks, connect with password, Wi-Fi QR), **Bluetooth** (on/off, connect paired devices), **Display** (brightness, Night Light warmth, text size),
+  **Sound** (volume, microphone, above-100%, system sounds, per-app volume), **Power & Battery** (battery %, health, 80% charge limit, power mode, screen-off time),
+  **Notifications** (Do not Disturb, lock screen, per-app), **Default Apps**, **Shortcuts**, **Updates** (update QOS, update everything, clean up, check-up), **About QOS**.
+- Themes now also **paint the bar, menus, quick settings, launcher and widgets** in the theme's colours, and **"Colours from your wallpaper"** builds a theme from any picture.
+- Lighter: desktop widgets repaint only when something visible changes and pause when locked or in fullscreen.
+- Fixed: a loop that could make GNOME Shell use lots of CPU when a custom lock style was saved.
+
 ## New: QOS Customization + Themes
 - **QOS Customization** app (was Appearance): a **Themes** gallery at the top. One click changes mode, accent, wallpapers, lock layout, glass strength, screen corners and taskbar.
 - 7 themes: **Silk Violet** (default, like the LunariaOS lock screen), Silk Blue, Daylight, Ember, Mint, Graphite, Tide.

@@ -31,11 +31,14 @@ class Meter {
 
     set(pct, text, warnHigh = true) {
         const p = Math.max(0, Math.min(100, pct));
+        const txt = text ?? `${Math.round(p)}%`;
+        if (this._last !== undefined && Math.abs(this._last - p) < 2 && this._val.text === txt) return; // nothing visible changed: no repaint
+        this._last = p;
         this._fill.ease({width: Math.round(BAR_W * p / 100), duration: 600, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
         this._fill.remove_style_class_name('warn'); this._fill.remove_style_class_name('bad');
         const bad = warnHigh ? p > 90 : p < 15, warn = warnHigh ? p > 75 : p < 30;
         if (bad) this._fill.add_style_class_name('bad'); else if (warn) this._fill.add_style_class_name('warn');
-        this._val.text = text ?? `${Math.round(p)}%`;
+        if (this._val.text !== txt) this._val.text = txt;
     }
 }
 
@@ -108,8 +111,8 @@ export default class QosWidgets extends Extension {
         });
 
         this._tick(); this._sys(); this._weather();
-        this._every(1, () => this._tick());
-        this._every(3, () => this._sys());
+        this._every(5, () => this._tick());
+        this._every(6, () => { if (!Main.sessionMode.isLocked && !global.display.get_focus_window()?.is_fullscreen?.()) this._sys(); });
         this._every(1800, () => this._weather());
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._place_(); return GLib.SOURCE_REMOVE; });
     }
@@ -122,7 +125,8 @@ export default class QosWidgets extends Extension {
         const now = GLib.DateTime.new_now_local();
         const t = now.format('%H:%M');
         if (this._time.text !== t) this._time.text = t;
-        this._date.text = now.format('%A, %B %-d');
+        const d = now.format('%A, %B %-d');
+        if (this._date.text !== d) this._date.text = d;
     }
 
     _sys() {

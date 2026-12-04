@@ -1,6 +1,6 @@
 [Desktop Entry]
-Name=QOS Customization
-Comment=Themes, wallpaper, taskbar, lock screen, effects
+Name=QOS Settings
+Comment=Themes, look, Wi-Fi, Bluetooth, display, sound, battery and more in one place
 Exec=qos-appearance
 Icon=qos-appearance
 Terminal=false
