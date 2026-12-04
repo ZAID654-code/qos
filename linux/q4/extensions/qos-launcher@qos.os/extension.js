@@ -1,0 +1,193 @@
+// QOS Launcher (c) 2026 Zaid. LunariaOS-style pop-up app launcher for the QOS bar (Dash to Panel start button).
+import Clutter from 'gi://Clutter';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+import St from 'gi://St';
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+const COLS = 6;
+const CATS = [
+    ['All', null],
+    ['Internet', ['Network', 'WebBrowser', 'Email', 'Chat']],
+    ['Office', ['Office', 'TextEditor', 'Calendar']],
+    ['Media', ['AudioVideo', 'Audio', 'Video', 'Graphics', 'Photography']],
+    ['Code', ['Development', 'IDE', 'TerminalEmulator']],
+    ['Games', ['Game']],
+    ['System', ['System', 'Settings', 'Monitor', 'PackageManager']],
+    ['Tools', ['Utility', 'Accessories', 'FileManager', 'Archiving']],
+];
+
+class Launcher {
+    constructor() {
+        this._cat = 0;
+        this._open = false;
+        this._backdrop = new St.Widget({reactive: true, visible: false, x: 0, y: 0});
+        this._backdrop.connect('button-press-event', () => { this.close(); return Clutter.EVENT_STOP; });
+        this._backdrop.connect('touch-event', () => { this.close(); return Clutter.EVENT_STOP; });
+
+        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: 6 * 102 + 36, height: 560});
+        this.actor.set_pivot_point(0, 1);
+        this.actor.connect('key-press-event', (_a, e) => this._key(e));
+        try {
+            const fx = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 0.8});
+            fx.radius = 48; fx.sigma = 24;
+            this.actor.add_effect_with_name('qos-blur', fx);
+        } catch (_e) { /* blur not available: tinted glass only */ }
+
+        this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps', can_focus: true, x_expand: true});
+        this._entry.clutter_text.connect('text-changed', () => this._fill());
+        this._entry.clutter_text.connect('activate', () => { const f = this._shown[0]; if (f) this._launch(f); });
+        this.actor.add_child(this._entry);
+
+        const chips = new St.BoxLayout({style_class: 'qos-launcher-chips'});
+        this._chips = CATS.map(([name], i) => {
+            const b = new St.Button({style_class: 'qos-chip', label: name, toggle_mode: true, checked: i === 0, can_focus: true});
+            b.connect('clicked', () => { this._cat = i; this._chips.forEach((c, j) => c.set_checked(j === i)); this._fill(); });
+            chips.add_child(b);
+            return b;
+        });
+        this.actor.add_child(chips);
+
+        this._grid = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
+        this._scroll = new St.ScrollView({x_expand: true, y_expand: true, hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true});
+        if (this._scroll.set_child) this._scroll.set_child(this._grid); else this._scroll.add_actor(this._grid);
+        this.actor.add_child(this._scroll);
+
+        Main.layoutManager.uiGroup.add_child(this._backdrop);
+        Main.layoutManager.uiGroup.add_child(this.actor);
+    }
+
+    _apps() {
+        const sys = Shell.AppSystem.get_default();
+        const seen = new Set();
+        return sys.get_installed().filter(i => i.should_show()).map(i => sys.lookup_app(i.get_id())).filter(a => {
+            if (!a || seen.has(a.get_id())) return false;
+            seen.add(a.get_id()); return true;
+        }).sort((a, b) => a.get_name().localeCompare(b.get_name()));
+    }
+
+    _fill() {
+        this._grid.destroy_all_children();
+        const q = this._entry.get_text().trim().toLowerCase();
+        const cats = CATS[this._cat][1];
+        this._shown = this._apps().filter(a => {
+            const info = a.get_app_info();
+            if (q) {
+                const hay = [a.get_name(), info?.get_description?.() ?? '', (info?.get_keywords?.() ?? []).join(' '), a.get_id()].join(' ').toLowerCase();
+                return hay.includes(q);
+            }
+            if (!cats) return true;
+            const c = (info?.get_categories?.() ?? '').split(';');
+            return cats.some(x => c.includes(x));
+        });
+        if (!this._shown.length) {
+            this._grid.add_child(new St.Label({style_class: 'qos-launcher-empty', text: q ? 'No apps match' : 'Nothing here yet', x_align: Clutter.ActorAlign.CENTER}));
+            return;
+        }
+        let row = null;
+        this._shown.forEach((app, i) => {
+            if (i % COLS === 0) { row = new St.BoxLayout({style_class: 'qos-launcher-row'}); this._grid.add_child(row); }
+            const box = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
+            box.add_child(new St.Icon({gicon: app.get_icon(), icon_size: 52, x_align: Clutter.ActorAlign.CENTER}));
+            const l = new St.Label({style_class: 'qos-app-label', text: app.get_name(), x_align: Clutter.ActorAlign.CENTER});
+            l.clutter_text.set_ellipsize(3); box.add_child(l);
+            const b = new St.Button({style_class: 'qos-app', child: box, can_focus: true, reactive: true});
+            b.connect('clicked', () => this._launch(app));
+            row.add_child(b);
+        });
+    }
+
+    _launch(app) {
+        this.close();
+        app.open_new_window(-1);
+    }
+
+    _key(e) {
+        const k = e.get_key_symbol();
+        if (k === Clutter.KEY_Escape) { this.close(); return Clutter.EVENT_STOP; }
+        return Clutter.EVENT_PROPAGATE;
+    }
+
+    toggle(src) { this._open ? this.close() : this.open(src); }
+
+    open(src) {
+        if (this._open) return;
+        this._open = true;
+        const mon = Main.layoutManager.primaryMonitor;
+        this._backdrop.set_size(global.stage.width, global.stage.height);
+        this._backdrop.show();
+        this._entry.set_text(''); this._cat = 0; this._chips.forEach((c, j) => c.set_checked(j === 0));
+        this._fill();
+        let [bx, by] = src ? src.get_transformed_position() : [mon.x + 12, mon.y + mon.height];
+        const [w, h] = [this.actor.width, this.actor.height];
+        const x = Math.max(mon.x + 12, Math.min(bx - 12, mon.x + mon.width - w - 12));
+        const y = Math.max(mon.y + 12, (src ? by : mon.y + mon.height) - h - 14);
+        this.actor.set_position(Math.round(x), Math.round(y));
+        this.actor.remove_all_transitions();
+        this.actor.set({opacity: 0, scale_x: 0.94, scale_y: 0.94, translation_y: 14, visible: true});
+        Main.layoutManager.uiGroup.set_child_above_sibling(this._backdrop, null);
+        Main.layoutManager.uiGroup.set_child_above_sibling(this.actor, null);
+        this.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0, duration: 240, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+        try { this._grab = Main.pushModal(this.actor); } catch (_e) { this._grab = null; }
+        global.stage.set_key_focus(this._entry.clutter_text);
+    }
+
+    close() {
+        if (!this._open) return;
+        this._open = false;
+        if (this._grab) { Main.popModal(this._grab); this._grab = null; }
+        this._backdrop.hide();
+        this.actor.remove_all_transitions();
+        this.actor.ease({opacity: 0, scale_x: 0.96, scale_y: 0.96, translation_y: 10, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+            onComplete: () => this.actor.hide()});
+    }
+
+    destroy() {
+        this.close();
+        this._backdrop.destroy();
+        this.actor.destroy();
+    }
+}
+
+export default class QosLauncher extends Extension {
+    enable() {
+        this._launcher = new Launcher();
+        this._hooked = [];
+        this._tries = 0;
+        this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+            this._hook();
+            return ++this._tries < 30 ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+        });
+    }
+
+    _hook() {
+        if (global.dashToPanel && !this._dtpId) {
+            this._dtp = global.dashToPanel;
+            this._dtpId = this._dtp.connect('panels-created', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._hook(); return GLib.SOURCE_REMOVE; }));
+        }
+        this._hooked = this._hooked.filter(h => { try { return h.btn.get_stage() !== null || !h.btn.is_finalized?.(); } catch (_e) { return false; } });
+        const panels = global.dashToPanel?.panels ?? [];
+        for (const p of panels) {
+            const btn = p?.taskbar?.showAppsButton;
+            if (!btn || this._hooked.some(h => h.btn === btn)) continue;
+            const toggle = btn.toggle_mode;
+            btn.toggle_mode = false;
+            const id = btn.connect('clicked', () => this._launcher.toggle(btn));
+            this._hooked.push({btn, id, toggle});
+        }
+    }
+
+    disable() {
+        if (this._poll) GLib.source_remove(this._poll);
+        this._poll = 0;
+        if (this._dtpId) { try { this._dtp.disconnect(this._dtpId); } catch (_e) {} }
+        this._dtpId = 0; this._dtp = null;
+        for (const {btn, id, toggle} of this._hooked) {
+            try { btn.disconnect(id); btn.toggle_mode = toggle; } catch (_e) {}
+        }
+        this._hooked = [];
+        this._launcher?.destroy();
+        this._launcher = null;
+    }
+}
