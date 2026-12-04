@@ -1,0 +1,8 @@
+[Unit]
+Description=QOS battery charge limit
+After=multi-user.target
+[Service]
+Type=oneshot
+ExecStart=/usr/local/lib/qos/qos-root apply-charge-limit
+[Install]
+WantedBy=multi-user.target

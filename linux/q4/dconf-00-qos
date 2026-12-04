@@ -22,7 +22,7 @@ action-double-click-titlebar='toggle-maximize'
 
 [org/gnome/desktop/background]
 picture-uri='file:///usr/share/backgrounds/qos/qos-daylight.xml'
-picture-uri-dark='file:///usr/share/backgrounds/qos/qos-daylight.xml'
+picture-uri-dark='file:///usr/share/backgrounds/qos/qos-orbit.jpg'
 picture-options='zoom'
 
 [org/gnome/desktop/screensaver]
@@ -54,7 +54,7 @@ night-light-temperature=uint32 4200
 sleep-inactive-ac-type='nothing'
 
 [org/gnome/shell]
-enabled-extensions=['qos@qos.os', 'qos-launcher@qos.os', 'qos-motion@qos.os', 'compiz-windows-effect@hermes83.github.com', 'CoverflowAltTab@palatis.blogspot.com', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
+enabled-extensions=['qos-style@qos.os', 'qos@qos.os', 'qos-launcher@qos.os', 'qos-motion@qos.os', 'compiz-windows-effect@hermes83.github.com', 'CoverflowAltTab@palatis.blogspot.com', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Music.desktop', 'org.gnome.Gnote.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Settings.desktop']
 welcome-dialog-last-shown-version='999'
 
@@ -85,7 +85,7 @@ enable-advanced-experimental-features=false
 [org/gnome/settings-daemon/plugins/media-keys]
 home=['<Super>e']
 control-center=['<Super>i']
-custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/taskmgr/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/index/']
+custom-keybindings=['/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/taskmgr/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/index/', '/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/qos-search/']
 
 [org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/taskmgr]
 name='Task Manager'
@@ -107,6 +107,7 @@ show-screenshot-ui=['Print', '<Super><Shift>s']
 toggle-message-tray=['<Super>n']
 
 [org/gnome/desktop/wm/keybindings]
+activate-window-menu=@as []
 show-desktop=['<Super>d']
 switch-applications=['<Super>Tab', '<Alt>Tab']
 
@@ -246,3 +247,8 @@ resize-effect=false
 
 [org/gnome/shell/extensions/ncom/github/hermes83/compiz-alike-magic-lamp-effect]
 duration=380.0
+
+[org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/qos-search]
+name='QOS Search'
+command='qos-index'
+binding='<Alt>space'

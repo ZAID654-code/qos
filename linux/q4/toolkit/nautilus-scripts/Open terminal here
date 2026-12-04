@@ -1,0 +1,3 @@
+#!/bin/bash
+# QOS Files action
+d="${NAUTILUS_SCRIPT_CURRENT_URI#file://}"; d=$(python3 -c "import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1]))" "$d"); (command -v ptyxis >/dev/null && ptyxis --new-window -d "$d") || gnome-terminal --working-directory="$d"

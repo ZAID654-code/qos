@@ -1,0 +1,14 @@
+#!/bin/bash
+# QOS root helper: the only things qos asks admin rights for. Called through pkexec.
+set -e
+case "$1" in
+  charge-limit)
+    v="$2"; [[ "$v" =~ ^[0-9]+$ ]] && [ "$v" -ge 50 ] && [ "$v" -le 100 ] || { echo "bad value"; exit 2; }
+    mkdir -p /etc/qos; echo "$v" > /etc/qos/charge-limit
+    for b in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -w "$b" ] && echo "$v" > "$b"; done
+    systemctl enable qos-charge-limit.service >/dev/null 2>&1 || true ;;
+  apply-charge-limit)
+    [ -f /etc/qos/charge-limit ] || exit 0; v=$(cat /etc/qos/charge-limit)
+    for b in /sys/class/power_supply/BAT*/charge_control_end_threshold; do [ -w "$b" ] && echo "$v" > "$b"; done ;;
+  *) echo "unknown"; exit 2 ;;
+esac

@@ -1,0 +1,495 @@
+#!/usr/bin/python3
+"""qos: the QOS toolkit (c) 2026 Zaid.  Run `qos` to see every command."""
+import json, os, re, shutil, subprocess, sys, time, hashlib
+from pathlib import Path
+
+HOME = Path.home()
+CONF = HOME / '.config/qos'
+CMDS = {}
+
+
+def cmd(name, help_):
+    def deco(f):
+        CMDS[name] = (f, help_)
+        return f
+    return deco
+
+
+def sh(*a, check=False, capture=True):
+    try:
+        r = subprocess.run(a, capture_output=capture, text=True)
+    except FileNotFoundError:
+        if check: die(f'{a[0]} is not installed (run qos-switch-update)')
+        return ''
+    except subprocess.SubprocessError as e:
+        if check: die(str(e))
+        return ''
+    if check and r.returncode:
+        die((r.stderr or r.stdout or '').strip() or f'{a[0]} failed')
+    return (r.stdout or '').strip()
+
+
+def have(p):
+    return shutil.which(p) is not None
+
+
+def need(*progs):
+    miss = [p for p in progs if not have(p)]
+    if miss:
+        die(f"needs {', '.join(miss)} (run qos-switch-update)")
+
+
+def notify(title, body='', icon='dialog-information'):
+    if have('notify-send'):
+        subprocess.Popen(['notify-send', '-a', 'QOS', '-i', icon, title, body])
+    print(f'{title}' + (f': {body}' if body else ''))
+
+
+def copy(text):
+    for c in (['wl-copy'], ['xclip', '-selection', 'clipboard']):
+        if have(c[0]):
+            subprocess.run(c, input=text, text=True)
+            return True
+    return False
+
+
+def die(msg):
+    print(f'qos: {msg}', file=sys.stderr)
+    if have('notify-send') and not sys.stdout.isatty():
+        subprocess.Popen(['notify-send', '-a', 'QOS', '-i', 'dialog-error', 'QOS', msg])
+    sys.exit(1)
+
+
+def gset(schema, key, val):
+    sh('gsettings', 'set', schema, key, val)
+
+
+def gget(schema, key):
+    return sh('gsettings', 'get', schema, key)
+
+
+# ---------------------------------------------------------------- screen (portal: works on Wayland)
+def portal(method, opts=None):
+    """Call an XDG desktop portal screenshot method and wait for its answer."""
+    import gi
+    gi.require_version('Gio', '2.0')
+    from gi.repository import Gio, GLib
+    bus = Gio.bus_get_sync(Gio.BusType.SESSION, None)
+    token = f'qos{os.getpid()}'
+    sender = bus.get_unique_name()[1:].replace('.', '_')
+    path = f'/org/freedesktop/portal/desktop/request/{sender}/{token}'
+    loop = GLib.MainLoop(); out = {}
+
+    def on_resp(_c, _s, _p, _i, _sig, params):
+        code, res = params.unpack()
+        out['code'], out['res'] = code, res
+        loop.quit()
+    sub = bus.signal_subscribe('org.freedesktop.portal.Desktop', 'org.freedesktop.portal.Request', 'Response', path, None,
+                               Gio.DBusSignalFlags.NO_MATCH_RULE, on_resp)
+    o = {'handle_token': GLib.Variant('s', token)}
+    for k, v in (opts or {}).items():
+        o[k] = GLib.Variant('b', v)
+    bus.call_sync('org.freedesktop.portal.Desktop', '/org/freedesktop/portal/desktop', 'org.freedesktop.portal.Screenshot',
+                  method, GLib.Variant('(sa{sv})', ('', o)), None, Gio.DBusCallFlags.NONE, -1, None)
+    GLib.timeout_add_seconds(120, loop.quit)
+    loop.run()
+    bus.signal_unsubscribe(sub)
+    if out.get('code') != 0:
+        die('cancelled')
+    return out['res']
+
+
+@cmd('ocr', 'Select part of the screen, copy the text in it (English + Arabic)  [Super+Shift+T]')
+def c_ocr(_a):
+    need('tesseract')
+    res = portal('Screenshot', {'interactive': True})
+    path = re.sub('^file://', '', res['uri'])
+    from urllib.parse import unquote
+    path = unquote(path)
+    langs = 'eng+ara' if 'ara' in sh('tesseract', '--list-langs') else 'eng'
+    text = sh('tesseract', path, '-', '-l', langs).strip()
+    try: os.remove(path)
+    except OSError: pass
+    if not text:
+        die('no text found')
+    copy(text)
+    notify('Text copied', text[:120], 'edit-copy')
+
+
+@cmd('color', 'Pick any colour on screen, copy its hex code  [Super+Shift+C]')
+def c_color(_a):
+    res = portal('PickColor')
+    r, g, b = (round(x * 255) for x in res['color'])
+    hx = f'#{r:02x}{g:02x}{b:02x}'
+    copy(hx)
+    notify(f'Colour {hx} copied', f'rgb({r}, {g}, {b})', 'color-select')
+
+
+@cmd('shot', 'Screenshot of a selection straight to Pictures/Screenshots')
+def c_shot(_a):
+    res = portal('Screenshot', {'interactive': True})
+    notify('Screenshot saved', res['uri'].replace('file://', ''), 'camera-photo')
+
+
+# ---------------------------------------------------------------- focus, timers
+@cmd('focus', 'Focus mode on/off: silences notifications (Do Not Disturb)  [Super+Shift+F]')
+def c_focus(a):
+    cur = gget('org.gnome.desktop.notifications', 'show-banners') == 'true'
+    on = (a[0] == 'on') if a else cur
+    gset('org.gnome.desktop.notifications', 'show-banners', 'false' if on else 'true')
+    notify('Focus on' if on else 'Focus off', 'Notifications are silent' if on else 'Notifications are back', 'weather-clear-night')
+
+
+@cmd('timer', 'qos timer 10m "tea": notification when time is up (s/m/h)')
+def c_timer(a):
+    if not a:
+        die('usage: qos timer 10m [label]')
+    m = re.fullmatch(r'(\d+)([smh]?)', a[0])
+    if not m:
+        die('time like 90s, 10m, 1h')
+    secs = int(m.group(1)) * {'s': 1, 'm': 60, 'h': 3600, '': 60}[m.group(2)]
+    label = ' '.join(a[1:]) or 'Timer'
+    subprocess.Popen(['sh', '-c', f'sleep {secs}; notify-send -a QOS -u critical -i alarm-symbolic "{label}" "Time is up"; '
+                                  'canberra-gtk-play -i complete 2>/dev/null'], start_new_session=True)
+    notify(f'{label}: {a[0]}', 'I will tell you when it is done', 'alarm-symbolic')
+
+
+@cmd('pomodoro', 'Pomodoro: 25 min focus + 5 min break, with focus mode  [Super+Alt+P]')
+def c_pomo(_a):
+    subprocess.Popen(['sh', '-c', 'gsettings set org.gnome.desktop.notifications show-banners false; sleep 1500; '
+                                  'gsettings set org.gnome.desktop.notifications show-banners true; '
+                                  'notify-send -a QOS -u critical -i alarm-symbolic "Break time" "5 minutes, stand up"; sleep 300; '
+                                  'notify-send -a QOS -u critical -i alarm-symbolic "Back to work" "Run qos pomodoro for another round"'],
+                     start_new_session=True)
+    notify('Pomodoro started', '25 minutes of focus, notifications silent', 'alarm-symbolic')
+
+
+# ---------------------------------------------------------------- appearance automation
+@cmd('autodark', 'qos autodark on|off: dark mode after sunset (19:00) and light at 07:00')
+def c_autodark(a):
+    unit = HOME / '.config/systemd/user'
+    unit.mkdir(parents=True, exist_ok=True)
+    if a and a[0] == 'off':
+        sh('systemctl', '--user', 'disable', '--now', 'qos-autodark.timer')
+        notify('Auto dark mode off')
+        return
+    (unit / 'qos-autodark.service').write_text('[Unit]\nDescription=QOS auto dark mode\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos autodark-now\n')
+    (unit / 'qos-autodark.timer').write_text('[Unit]\nDescription=QOS auto dark mode\n[Timer]\nOnCalendar=*-*-* 07,19:00:00\nOnStartupSec=20\nPersistent=true\n[Install]\nWantedBy=timers.target\n')
+    sh('systemctl', '--user', 'daemon-reload'); sh('systemctl', '--user', 'enable', '--now', 'qos-autodark.timer')
+    c_autodark_now([])
+    notify('Auto dark mode on', 'Dark from 19:00, light from 07:00', 'weather-clear-night')
+
+
+@cmd('autodark-now', None)
+def c_autodark_now(_a):
+    h = time.localtime().tm_hour
+    gset('org.gnome.desktop.interface', 'color-scheme', "'prefer-dark'" if (h >= 19 or h < 7) else "'default'")
+
+
+@cmd('dark', 'Switch light/dark now')
+def c_dark(_a):
+    cur = gget('org.gnome.desktop.interface', 'color-scheme')
+    gset('org.gnome.desktop.interface', 'color-scheme', "'default'" if 'dark' in cur else "'prefer-dark'")
+
+
+@cmd('wallpaper', 'qos wallpaper next: cycle through the QOS wallpapers')
+def c_wall(_a):
+    d = Path('/usr/share/backgrounds/qos')
+    ws = sorted(p for p in d.iterdir() if p.suffix in ('.jpg', '.xml'))
+    cur = gget('org.gnome.desktop.background', 'picture-uri').strip("'")
+    names = ['file://' + str(p) for p in ws]
+    nxt = names[(names.index(cur) + 1) % len(names)] if cur in names else names[0]
+    gset('org.gnome.desktop.background', 'picture-uri', f"'{nxt}'"); gset('org.gnome.desktop.background', 'picture-uri-dark', f"'{nxt}'")
+    notify('Wallpaper', Path(nxt).stem.replace('qos-', '').title(), 'preferences-desktop-wallpaper')
+
+
+# ---------------------------------------------------------------- battery and power
+def bat():
+    for b in sorted(Path('/sys/class/power_supply').glob('BAT*')):
+        return b
+    return None
+
+
+@cmd('battery', 'Battery health, cycles, charge and limit')
+def c_battery(_a):
+    b = bat()
+    if not b:
+        die('no battery')
+    rd = lambda n: (b / n).read_text().strip() if (b / n).exists() else None
+    full = rd('energy_full') or rd('charge_full'); design = rd('energy_full_design') or rd('charge_full_design')
+    health = f'{int(full) * 100 // int(design)}%' if full and design else '?'
+    lim = rd('charge_control_end_threshold')
+    print(f"Charge  {rd('capacity')}%  ({rd('status')})\nHealth  {health} of new\nCycles  {rd('cycle_count') or '?'}\nLimit   {lim + '%' if lim else 'not supported'}")
+
+
+@cmd('charge-limit', 'qos charge-limit 80: stop charging at 80% to protect the battery (100 = off)')
+def c_limit(a):
+    b = bat()
+    if not b or not (b / 'charge_control_end_threshold').exists():
+        die('this laptop does not support a charge limit')
+    v = int(a[0]) if a else 80
+    if not 50 <= v <= 100:
+        die('use 50-100')
+    sh('pkexec', '/usr/local/lib/qos/qos-root', 'charge-limit', str(v), check=True)
+    notify(f'Charge limit {v}%', 'Kept after restarts', 'battery-full-charging')
+
+
+@cmd('power', 'qos power saver|balanced|performance')
+def c_power(a):
+    need('powerprofilesctl')
+    if not a:
+        print(sh('powerprofilesctl', 'get')); return
+    sh('powerprofilesctl', 'set', {'saver': 'power-saver'}.get(a[0], a[0]), check=True)
+    notify('Power mode', a[0].title(), 'power-profile-balanced')
+
+
+# ---------------------------------------------------------------- network
+@cmd('wifi-qr', 'Show a QR code of your Wi-Fi so phones can join by scanning')
+def c_wifiqr(_a):
+    need('nmcli', 'qrencode')
+    ssid = sh('nmcli', '-t', '-f', 'active,ssid', 'dev', 'wifi').split('\n')
+    ssid = next((l.split(':', 1)[1] for l in ssid if l.startswith('yes:')), None)
+    if not ssid:
+        die('not on Wi-Fi')
+    pw = sh('nmcli', '-s', '-g', '802-11-wireless-security.psk', 'connection', 'show', ssid)
+    data = f'WIFI:T:WPA;S:{ssid};P:{pw};;'
+    png = Path('/tmp') / f'qos-wifi-{os.getuid()}.png'
+    sh('qrencode', '-s', '12', '-m', '2', '-o', str(png), data, check=True)
+    subprocess.Popen(['xdg-open', str(png)])
+    print(f'{ssid}: scan the QR code with your phone camera')
+
+
+@cmd('ip', 'Your local and public IP addresses')
+def c_ip(_a):
+    local = sh('hostname', '-I').split()
+    print('Local  ' + (local[0] if local else '?'))
+    if have('curl'):
+        print('Public ' + (sh('curl', '-fsS', '--max-time', '4', 'https://ifconfig.me') or '?'))
+
+
+@cmd('ports', 'What is listening on which port')
+def c_ports(_a):
+    print(sh('ss', '-tulpn'))
+
+
+@cmd('kill-port', 'qos kill-port 3000: stop whatever uses that port')
+def c_killport(a):
+    if not a:
+        die('usage: qos kill-port 3000')
+    pids = set(re.findall(r'pid=(\d+)', sh('ss', '-tlpn', f'sport = :{a[0]}')))
+    if not pids:
+        die(f'nothing on port {a[0]}')
+    for p in pids:
+        sh('kill', p)
+    notify(f'Port {a[0]} freed', f'stopped {", ".join(pids)}')
+
+
+@cmd('weather', 'qos weather [city]: weather in the terminal')
+def c_weather(a):
+    need('curl')
+    print(sh('curl', '-fsS', '--max-time', '8', f"https://wttr.in/{'+'.join(a)}?0Q&m") or 'no connection')
+
+
+@cmd('share', 'qos share <file>: share a file to devices on your Wi-Fi (opens a link + QR)')
+def c_share(a):
+    if not a:
+        die('usage: qos share <file or folder>')
+    p = Path(a[0]).resolve()
+    if not p.exists():
+        die('not found')
+    d = p if p.is_dir() else p.parent
+    ip = (sh('hostname', '-I').split() or ['127.0.0.1'])[0]
+    url = f'http://{ip}:8765/' + ('' if p.is_dir() else p.name)
+    if have('qrencode'):
+        print(sh('qrencode', '-t', 'ANSIUTF8', url))
+    print(f'Open on your phone: {url}   (Ctrl+C to stop sharing)')
+    os.chdir(d)
+    subprocess.run([sys.executable, '-m', 'http.server', '8765', '--bind', ip])
+
+
+# ---------------------------------------------------------------- system care
+@cmd('update', 'Update everything: system, Flatpak and Snap apps, firmware')
+def c_update(_a):
+    steps = [['sudo', 'apt-get', 'update'], ['sudo', 'apt-get', '-y', 'full-upgrade'], ['sudo', 'apt-get', '-y', 'autoremove']]
+    if have('flatpak'): steps.append(['flatpak', 'update', '-y'])
+    if have('snap'): steps.append(['sudo', 'snap', 'refresh'])
+    if have('fwupdmgr'): steps += [['fwupdmgr', 'refresh', '--force'], ['fwupdmgr', 'update', '-y', '--no-reboot-check']]
+    for s in steps:
+        print('▸ ' + ' '.join(s)); subprocess.run(s)
+    notify('Everything is up to date', '', 'system-software-update')
+
+
+@cmd('clean', 'Free space: old packages, caches, trash, old logs')
+def c_clean(_a):
+    before = shutil.disk_usage('/').free
+    for s in (['sudo', 'apt-get', '-y', 'autoremove', '--purge'], ['sudo', 'apt-get', 'clean'], ['sudo', 'journalctl', '--vacuum-time=14d']):
+        subprocess.run(s)
+    if have('flatpak'): subprocess.run(['flatpak', 'uninstall', '--unused', '-y'])
+    for d in (HOME / '.cache/thumbnails', HOME / '.local/share/Trash/files', HOME / '.local/share/Trash/info'):
+        shutil.rmtree(d, ignore_errors=True)
+    freed = (shutil.disk_usage('/').free - before) // (1024 * 1024)
+    notify('Cleaned', f'{max(freed, 0)} MB freed', 'user-trash')
+
+
+@cmd('big', 'qos big [folder]: the 15 biggest files')
+def c_big(a):
+    root = Path(a[0] if a else HOME)
+    files = []
+    for dp, _dn, fn in os.walk(root):
+        if '/.' in dp: continue
+        for f in fn:
+            try: files.append((os.path.getsize(os.path.join(dp, f)), os.path.join(dp, f)))
+            except OSError: pass
+    for s, f in sorted(files, reverse=True)[:15]:
+        print(f'{s / 1e6:9.1f} MB  {f}')
+
+
+@cmd('info', 'About this PC: CPU, RAM, disk, GPU, battery, QOS version')
+def c_info(_a):
+    os_ = dict(l.split('=', 1) for l in Path('/etc/os-release').read_text().splitlines() if '=' in l)
+    cpu = next((l.split(':', 1)[1].strip() for l in Path('/proc/cpuinfo').read_text().splitlines() if l.startswith('model name')), '?')
+    mem = int(next(l.split()[1] for l in Path('/proc/meminfo').read_text().splitlines() if l.startswith('MemTotal'))) // 1024 // 1024
+    du = shutil.disk_usage('/')
+    gpu = next((l.split(': ', 1)[1] for l in sh('lspci').splitlines() if 'VGA' in l or '3D' in l), '?') if have('lspci') else '?'
+    up = int(float(Path('/proc/uptime').read_text().split()[0]) // 60)
+    print(f"""   ☾  QOS Aurora  on {os_.get('PRETTY_NAME', '').strip('"')}
+   CPU    {cpu}
+   GPU    {gpu}
+   RAM    {mem} GB
+   Disk   {du.free // 2**30} GB free of {du.total // 2**30} GB
+   GNOME  {sh('gnome-shell', '--version').replace('GNOME Shell ', '')}
+   Up     {up // 60} h {up % 60} min""")
+
+
+@cmd('startup', 'List apps that start at login (qos startup off <name> to stop one)')
+def c_startup(a):
+    d = HOME / '.config/autostart'; d.mkdir(parents=True, exist_ok=True)
+    sysd = Path('/etc/xdg/autostart')
+    entries = {p.name: p for p in list(sysd.glob('*.desktop')) + list(d.glob('*.desktop'))}
+    if a and a[0] == 'off' and len(a) > 1:
+        hit = [n for n in entries if a[1].lower() in n.lower()]
+        if not hit: die('not found')
+        src = entries[hit[0]]; dst = d / hit[0]
+        txt = src.read_text() if src.exists() else ''
+        dst.write_text(re.sub(r'(?m)^Hidden=.*\n?', '', txt) + '\nHidden=true\n')
+        notify('Will not start at login', hit[0]); return
+    for n, p in sorted(entries.items()):
+        t = p.read_text(errors='ignore')
+        name = re.search(r'(?m)^Name=(.*)$', t); hidden = 'Hidden=true' in t
+        print(f"{'off' if hidden else 'on ':4} {name.group(1) if name else n}  ({n})")
+
+
+@cmd('backup', 'qos backup: snapshot of the system you can roll back to (Timeshift)')
+def c_backup(_a):
+    need('timeshift')
+    subprocess.run(['sudo', 'timeshift', '--create', '--comments', 'QOS backup', '--scripted'])
+
+
+# ---------------------------------------------------------------- files
+@cmd('convert', 'qos convert photo.heic jpg | video.mov mp4 | song.flac mp3 | doc.docx pdf')
+def c_convert(a):
+    if len(a) < 2:
+        die('usage: qos convert <file> <new type>')
+    src, ext = Path(a[0]), a[1].lstrip('.').lower()
+    dst = src.with_suffix('.' + ext)
+    img = {'jpg', 'jpeg', 'png', 'webp', 'avif', 'gif', 'bmp', 'tiff', 'ico'}
+    av = {'mp4', 'mkv', 'webm', 'mov', 'mp3', 'ogg', 'wav', 'flac', 'm4a', 'opus', 'gif'}
+    doc = {'pdf', 'docx', 'odt', 'txt', 'html', 'xlsx', 'ods', 'pptx', 'odp'}
+    if ext in doc and have('libreoffice'):
+        sh('libreoffice', '--headless', '--convert-to', ext, '--outdir', str(src.parent), str(src), check=True)
+    elif ext in img and src.suffix.lower().lstrip('.') not in av - {'gif'}:
+        need('convert'); sh('convert', str(src), str(dst), check=True)
+    elif ext in av:
+        need('ffmpeg')
+        extra = ['-vf', 'fps=12,scale=640:-1:flags=lanczos'] if ext == 'gif' else []
+        sh('ffmpeg', '-y', '-loglevel', 'error', '-i', str(src), *extra, str(dst), check=True)
+    else:
+        die(f'cannot convert to {ext}')
+    notify('Converted', str(dst), 'document-save')
+
+
+@cmd('compress', 'qos compress file.pdf|photo.jpg|video.mp4: make it much smaller')
+def c_compress(a):
+    if not a:
+        die('usage: qos compress <file>')
+    src = Path(a[0]); ext = src.suffix.lower(); dst = src.with_name(src.stem + '-small' + src.suffix)
+    if ext == '.pdf':
+        need('gs'); sh('gs', '-sDEVICE=pdfwrite', '-dPDFSETTINGS=/ebook', '-dNOPAUSE', '-dBATCH', '-dQUIET', f'-sOutputFile={dst}', str(src), check=True)
+    elif ext in ('.jpg', '.jpeg', '.png', '.webp'):
+        need('convert'); sh('convert', str(src), '-resize', '2560x2560>', '-quality', '78', str(dst), check=True)
+    elif ext in ('.mp4', '.mkv', '.mov', '.webm'):
+        need('ffmpeg'); dst = dst.with_suffix('.mp4')
+        sh('ffmpeg', '-y', '-loglevel', 'error', '-i', str(src), '-c:v', 'libx264', '-crf', '28', '-preset', 'veryfast', '-c:a', 'aac', '-b:a', '128k', str(dst), check=True)
+    else:
+        die('pdf, images or videos')
+    a_, b_ = src.stat().st_size, dst.stat().st_size
+    notify('Compressed', f'{a_ // 1024} KB → {b_ // 1024} KB  ({dst.name})', 'package-x-generic')
+
+
+@cmd('resize', 'qos resize photo.jpg 50%  (or 1920x1080)')
+def c_resize(a):
+    need('convert')
+    if len(a) < 2: die('usage: qos resize <image> 50%')
+    src = Path(a[0]); dst = src.with_name(src.stem + '-resized' + src.suffix)
+    sh('convert', str(src), '-resize', a[1], str(dst), check=True); notify('Resized', dst.name)
+
+
+@cmd('merge-pdf', 'qos merge-pdf a.pdf b.pdf ...: one PDF')
+def c_mergepdf(a):
+    need('gs')
+    if len(a) < 2: die('give 2 or more PDFs')
+    dst = Path(a[0]).with_name('merged.pdf')
+    sh('gs', '-sDEVICE=pdfwrite', '-dNOPAUSE', '-dBATCH', '-dQUIET', f'-sOutputFile={dst}', *a, check=True); notify('Merged', str(dst))
+
+
+@cmd('qr', 'qos qr "text or link": show it as a QR code')
+def c_qr(a):
+    need('qrencode')
+    if not a: die('usage: qos qr <text>')
+    print(sh('qrencode', '-t', 'ANSIUTF8', ' '.join(a)))
+
+
+@cmd('hash', 'qos hash <file>: SHA-256 and MD5 (check downloads)')
+def c_hash(a):
+    if not a: die('usage: qos hash <file>')
+    data = Path(a[0]).read_bytes()
+    print('SHA-256 ' + hashlib.sha256(data).hexdigest()); print('MD5     ' + hashlib.md5(data).hexdigest())
+
+
+@cmd('extract', 'qos extract <archive>: zip, tar, 7z, rar, all the same')
+def c_extract(a):
+    if not a: die('usage: qos extract <archive>')
+    src = Path(a[0])
+    if not src.is_file(): die('not an archive file')
+    out = src.with_suffix('') if src.suffix != '.gz' else Path(str(src).rsplit('.tar', 1)[0])
+    out.mkdir(exist_ok=True)
+    if have('7z'): sh('7z', 'x', '-y', f'-o{out}', str(src), check=True)
+    else: shutil.unpack_archive(str(src), str(out))
+    notify('Extracted', str(out), 'package-x-generic')
+
+
+@cmd('pin', 'qos pin: keep the current window on top of others (toggle)  [Super+T]')
+def c_pin(_a):
+    print('Use Super+T on any window (QOS shortcut).')
+
+
+@cmd('doctor', 'Check which QOS parts are running')
+def c_doctor(_a):
+    os.execvp('qos-doctor', ['qos-doctor'])
+
+
+def main():
+    a = sys.argv[1:]
+    if not a or a[0] in ('-h', '--help', 'help'):
+        print('qos: the QOS toolkit\n')
+        for n, (_f, h) in CMDS.items():
+            if h: print(f'  qos {n:13} {h}')
+        return
+    f = CMDS.get(a[0])
+    if not f:
+        die(f'unknown command {a[0]} (run qos)')
+    f[0](a[1:])
+
+
+if __name__ == '__main__':
+    main()
