@@ -29,8 +29,8 @@ stage { font-family: Inter, sans-serif; }
 }
 .quick-toggle, .quick-menu-toggle .quick-toggle { border-radius: 999px; }
 .quick-slider .slider { -slider-handle-radius: 10px; -barlevel-height: 22px; -barlevel-border-radius: 11px; }
-.message, .notification-banner { border-radius: 22px; }
-.notification-banner { background-color: rgba(18,24,42,0.9); }
+.message, .notification-banner { border-radius: 14px; }
+.notification-banner, .notification-banner .message { background-color: #2b333e; color: #ffffff; border: 1px solid rgba(255,255,255,0.06); box-shadow: 0 8px 24px rgba(0,0,0,0.28); }
 .search-entry { border-radius: 999px; }
 .app-folder-dialog { border-radius: 32px; }
 .switcher-popup .switcher-list, .osd-window { border-radius: 26px; background-color: rgba(18,24,42,0.88); }
@@ -50,3 +50,7 @@ stage { font-family: Inter, sans-serif; }
 .unlock-dialog .user-icon, .login-dialog .user-icon { border-radius: 999px; border: 3px solid rgba(255,255,255,0.35); }
 .unlock-dialog .user-widget-label { font-size: 16pt; font-weight: 700; }
 .unlock-dialog .notification-banner, .unlock-dialog-notifications-container .notification { border-radius: 22px; background-color: rgba(18,24,42,0.7); }
+
+/* LunariaOS-style launcher + quick settings in the bar's slate */
+.quick-settings, .quick-settings-system-item, .datemenu-popover { background-color: rgba(43,51,62,0.97); }
+#panel .panel-button { border-radius: 10px; }

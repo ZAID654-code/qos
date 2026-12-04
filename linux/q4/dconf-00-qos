@@ -12,6 +12,7 @@ enable-hot-corners=true
 clock-show-weekday=true
 show-battery-percentage=true
 cursor-size=24
+clock-show-date=true
 
 [org/gnome/desktop/wm/preferences]
 button-layout='appmenu:minimize,maximize,close'
@@ -52,7 +53,7 @@ night-light-temperature=uint32 4200
 sleep-inactive-ac-type='nothing'
 
 [org/gnome/shell]
-enabled-extensions=['qos@qos.os', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
+enabled-extensions=['qos@qos.os', 'qos-launcher@qos.os', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Music.desktop', 'org.gnome.Gnote.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Settings.desktop']
 welcome-dialog-last-shown-version='999'
 
@@ -130,25 +131,25 @@ extension-version=9999
 show-apps-icon-file='/usr/share/pixmaps/qos-mark.svg'
 show-apps-icon-side-padding=10
 panel-position='BOTTOM'
-panel-size=52
-panel-sizes='{"0":52}'
+panel-size=48
+panel-sizes='{"0":48}'
 panel-element-positions='{"0":[{"element":"showAppsButton","visible":true,"position":"stackedTL"},{"element":"activitiesButton","visible":false,"position":"stackedTL"},{"element":"leftBox","visible":true,"position":"stackedTL"},{"element":"taskbar","visible":true,"position":"stackedTL"},{"element":"centerBox","visible":true,"position":"stackedBR"},{"element":"rightBox","visible":true,"position":"stackedBR"},{"element":"systemMenu","visible":true,"position":"stackedBR"},{"element":"dateMenu","visible":true,"position":"stackedBR"},{"element":"desktopButton","visible":false,"position":"stackedBR"}]}'
 panel-top-bottom-margins=8
 panel-side-margins=10
 panel-top-bottom-padding=0
 global-border-radius=4
 trans-use-custom-opacity=true
-trans-panel-opacity=0.0
+trans-panel-opacity=0.96
 trans-use-custom-bg=true
-trans-bg-color='#26303c'
-appicon-margin=4
+trans-bg-color='#2b333e'
+appicon-margin=3
 appicon-padding=6
 dot-position='BOTTOM'
-dot-style-focused='DOTS'
+dot-style-focused='DASHES'
 dot-style-unfocused='DOTS'
-focus-highlight=true
+focus-highlight=false
 focus-highlight-opacity=18
-animate-appicon-hover=true
+animate-appicon-hover=false
 animate-appicon-hover-animation-type='RIPPLE'
 animate-app-switch=true
 animate-window-launch=true
@@ -160,9 +161,21 @@ stockgs-keep-top-panel=false
 hide-overview-on-startup=true
 intellihide=false
 highlight-appicon-hover=true
-highlight-appicon-hover-border-radius=14
+highlight-appicon-hover-border-radius=8
 status-icon-padding=6
 tray-padding=6
+dot-color-override=true
+dot-color-1='#ffffff'
+dot-color-2='#ffffff'
+dot-color-3='#ffffff'
+dot-color-4='#ffffff'
+dot-color-unfocused-different=true
+dot-color-unfocused-1='#c8d0dc'
+dot-color-unfocused-2='#c8d0dc'
+dot-color-unfocused-3='#c8d0dc'
+dot-color-unfocused-4='#c8d0dc'
+dot-size=3
+window-preview-show-title=true
 
 [org/gnome/shell/extensions/arcmenu]
 update-notifier-enabled=false
