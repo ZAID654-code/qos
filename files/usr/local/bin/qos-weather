@@ -71,7 +71,7 @@ class Sky(Gtk.DrawingArea):
 
     def tick(self, w, clock):
         now = clock.get_frame_time() / 1e6
-        if now - self._last >= 1 / 30:
+        if now - self._last >= 1 / 24 and self.get_mapped():
             self._last = now; self.queue_draw()
         return GLib.SOURCE_CONTINUE
 

@@ -299,7 +299,14 @@ class NotifCount {
             this._indId = ind.connect('notify::visible', () => { if (ind.visible) ind.hide(); });
         }
         this._update();
-        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => { this._update(); return GLib.SOURCE_CONTINUE; });
+        // event driven: update when notifications come and go (plus a slow safety tick)
+        const tray = Main.messageTray;
+        const later = () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._update(); return GLib.SOURCE_REMOVE; });
+        const watch = src => { try { src.connectObject('notification-added', later, 'notification-removed', later, 'notify::count', later, this); } catch (_e) {} };
+        for (const src of tray.getSources()) watch(src);
+        this._trayIds = [tray.connect('source-added', (_t, src) => { watch(src); later(); }), tray.connect('source-removed', later)];
+        this._timer = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 15, () => { this._update(); return GLib.SOURCE_CONTINUE; });
+        this._notifyId = global.display.connect('notify::focus-window', () => this._update());
     }
 
     _update() {
@@ -307,12 +314,17 @@ class NotifCount {
         try {
             for (const s of Main.messageTray.getSources()) n += (s.notifications?.length ?? s.count ?? 0);
         } catch (_e) {}
-        this.label.text = n > 99 ? '99' : String(n);
+        const t = n > 99 ? '99' : String(n);
+        if (this.label.text === t) return;
+        this.label.text = t;
         if (n > 0) this.label.add_style_class_name('has-new'); else this.label.remove_style_class_name('has-new');
     }
 
     destroy() {
         if (this._timer) GLib.source_remove(this._timer);
+        for (const id of this._trayIds ?? []) Main.messageTray.disconnect(id);
+        for (const src of Main.messageTray.getSources()) { try { src.disconnectObject(this); } catch (_e) {} }
+        if (this._notifyId) global.display.disconnect(this._notifyId);
         if (this._ind) { this._ind.disconnect(this._indId); }
         this.label.destroy();
     }

@@ -35,7 +35,8 @@ class Win(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='Music', default_width=1180, default_height=760)
         self.add_css_class('qos-music')
-        self.set_hide_on_close(True)  # music keeps playing after closing the window
+        self.connect('close-request', self._on_close)
+        self._idle_quit = 0
 
         os.makedirs(DATA, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
         session = WebKit.NetworkSession.new(DATA, CACHE)
@@ -58,6 +59,7 @@ class Win(Adw.ApplicationWindow):
         self.web.connect('notify::estimated-load-progress', self._progress)
         self.web.connect('notify::title', lambda w, _p: self._title.set_subtitle(_clean(w.get_title())))
         self.web.connect('load-failed', self._failed)
+        self.web.connect('notify::is-playing-audio', self._audio_changed)
 
         hb = Adw.HeaderBar()
         self._title = Adw.WindowTitle(title='Music', subtitle='')
@@ -77,6 +79,18 @@ class Win(Adw.ApplicationWindow):
         self._toast.set_vexpand(True)
         self.set_content(box)
         self.web.load_uri(HOME)
+
+    def _on_close(self, *_):
+        # playing: keep the music going in the background. Not playing: really quit and free the memory.
+        if self.web.is_playing_audio():
+            self.set_visible(False); return True
+        self.get_application().quit(); return False
+
+    def _audio_changed(self, *_):
+        # closed window + music stopped for 10 minutes = quit and free the memory
+        if self._idle_quit: GLib.source_remove(self._idle_quit); self._idle_quit = 0
+        if not self.web.is_playing_audio() and not self.get_visible():
+            self._idle_quit = GLib.timeout_add_seconds(600, lambda: (self.get_application().quit(), False)[1])
 
     def focus_search(self):
         self.web.evaluate_javascript("(document.querySelector('ytmusic-search-box')||{}).click&&document.querySelector('ytmusic-search-box').click();"
