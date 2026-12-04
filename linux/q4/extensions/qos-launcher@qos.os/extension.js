@@ -26,14 +26,9 @@ class Launcher {
         this._backdrop.connect('button-press-event', () => { this.close(); return Clutter.EVENT_STOP; });
         this._backdrop.connect('touch-event', () => { this.close(); return Clutter.EVENT_STOP; });
 
-        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: 6 * 102 + 36, height: 560});
+        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: COLS * 110 + 44, height: 560});
         this.actor.set_pivot_point(0, 1);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
-        try {
-            const fx = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 0.8});
-            fx.radius = 48; fx.sigma = 24;
-            this.actor.add_effect_with_name('qos-blur', fx);
-        } catch (_e) { /* blur not available: tinted glass only */ }
 
         this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps', can_focus: true, x_expand: true});
         this._entry.clutter_text.connect('text-changed', () => this._fill());
@@ -86,16 +81,38 @@ class Launcher {
             return;
         }
         let row = null;
+        const animate = this._ripple; this._ripple = false;
+        if (!q && this._cat === 0) {
+            const recent = Shell.AppUsage.get_default().get_most_used().filter(a => a && this._shown.includes(a)).slice(0, COLS);
+            if (recent.length) {
+                this._grid.add_child(new St.Label({style_class: 'qos-launcher-section', text: 'Recent'}));
+                const r = new St.BoxLayout({style_class: 'qos-launcher-row'});
+                recent.forEach((app, i) => r.add_child(this._tile(app, animate ? i : -1)));
+                this._grid.add_child(r);
+                this._grid.add_child(new St.Label({style_class: 'qos-launcher-section', text: 'All apps'}));
+            }
+        }
         this._shown.forEach((app, i) => {
             if (i % COLS === 0) { row = new St.BoxLayout({style_class: 'qos-launcher-row'}); this._grid.add_child(row); }
+            row.add_child(this._tile(app, animate ? i + COLS : -1));
+        });
+    }
+
+    _tile(app, order) {
             const box = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
             box.add_child(new St.Icon({gicon: app.get_icon(), icon_size: 52, x_align: Clutter.ActorAlign.CENTER}));
             const l = new St.Label({style_class: 'qos-app-label', text: app.get_name(), x_align: Clutter.ActorAlign.CENTER});
             l.clutter_text.set_ellipsize(3); box.add_child(l);
             const b = new St.Button({style_class: 'qos-app', child: box, can_focus: true, reactive: true});
             b.connect('clicked', () => this._launch(app));
-            row.add_child(b);
-        });
+            b.set_pivot_point(0.5, 0.5);
+            b.connect('notify::pressed', () => b.ease({scale_x: b.pressed ? 0.92 : 1, scale_y: b.pressed ? 0.92 : 1, duration: b.pressed ? 80 : 240,
+                mode: b.pressed ? Clutter.AnimationMode.EASE_OUT_QUAD : Clutter.AnimationMode.EASE_OUT_BACK}));
+            if (order >= 0 && order < 36) {
+                b.opacity = 0; b.translation_y = 16; b.set_scale(0.92, 0.92);
+                b.ease({opacity: 255, translation_y: 0, scale_x: 1, scale_y: 1, delay: 60 + order * 14, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+            }
+            return b;
     }
 
     _launch(app) {
@@ -106,6 +123,22 @@ class Launcher {
     _key(e) {
         const k = e.get_key_symbol();
         if (k === Clutter.KEY_Escape) { this.close(); return Clutter.EVENT_STOP; }
+        const dirs = {[Clutter.KEY_Down]: St.DirectionType.DOWN, [Clutter.KEY_Up]: St.DirectionType.UP,
+            [Clutter.KEY_Left]: St.DirectionType.LEFT, [Clutter.KEY_Right]: St.DirectionType.RIGHT};
+        const dir = dirs[k];
+        if (dir !== undefined) {
+            const focus = global.stage.get_key_focus();
+            const inEntry = focus === this._entry.clutter_text;
+            if (inEntry && dir !== St.DirectionType.DOWN) return Clutter.EVENT_PROPAGATE;
+            const moved = this._grid.navigate_focus(inEntry ? null : focus, dir, false);
+            if (!moved && dir === St.DirectionType.UP && !inEntry) global.stage.set_key_focus(this._entry.clutter_text);
+            if (moved) {
+                const f = global.stage.get_key_focus();
+                try { const adj = this._scroll.vadjustment ?? this._scroll.get_vscroll_bar().get_adjustment(); const [, y] = f.get_transformed_position(); const [, sy] = this._scroll.get_transformed_position();
+                    if (y + f.height > sy + this._scroll.height) adj.value += y + f.height - (sy + this._scroll.height) + 12; else if (y < sy) adj.value -= sy - y + 12; } catch (_e) {}
+            }
+            return Clutter.EVENT_STOP;
+        }
         return Clutter.EVENT_PROPAGATE;
     }
 
@@ -117,6 +150,7 @@ class Launcher {
         const mon = Main.layoutManager.primaryMonitor;
         this._backdrop.set_size(global.stage.width, global.stage.height);
         this._backdrop.show();
+        this._ripple = true;
         this._entry.set_text(''); this._cat = 0; this._chips.forEach((c, j) => c.set_checked(j === 0));
         this._fill();
         let [bx, by] = src ? src.get_transformed_position() : [mon.x + 12, mon.y + mon.height];

@@ -18,6 +18,12 @@ export class ActivityBar {
             b.connect('clicked', fn); return b;
         };
         this._play = btn('media-playback-start-symbolic', () => this._call('PlayPause'));
+        // capsule grows a little on hover (album art first)
+        this.actor.track_hover = true; this.actor.reactive = true;
+        this.actor.connect('notify::hover', () => {
+            this._art.set_pivot_point(0.5, 0.5);
+            this._art.ease({scale_x: this.actor.hover ? 1.18 : 1, scale_y: this.actor.hover ? 1.18 : 1, duration: 240, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+        });
         this.actor.add_child(this._art);
         this.actor.add_child(this._label);
         this.actor.add_child(btn('media-skip-backward-symbolic', () => this._call('Previous')));
@@ -77,7 +83,17 @@ export class ActivityBar {
         if (!art) this._art.icon_name = 'audio-x-generic-symbolic';
         this._label.text = artist ? `${title} · ${artist}` : (title || 'Playing');
         const playing = p.proxy.get_cached_property('PlaybackStatus')?.unpack() === 'Playing';
-        this._play.child.icon_name = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+        const want = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+        if (this._play.child.icon_name !== want) {
+            // morph: shrink + fade out, swap glyph, spring back in
+            const ic = this._play.child;
+            ic.set_pivot_point(0.5, 0.5);
+            ic.remove_all_transitions();
+            ic.ease({scale_x: 0.4, scale_y: 0.4, opacity: 0, duration: 90, mode: Clutter.AnimationMode.EASE_IN_QUAD, onComplete: () => {
+                ic.icon_name = want;
+                ic.ease({scale_x: 1, scale_y: 1, opacity: 255, duration: 260, mode: Clutter.AnimationMode.EASE_OUT_BACK});
+            }});
+        }
         if (!this.actor.visible) {
             this.actor.show(); this.actor.opacity = 0; this.actor.scale_x = 0.6; this.actor.set_pivot_point(0.5, 0.5);
             this.actor.ease({opacity: 255, scale_x: 1, duration: 380, mode: Clutter.AnimationMode.EASE_OUT_BACK});

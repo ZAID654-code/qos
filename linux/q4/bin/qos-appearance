@@ -12,6 +12,7 @@ WALLS = '/usr/share/backgrounds/qos'
 DTP = '/org/gnome/shell/extensions/dash-to-panel/'
 ACCENTS = [('red', '#e5484d'), ('orange', '#f5841f'), ('yellow', '#f0b400'), ('green', '#3bb273'), ('blue', '#2f7cf6'), ('purple', '#9b5de5')]
 WEIGHTS = [('Thin', 200), ('Light', 300), ('Regular', 500), ('Bold', 800)]
+MOTION = os.path.join(HOME, '.config/qos/motion.json')
 LOCK_DEFAULT = {'size': 112, 'weight': 200, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill'}
 
 CSS = b'''
@@ -131,6 +132,15 @@ class Win(Adw.ApplicationWindow):
         r.connect('activated', lambda *_: subprocess.Popen(['gnome-tweaks'])); g2.add(r)
         page.add(g2)
 
+        gm = Adw.PreferencesGroup(title='Motion', description='How QOS animates. Turn animations off completely in Settings › Accessibility.')
+        m = self.motion_read()
+        sp = Adw.ComboRow(title='Animation speed', model=Gtk.StringList.new(['Calm', 'Normal', 'Snappy']))
+        sp.set_selected({'calm': 0, 'normal': 1, 'snappy': 2}.get(m.get('speed'), 1))
+        sp.connect('notify::selected', lambda r, _p: self.motion_set('speed', ['calm', 'normal', 'snappy'][r.get_selected()])); gm.add(sp)
+        bs = Adw.SwitchRow(title='Battery saver for effects', subtitle='On battery, pause wobbly windows, the 3D cube and blur. They come back when you plug in.', active=m.get('batterySaver', True))
+        bs.connect('notify::active', lambda r, _p: self.motion_set('batterySaver', r.get_active())); gm.add(bs)
+        page.add(gm)
+
         g3 = Adw.PreferencesGroup(title='Background')
         flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=3, max_children_per_line=4, column_spacing=10, row_spacing=10, homogeneous=True)
         self.walls = {}
@@ -152,6 +162,14 @@ class Win(Adw.ApplicationWindow):
 
         tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); self.toast = Adw.ToastOverlay(child=page); tv.set_content(self.toast)
         return Adw.NavigationPage(title='Appearance', child=tv)
+
+    def motion_read(self):
+        try: return json.load(open(MOTION))
+        except (OSError, ValueError): return {}
+
+    def motion_set(self, k, v):
+        d = self.motion_read(); d[k] = v
+        os.makedirs(os.path.dirname(MOTION), exist_ok=True); json.dump(d, open(MOTION, 'w'), indent=1)
 
     def set_mode(self, m):
         self.iface.set_string('color-scheme', m); self.sync_mode()

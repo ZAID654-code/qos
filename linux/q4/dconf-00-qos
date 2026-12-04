@@ -53,7 +53,7 @@ night-light-temperature=uint32 4200
 sleep-inactive-ac-type='nothing'
 
 [org/gnome/shell]
-enabled-extensions=['qos@qos.os', 'qos-launcher@qos.os', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
+enabled-extensions=['qos@qos.os', 'qos-launcher@qos.os', 'qos-motion@qos.os', 'compiz-windows-effect@hermes83.github.com', 'CoverflowAltTab@palatis.blogspot.com', 'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'desktop-cube@schneegans.github.com', 'dash-to-panel@jderose9.github.com', 'user-theme@gnome-shell-extensions.gcampax.github.com', 'blur-my-shell@aunetx', 'ubuntu-appindicators@ubuntu.com', 'gsconnect@andyholmes.github.io', 'tiling-assistant@leleat-on-github', 'caffeine@patapon.info', 'GPaste@gnome-shell-extensions.gnome.org']
 favorite-apps=['org.gnome.Nautilus.desktop', 'firefox-esr.desktop', 'org.gnome.Ptyxis.desktop', 'org.gnome.TextEditor.desktop', 'org.gnome.Software.desktop', 'org.gnome.Weather.desktop', 'org.gnome.Calendar.desktop', 'org.gnome.Music.desktop', 'org.gnome.Gnote.desktop', 'org.gnome.SystemMonitor.desktop', 'org.gnome.Settings.desktop']
 welcome-dialog-last-shown-version='999'
 
@@ -129,7 +129,7 @@ name=''
 [org/gnome/shell/extensions/dash-to-panel]
 extension-version=9999
 show-apps-icon-file='/usr/share/pixmaps/qos-mark-bar.svg'
-show-apps-icon-side-padding=10
+show-apps-icon-side-padding=8
 panel-position='BOTTOM'
 panel-size=48
 panel-sizes='{"0":48}'
@@ -149,8 +149,8 @@ dot-style-focused='DASHES'
 dot-style-unfocused='DOTS'
 focus-highlight=false
 focus-highlight-opacity=18
-animate-appicon-hover=false
-animate-appicon-hover-animation-type='RIPPLE'
+animate-appicon-hover=true
+animate-appicon-hover-animation-type='SIMPLE'
 animate-app-switch=true
 animate-window-launch=true
 show-window-previews=true
@@ -176,6 +176,9 @@ dot-color-unfocused-3='#c8d0dc'
 dot-color-unfocused-4='#c8d0dc'
 dot-size=3
 window-preview-show-title=true
+animate-appicon-hover-animation-duration={'SIMPLE': 180, 'RIPPLE': 130, 'PLANK': 100}
+animate-appicon-hover-animation-travel={'SIMPLE': 0.32, 'RIPPLE': 0.40, 'PLANK': 0.0}
+animate-appicon-hover-animation-zoom={'SIMPLE': 1.14, 'RIPPLE': 1.25, 'PLANK': 2.0}
 
 [org/gnome/shell/extensions/arcmenu]
 update-notifier-enabled=false
