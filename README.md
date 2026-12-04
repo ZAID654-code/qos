@@ -12,7 +12,7 @@ unzip -o qos-switch.zip && cd qos-switch && bash install.sh
 ```
 Or download the zip in the browser, unzip, open a terminal in the `qos-switch` folder and run `bash install.sh`.
 
-It asks for your password once, takes a few minutes, then logs you out. Log back in: you're in QOS.
+It asks for your password once and takes a few minutes. It never logs you out: the look and apps apply right away, the glass bar and animations start next time you restart.
 
 ## What changes
 - QOS look: Manrope font, sky dynamic wallpaper, floating glass bar (Dash to Panel + QOS lens), QOS shell theme, lock screen

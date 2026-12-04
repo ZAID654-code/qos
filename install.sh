@@ -118,8 +118,6 @@ for d in Desktop Documents Downloads Pictures Music Videos; do mkdir -p "$HOME/$
 ok "Done"
 
 echo -e "\n${G}${B}QOS is installed.${X}"
-echo "Log out and back in to start QOS (GNOME loads the new extensions at login)."
-echo "Welcome opens on first login. Super+F = Index, Super+V = clipboard, Super+A = apps."
-echo "Changed your mind?  qos-switch-undo"
-read -r -p "Log out now? [Y/n] " a
-case "$a" in n|N) ;; *) gnome-session-quit --logout --no-prompt 2>/dev/null || gnome-session-quit --logout ;; esac
+echo "Font, wallpaper, theme, shortcuts and apps are active now. Nothing is closed, keep working."
+echo "The glass bar, animations and blur start the next time you restart or sign in (GNOME loads extensions at sign-in)."
+echo "Super+F = Index, Super+V = clipboard, Super+A = apps.   Changed your mind?  qos-switch-undo"
