@@ -26,14 +26,9 @@ class Launcher {
         this._backdrop.connect('button-press-event', () => { this.close(); return Clutter.EVENT_STOP; });
         this._backdrop.connect('touch-event', () => { this.close(); return Clutter.EVENT_STOP; });
 
-        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: 6 * 102 + 36, height: 560});
+        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: COLS * 110 + 44, height: 560});
         this.actor.set_pivot_point(0, 1);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
-        try {
-            const fx = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 0.8});
-            fx.radius = 48; fx.sigma = 24;
-            this.actor.add_effect_with_name('qos-blur', fx);
-        } catch (_e) { /* blur not available: tinted glass only */ }
 
         this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps', can_focus: true, x_expand: true});
         this._entry.clutter_text.connect('text-changed', () => this._fill());

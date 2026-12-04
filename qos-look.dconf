@@ -42,3 +42,6 @@ color-scheme='default'
 [org/gnome/shell/extensions/dash-to-panel]
 show-apps-icon-file='/usr/share/pixmaps/qos-mark-bar.svg'
 show-apps-icon-side-padding=8
+
+[org/gnome/shell/extensions/user-theme]
+name=''

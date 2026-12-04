@@ -6,7 +6,7 @@ from gi.repository import Gtk, Adw, Gio, GLib, Gdk
 
 HOME = os.path.expanduser('~')
 CONF = os.path.join(HOME, '.config/qos/lockscreen.json')
-USER_THEME = os.path.join(HOME, '.local/share/themes/QOS/gnome-shell/gnome-shell.css')
+USER_THEME = os.path.join(HOME, '.config/qos/shell.css')  # loaded live by the QOS extension, on top of any theme
 SYS_THEME = '/usr/share/themes/QOS/gnome-shell/gnome-shell.css'
 WALLS = '/usr/share/backgrounds/qos'
 DTP = '/org/gnome/shell/extensions/dash-to-panel/'
@@ -68,7 +68,6 @@ def load_lock():
 def lock_css(d):
     hide = 'color: transparent; font-size: 1px; padding: 0;'
     return f'''/* QOS Appearance: your lock screen (made in Appearance › Lock Screen) */
-@import url("file://{SYS_THEME}");
 .unlock-dialog-clock-time {{ font-size: {int(d['size'])}pt; font-weight: {int(d['weight'])}; color: {d['color']}; }}
 .unlock-dialog-clock-date {{ {'color: ' + d['color'] + ';' if d['date'] else hide} }}
 .unlock-dialog-clock-hint {{ {'' if d['hint'] else hide} }}
@@ -78,10 +77,7 @@ def lock_css(d):
 
 
 def reload_shell_theme():
-    k = '/org/gnome/shell/extensions/user-theme/name'
-    cur = dread(k) or "'QOS'"
-    dwrite(k, "''")
-    GLib.timeout_add(400, lambda: (dwrite(k, cur), False)[1])
+    pass  # the QOS extension watches ~/.config/qos/shell.css and reloads it by itself
 
 
 class Win(Adw.ApplicationWindow):

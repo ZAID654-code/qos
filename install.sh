@@ -54,24 +54,21 @@ sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flat
 step "Installing QOS (theme, wallpapers, animations, apps)"
 sudo cp -r --no-preserve=ownership "$HERE/files/." / || die "Copy failed"
 sudo chmod 755 /usr/local/bin/qos-* /usr/local/bin/code
-# Shell theme: build on THIS system's own GNOME theme (a GNOME 48 base is rejected by GNOME 46 -> Ubuntu look stays)
-QCSS=/usr/share/themes/QOS/gnome-shell/gnome-shell.css
-RES=/usr/share/gnome-shell/gnome-shell-theme.gresource
-BASE=""
-if command -v gresource >/dev/null && [ -f "$RES" ]; then
-  L=$(gresource list "$RES")
-  for c in gnome-shell-dark.css gnome-shell.css; do echo "$L" | grep -qx "/org/gnome/shell/theme/$c" && { BASE="resource:///org/gnome/shell/theme/$c"; break; }; done
-fi
-if [ -n "$BASE" ] && [ "$GV" != 48 ]; then
-  sudo sed -i "1,5s#@import url(\"[^\"]*\");#@import url(\"$BASE\");#" "$QCSS" && ok "Theme matched to GNOME $GV"
-fi
+# QOS look is a layer inside the QOS extension (works on top of Ubuntu Yaru or GNOME Adwaita), no theme swap needed
 # bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
-for z in "$HERE"/extras/*.zip; do
-  u=$(basename "$z" .zip); d=/usr/share/gnome-shell/extensions/$u
+qos_ext(){ # $1 = zip, $2 = uuid
+  local z="$1" u="$2" d=/usr/share/gnome-shell/extensions/$2
   if [ ! -d "$d" ] || [ -f "$d/.qos-bundled" ]; then
     sudo rm -rf "$d.new"; sudo mkdir -p "$d.new" && sudo unzip -qo "$z" -d "$d.new" && sudo touch "$d.new/.qos-bundled" \
     && { [ ! -d "$d.new/schemas" ] || sudo glib-compile-schemas "$d.new/schemas"; } && sudo rm -rf "$d" && sudo mv "$d.new" "$d" && sudo chmod -R a+rX "$d" && ok "$u"
   fi
+}
+for z in "$HERE"/extras/*.zip; do qos_ext "$z" "$(basename "$z" .zip)"; done
+# per-GNOME-version builds: extras/<uuid>/<version>.zip, take yours or the newest older one
+for dir in "$HERE"/extras/*/; do
+  u=$(basename "$dir"); pick=""
+  for v in $(ls "$dir" | sed 's/\.zip$//' | sort -n); do [ "$v" -le "$GV" ] && pick=$v; done
+  [ -n "$pick" ] && qos_ext "$dir$pick.zip" "$u"
 done
 sudo fc-cache -f >/dev/null 2>&1
 sudo updatedb >/dev/null 2>&1 &
@@ -100,11 +97,17 @@ if [ "$UPDATE" = 1 ]; then
   # switch on QOS parts that are new since your last update (nothing you turned off gets turned back on)
   CUR=$(gsettings get org.gnome.shell enabled-extensions)
   SEEN="$STATE/known-extensions"; touch "$SEEN"
-  for e in qos-launcher@qos.os; do
+  for e in qos-launcher@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com; do
     grep -qx "$e" "$SEEN" && continue
     echo "$e" >> "$SEEN"
     case "$CUR" in *"'$e'"*) ;; *) CUR=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$CUR" "$e"); ok "New: $e";; esac
   done
+  # one-time move to the LunariaOS bar (Dash to Panel) from other docks
+  if ! grep -qx "lunaria-bar-v1" "$SEEN"; then
+    echo lunaria-bar-v1 >> "$SEEN"
+    CUR=$(python3 -c "import ast,sys;l=[e for e in ast.literal_eval(sys.argv[1].replace('@as ','')) if e not in ('dash2dock-lite@icedman.github.com','dash-to-dock@micxgx.gmail.com','ubuntu-dock@ubuntu.com')];l+=[] if 'dash-to-panel@jderose9.github.com' in l else ['dash-to-panel@jderose9.github.com'];print(l)" "$CUR")
+    ok "Bar: QOS (LunariaOS-style) bar on, other docks off"
+  fi
   gsettings set org.gnome.shell enabled-extensions "$CUR"
   echo -e "\n${G}${B}QOS is up to date.${X} Restart to load updated animations and extensions."
   exit 0
@@ -115,7 +118,7 @@ dconf load / < "$HERE/qos-ubuntu.dconf"
 dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
-for e in qos@qos.os qos-launcher@qos.os compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
+for e in qos@qos.os qos-launcher@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
   has "$e" && EXT+=("'$e'") || warn "extension $e not available"
@@ -124,7 +127,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-echo qos-launcher@qos.os > "$STATE/known-extensions"
+printf "%s\n" qos-launcher@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com > "$STATE/known-extensions"
 FAV=()
 for a in org.gnome.Nautilus firefox_firefox firefox firefox-esr google-chrome org.gnome.Ptyxis org.gnome.Terminal org.gnome.TextEditor code \
          org.gnome.Software org.gnome.Weather org.gnome.Calendar org.gnome.Gnote org.gnome.SystemMonitor org.gnome.Settings; do

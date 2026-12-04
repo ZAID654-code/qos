@@ -3,12 +3,15 @@ import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
+import Gio from 'gi://Gio';
+import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {ActivityBar} from './activitybar.js';
 
 const f = v => Number(v) + 1e-4; // force float uniforms
+const QOS_GLASS = false; // lens on the bar; off because the bar is solid slate (saves GPU)
 
 const LensEffect = GObject.registerClass(class QosLensEffect extends Clutter.ShaderEffect {
     _init(source) { super._init(); this.set_shader_source(source); }
@@ -25,6 +28,10 @@ export default class QosExtension extends Extension {
         else
             Main.overview.hide();
         try { this._activity = new ActivityBar(); } catch (e) { logError(e, 'QOS activity bar'); }
+        this._userCss();
+        // Bar is solid LunariaOS slate now: the per-frame glass lens is off (lighter on GPU and battery).
+        this._glass = [];
+        if (!QOS_GLASS) return;
         try {
             this._src = new TextDecoder().decode(GLib.file_get_contents(this.path + '/lens.glsl')[1]);
         } catch (e) { logError(e, 'QOS glass'); return; }
@@ -34,13 +41,34 @@ export default class QosExtension extends Extension {
             if (global.dashToPanel?.panels) {
                 this._dtpId = global.dashToPanel.connect('panels-created', () => this._apply());
                 this._apply();
-                this._menuGlass();
+                /* menu glass removed: panels are solid slate now (it drew a square behind rounded menus) */
                 this._poll = 0;
                 return GLib.SOURCE_REMOVE;
             }
             if (++this._tries > 30) { this._poll = 0; return GLib.SOURCE_REMOVE; }
             return GLib.SOURCE_CONTINUE;
         });
+    }
+
+    // Your own styles from Appearance (lock screen designer): ~/.config/qos/shell.css, live-reloaded.
+    _userCss() {
+        this._cssFile = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'shell.css']));
+        const ctx = St.ThemeContext.get_for_stage(global.stage);
+        const load = () => {
+            const theme = ctx.get_theme();
+            if (!theme) return;
+            try { if (this._loadedOn === theme) theme.unload_stylesheet(this._cssFile); } catch (_e) {}
+            this._loadedOn = null;
+            if (this._cssFile.query_exists(null)) {
+                try { theme.load_stylesheet(this._cssFile); this._loadedOn = theme; } catch (e) { logError(e, 'QOS user css'); }
+            }
+        };
+        this._ctxId = ctx.connect('changed', () => { this._loadedOn = null; GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { load(); return GLib.SOURCE_REMOVE; }); });
+        try {
+            this._mon = this._cssFile.get_parent().monitor_directory(Gio.FileMonitorFlags.NONE, null);
+            this._monId = this._mon.connect('changed', (_m, f) => { if (f.get_basename() === 'shell.css') load(); });
+        } catch (_e) {}
+        load();
     }
 
     _apply() {
@@ -123,6 +151,10 @@ export default class QosExtension extends Extension {
         if (this._poll) GLib.source_remove(this._poll);
         if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId);
         this._activity?.destroy(); this._activity = null;
+        if (this._monId) { this._mon.disconnect(this._monId); this._mon.cancel(); this._monId = 0; }
+        if (this._ctxId) { St.ThemeContext.get_for_stage(global.stage).disconnect(this._ctxId); this._ctxId = 0; }
+        try { this._loadedOn?.unload_stylesheet(this._cssFile); } catch (_) {}
+        this._loadedOn = null;
         this._startId = this._poll = this._dtpId = 0;
         this._clear();
         for (const m of this._menus ?? []) {
