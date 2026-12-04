@@ -231,3 +231,12 @@
 .unlock-dialog .notification-banner, .unlock-dialog-notifications-container .notification {
   border-radius: 18px; background-color: rgba(30,36,46,0.70);
 }
+
+/* frosted glass (QOS Motion blurs what is behind): lighter, see-through slate */
+.quick-settings.qos-frosted, .datemenu-popover.qos-frosted {
+  background-gradient-direction: none;
+  background-color: rgba(34, 40, 52, 0.58);
+  border: 1px solid rgba(255,255,255,0.16);
+  box-shadow: none;
+}
+.datemenu-popover.qos-frosted { background-color: rgba(30, 36, 47, 0.88); }

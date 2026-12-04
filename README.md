@@ -26,6 +26,9 @@ the Daylight wallpaper (dawn, sky, dusk, starry midnight with slow fades); tuned
 - Lock screen: small date above a big clock, top-left; bold clock type
 - Orbit wallpaper for dark mode; Alt+Space opens search
 
+### Frosted glass (new)
+Quick settings and the calendar are real frosted glass now, like the launcher: whatever is behind them shows through, blurred.
+
 ### Desktop widgets and QOS Hub (new)
 Glass widgets on the desktop: big clock and date, live weather, CPU, memory, battery and disk.
 QOS Hub app: every tool as a button (copy text from screen, colour picker, screenshot, focus, timer, battery health and charge limit,
