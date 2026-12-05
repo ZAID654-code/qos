@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".3"/></filter></defs>
+<g filter="url(#s)"><rect x="24" y="10" width="80" height="108" rx="16" fill="#eef1f6"/></g><rect x="32" y="18" width="64" height="26" rx="6" fill="#a9d79a"/>
+<g fill="#3a3a3c"><rect x="32" y="52" width="14" height="12" rx="3"/><rect x="50" y="52" width="14" height="12" rx="3"/><rect x="68" y="52" width="14" height="12" rx="3"/>
+<rect x="32" y="68" width="14" height="12" rx="3"/><rect x="50" y="68" width="14" height="12" rx="3"/><rect x="68" y="68" width="14" height="12" rx="3"/>
+<rect x="32" y="84" width="14" height="12" rx="3"/><rect x="50" y="84" width="14" height="12" rx="3"/><rect x="68" y="84" width="14" height="12" rx="3"/>
+<rect x="32" y="100" width="32" height="10" rx="3"/><rect x="68" y="100" width="14" height="10" rx="3"/></g>
+<rect x="86" y="52" width="10" height="44" rx="3" fill="#3a3a3c"/><rect x="86" y="100" width="10" height="10" rx="3" fill="#ff6d1f"/></svg>

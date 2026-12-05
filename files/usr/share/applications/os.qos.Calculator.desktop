@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Calculator
+Comment=Small calculator
+Exec=qos-calc
+Icon=qos-calc
+Terminal=false
+Categories=Utility;Calculator;
+Keywords=calculator;calc;math;
+StartupWMClass=os.qos.Calculator

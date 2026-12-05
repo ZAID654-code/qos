@@ -1,4 +1,4 @@
-# QOS Beta 1.10 — 107 features
+# QOS Beta 1.11 — 109 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -128,3 +128,5 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 105. QOS Settings › About: rename device, model, processor, graphics, memory and disk bars
 106. Launcher footer: your picture and name, Files, QOS Settings, Power
 107. Split glass windows: Notes, Music and Settings as two floating rounded cards with the desktop between them
+108. Clock app: World Clock, Alarms, Stopwatch, Timer
+109. Calculator app with keyboard support

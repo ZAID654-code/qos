@@ -1,0 +1,303 @@
+#!/usr/bin/python3
+"""QOS Clock (c) 2026 Zaid. World Clock, Alarms, Stopwatch, Timer. Alarms ring with the window closed."""
+import gi, os, sys, json, time, subprocess
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Clock'
+DATA = os.path.join(GLib.get_user_config_dir(), 'qos', 'clock.json')
+CITIES = [('London', 'Europe/London'), ('New York', 'America/New_York'), ('Tokyo', 'Asia/Tokyo'), ('Dubai', 'Asia/Dubai'),
+          ('Paris', 'Europe/Paris'), ('Berlin', 'Europe/Berlin'), ('Los Angeles', 'America/Los_Angeles'), ('Sydney', 'Australia/Sydney'),
+          ('Amman', 'Asia/Amman'), ('Cairo', 'Africa/Cairo'), ('Riyadh', 'Asia/Riyadh'), ('Istanbul', 'Europe/Istanbul'),
+          ('Warsaw', 'Europe/Warsaw'), ('Madrid', 'Europe/Madrid'), ('Moscow', 'Europe/Moscow'), ('Mumbai', 'Asia/Kolkata'),
+          ('Singapore', 'Asia/Singapore'), ('Seoul', 'Asia/Seoul'), ('Toronto', 'America/Toronto'), ('São Paulo', 'America/Sao_Paulo')]
+DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+CSS = '''
+.ck-side-title { font-size: 26px; font-weight: 700; }
+.ck-big { font-size: 64px; font-weight: 300; font-feature-settings: "tnum"; }
+.ck-mid { font-size: 40px; font-weight: 400; font-feature-settings: "tnum"; }
+.ck-sub { opacity: 0.6; font-size: 14px; }
+.ck-row-t { font-size: 34px; font-weight: 400; font-feature-settings: "tnum"; }
+.ck-row-s { opacity: 0.6; font-size: 13px; }
+.ck-circle { min-width: 64px; min-height: 64px; border-radius: 999px; font-weight: 600; }
+.ck-lap { font-feature-settings: "tnum"; }
+'''
+
+
+def load():
+    try: return json.load(open(DATA))
+    except Exception: return {'cities': ['London', 'New York', 'Tokyo'], 'alarms': [{'h': 7, 'm': 0, 'on': True, 'days': [0, 1, 2, 3, 4], 'name': 'Alarm'},
+                                                                                     {'h': 8, 'm': 30, 'on': False, 'days': [5, 6], 'name': 'Weekend'}]}
+
+
+def save(d):
+    os.makedirs(os.path.dirname(DATA), exist_ok=True)
+    json.dump(d, open(DATA, 'w'))
+
+
+def notify(title, body):
+    try: subprocess.Popen(['notify-send', '-a', 'Clock', '-i', 'qos-clock', '-u', 'critical', title, body])
+    except OSError: pass
+    try: subprocess.Popen(['canberra-gtk-play', '-i', 'alarm-clock-elapsed'])
+    except OSError: pass
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Clock', default_width=900, default_height=600)
+        self.add_css_class('qos-split')
+        self.d = load(); self.sw_t0 = None; self.sw_acc = 0.0; self.laps = []
+        self.tm_left = 0; self.tm_end = None; self.tm_total = 0; self._fired = set()
+
+        self.nav = Gtk.ListBox(css_classes=['qs-nav'])
+        for key, label, icon in (('world', 'World Clock', 'qos-globe-symbolic'), ('alarms', 'Alarms', 'qos-alarm-symbolic'),
+                                 ('stop', 'Stopwatch', 'qos-stopwatch-symbolic'), ('timer', 'Timer', 'qos-timer-symbolic')):
+            r = Gtk.ListBoxRow(); r.key = key
+            b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0)); r.set_child(b)
+            self.nav.append(r)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='Clock', css_classes=['ck-side-title'], margin_start=10))
+        side.append(sh); side.append(self.nav)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_UP_DOWN, transition_duration=260, vexpand=True)
+        self.stack.add_named(self._world(), 'world'); self.stack.add_named(self._alarms(), 'alarms')
+        self.stack.add_named(self._stop(), 'stop'); self.stack.add_named(self._timer(), 'timer')
+        self.hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        self.ptitle = Gtk.Label(css_classes=['qs-ptitle']); self.hb.set_title_widget(self.ptitle)
+        self.add_btn = Gtk.Button(icon_name='list-add-symbolic', css_classes=['flat', 'circular'], tooltip_text='Add')
+        self.add_btn.connect('clicked', self._add)
+        self.hb.pack_start(self.add_btn); self.hb.pack_end(qos_winbuttons(self))
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
+        main.append(self.hb); main.append(self.stack)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
+        self.set_content(root)
+        self.nav.connect('row-selected', lambda _l, r: r and self.show(r.key))
+        start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer')), 'world')
+        i = ['world', 'alarms', 'stop', 'timer'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
+        GLib.timeout_add(50, self._tick)
+
+    def show(self, key):
+        self.stack.set_visible_child_name(key)
+        self.ptitle.set_label({'world': 'World Clock', 'alarms': 'Alarms', 'stop': 'Stopwatch', 'timer': 'Timer'}[key])
+        self.add_btn.set_visible(key in ('world', 'alarms'))
+
+    # ---------- world clock
+    def _world(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=10, margin_bottom=14)
+        self.w_time = Gtk.Label(css_classes=['ck-big']); self.w_date = Gtk.Label(css_classes=['ck-sub'])
+        top.append(self.w_time); top.append(self.w_date); box.append(top)
+        self.w_list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        box.append(Gtk.ScrolledWindow(child=self.w_list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self._fill_world(); return box
+
+    def _fill_world(self):
+        self.w_list.remove_all(); self.w_rows = []
+        tzs = dict(CITIES)
+        for c in self.d['cities']:
+            if c not in tzs: continue
+            r = Gtk.ListBoxRow(activatable=False); b = Gtk.Box(spacing=12)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+            v.append(Gtk.Label(label=c, xalign=0, css_classes=['heading']))
+            sub = Gtk.Label(xalign=0, css_classes=['ck-row-s']); v.append(sub)
+            t = Gtk.Label(css_classes=['ck-row-t']); b.append(v); b.append(t)
+            rm = Gtk.Button(icon_name='user-trash-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Remove')
+            rm.connect('clicked', lambda _b, c=c: (self.d['cities'].remove(c), save(self.d), self._fill_world())); b.append(rm)
+            r.set_child(b); self.w_list.append(r); self.w_rows.append((GLib.TimeZone.new_identifier(tzs[c]), t, sub))
+
+    # ---------- alarms
+    def _alarms(self):
+        self.a_list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE, margin_top=6)
+        self._fill_alarms()
+        return Gtk.ScrolledWindow(child=self.a_list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def _fill_alarms(self):
+        self.a_list.remove_all()
+        for i, a in enumerate(self.d['alarms']):
+            r = Gtk.ListBoxRow(activatable=False); b = Gtk.Box(spacing=12)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+            v.append(Gtk.Label(label=f"{a['h']:02d}:{a['m']:02d}", xalign=0, css_classes=['ck-row-t']))
+            days = a.get('days', [])
+            rep = 'Every day' if len(days) == 7 else 'Weekdays' if days == [0, 1, 2, 3, 4] else 'Weekends' if days == [5, 6] else \
+                ', '.join(DAYS[x] for x in days) if days else 'Once'
+            v.append(Gtk.Label(label=f"{a.get('name', 'Alarm')} · Repeat: {rep}", xalign=0, css_classes=['ck-row-s']))
+            b.append(v)
+            sw = Gtk.Switch(active=a['on'], valign=Gtk.Align.CENTER)
+            sw.connect('notify::active', lambda w, _p, a=a: (a.__setitem__('on', w.get_active()), save(self.d)))
+            rm = Gtk.Button(icon_name='user-trash-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER)
+            rm.connect('clicked', lambda _b, i=i: (self.d['alarms'].pop(i), save(self.d), self._fill_alarms()))
+            b.append(rm); b.append(sw); r.set_child(b); self.a_list.append(r)
+
+    def _add(self, *_):
+        if self.stack.get_visible_child_name() == 'world':
+            d = Adw.AlertDialog(heading='Add a city')
+            dd = Gtk.DropDown.new_from_strings([c for c, _t in CITIES if c not in self.d['cities']] or ['—'])
+            d.set_extra_child(dd); d.add_response('cancel', 'Cancel'); d.add_response('add', 'Add')
+            d.set_response_appearance('add', Adw.ResponseAppearance.SUGGESTED)
+            def resp(_d, r):
+                it = dd.get_selected_item()
+                if r == 'add' and it and it.get_string() != '—':
+                    self.d['cities'].append(it.get_string()); save(self.d); self._fill_world()
+            d.connect('response', resp); d.present(self); return
+        d = Adw.AlertDialog(heading='New alarm')
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        tb = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        hs = Gtk.SpinButton.new_with_range(0, 23, 1); ms = Gtk.SpinButton.new_with_range(0, 59, 1)
+        now = GLib.DateTime.new_now_local(); hs.set_value(now.get_hour()); ms.set_value(now.get_minute())
+        for s in (hs, ms): s.set_orientation(Gtk.Orientation.VERTICAL); s.add_css_class('ck-mid')
+        tb.append(hs); tb.append(Gtk.Label(label=':', css_classes=['ck-mid'])); tb.append(ms); box.append(tb)
+        db = Gtk.Box(spacing=4, halign=Gtk.Align.CENTER); toggles = []
+        for i, n in enumerate(DAYS):
+            t = Gtk.ToggleButton(label=n[0], css_classes=['circular'], active=i < 5); db.append(t); toggles.append(t)
+        box.append(db)
+        name = Gtk.Entry(placeholder_text='Name', text='Alarm'); box.append(name)
+        d.set_extra_child(box); d.add_response('cancel', 'Cancel'); d.add_response('add', 'Add')
+        d.set_response_appearance('add', Adw.ResponseAppearance.SUGGESTED)
+        def resp(_d, r):
+            if r != 'add': return
+            self.d['alarms'].append({'h': int(hs.get_value()), 'm': int(ms.get_value()), 'on': True,
+                                     'days': [i for i, t in enumerate(toggles) if t.get_active()], 'name': name.get_text() or 'Alarm'})
+            self.d['alarms'].sort(key=lambda a: (a['h'], a['m'])); save(self.d); self._fill_alarms()
+        d.connect('response', resp); d.present(self)
+
+    # ---------- stopwatch
+    def _stop(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=30)
+        self.s_lbl = Gtk.Label(label='00:00.00', css_classes=['ck-big'])
+        btns = Gtk.Box(spacing=24, halign=Gtk.Align.CENTER)
+        self.s_go = Gtk.Button(label='Start', css_classes=['ck-circle', 'suggested-action'])
+        self.s_lap = Gtk.Button(label='Reset', css_classes=['ck-circle'])
+        self.s_go.connect('clicked', self._s_toggle); self.s_lap.connect('clicked', self._s_lap)
+        btns.append(self.s_lap); btns.append(self.s_go)
+        self.s_list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        box.append(self.s_lbl); box.append(btns)
+        box.append(Gtk.ScrolledWindow(child=self.s_list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        return box
+
+    def _s_elapsed(self): return self.sw_acc + (time.monotonic() - self.sw_t0 if self.sw_t0 else 0)
+
+    def _s_toggle(self, *_):
+        if self.sw_t0: self.sw_acc = self._s_elapsed(); self.sw_t0 = None
+        else: self.sw_t0 = time.monotonic()
+        run = self.sw_t0 is not None
+        self.s_go.set_label('Stop' if run else 'Start'); self.s_lap.set_label('Lap' if run else 'Reset')
+        self.s_go.set_css_classes(['ck-circle', 'destructive-action' if run else 'suggested-action'])
+
+    def _s_lap(self, *_):
+        if self.sw_t0:
+            t = self._s_elapsed(); prev = self.laps[-1] if self.laps else 0; self.laps.append(t)
+            r = Gtk.ListBoxRow(activatable=False); b = Gtk.Box()
+            b.append(Gtk.Label(label=f'Lap {len(self.laps)}', hexpand=True, xalign=0))
+            b.append(Gtk.Label(label=fmt(t - prev), css_classes=['ck-lap'])); r.set_child(b); self.s_list.prepend(r)
+        else:
+            self.sw_acc = 0; self.laps = []; self.s_list.remove_all(); self.s_lbl.set_label('00:00.00')
+
+    # ---------- timer
+    def _timer(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=24, halign=Gtk.Align.CENTER)
+        self.t_lbl = Gtk.Label(label='05:00', css_classes=['ck-big'])
+        self.t_bar = Gtk.ProgressBar(fraction=0, width_request=320)
+        presets = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        for m in (1, 3, 5, 10, 15, 30):
+            b = Gtk.Button(label=f'{m} min', css_classes=['qs-pill']); b.connect('clicked', lambda _b, m=m: self._t_set(m * 60)); presets.append(b)
+        btns = Gtk.Box(spacing=24, halign=Gtk.Align.CENTER)
+        self.t_go = Gtk.Button(label='Start', css_classes=['ck-circle', 'suggested-action']); self.t_go.connect('clicked', self._t_toggle)
+        rs = Gtk.Button(label='Reset', css_classes=['ck-circle']); rs.connect('clicked', lambda *_: self._t_set(self.tm_total or 300))
+        btns.append(rs); btns.append(self.t_go)
+        for w in (self.t_lbl, self.t_bar, presets, btns): box.append(w)
+        self._t_set(300); return box
+
+    def _t_set(self, secs):
+        self.tm_total = secs; self.tm_left = secs; self.tm_end = None
+        self.t_lbl.set_label(f'{secs // 60:02d}:{secs % 60:02d}'); self.t_bar.set_fraction(0)
+        self.t_go.set_label('Start'); self.t_go.set_css_classes(['ck-circle', 'suggested-action'])
+
+    def _t_toggle(self, *_):
+        if self.tm_end: self.tm_left = max(0, self.tm_end - time.monotonic()); self.tm_end = None
+        else: self.tm_end = time.monotonic() + (self.tm_left or self.tm_total)
+        run = self.tm_end is not None
+        self.t_go.set_label('Pause' if run else 'Start'); self.t_go.set_css_classes(['ck-circle', 'destructive-action' if run else 'suggested-action'])
+
+    # ---------- tick
+    def _tick(self):
+        now = GLib.DateTime.new_now_local()
+        vis = self.get_visible() and self.stack.get_visible_child_name()
+        if vis == 'world':
+            self.w_time.set_label(now.format('%H:%M:%S')); self.w_date.set_label(now.format('%A, %d %B %Y'))
+            for tz, lbl, sub in self.w_rows:
+                t = now.to_timezone(tz); lbl.set_label(t.format('%H:%M'))
+                diff = (t.get_utc_offset() - now.get_utc_offset()) // 3600000000
+                day = 'Today' if t.get_day_of_year() == now.get_day_of_year() else ('Tomorrow' if (t.get_day_of_year() - now.get_day_of_year()) % 365 == 1 else 'Yesterday')
+                sub.set_label(f'{day}, {"+" if diff >= 0 else ""}{diff} h')
+        if self.sw_t0 and vis == 'stop': self.s_lbl.set_label(fmt(self._s_elapsed()))
+        if self.tm_end:
+            left = max(0, self.tm_end - time.monotonic())
+            self.t_lbl.set_label(f'{int(left) // 60:02d}:{int(left) % 60:02d}')
+            self.t_bar.set_fraction(1 - left / max(1, self.tm_total))
+            if left <= 0:
+                self._t_set(self.tm_total); notify('Timer done', f'{self.tm_total // 60} min timer finished'); self.present()
+        key = now.format('%Y%m%d%H%M')
+        if now.get_second() < 2 and key not in self._fired:
+            wd = now.get_day_of_week() - 1
+            for a in self.d['alarms']:
+                if a['on'] and a['h'] == now.get_hour() and a['m'] == now.get_minute() and (not a.get('days') or wd in a['days']):
+                    self._fired.add(key); notify(a.get('name', 'Alarm'), f"{a['h']:02d}:{a['m']:02d}"); self.present()
+                    if not a.get('days'): a['on'] = False; save(self.d); self._fill_alarms()
+        return True
+
+
+def fmt(t):
+    return f'{int(t // 60):02d}:{t % 60:05.2f}'
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def do_command_line(self, cl):
+        self.activate(); return 0
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+        self.hold()  # alarms ring with the window closed
+
+    def do_activate(self):
+        w = self.get_active_window()
+        if not w:
+            w = Win(self); w.connect('close-request', lambda *_: (w.set_visible(False), True)[1])
+        w.present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

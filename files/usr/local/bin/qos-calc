@@ -1,0 +1,116 @@
+#!/usr/bin/python3
+"""QOS Calculator (c) 2026 Zaid. Small, glassy, keyboard friendly."""
+import gi, sys, re
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gio, Gdk
+
+CSS = '''
+window.qcalc { background: none; box-shadow: none; }
+.qc-frame { background: rgba(243,246,250,0.97); border-radius: 22px; padding: 8px 10px 10px; box-shadow: 0 14px 40px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.4); }
+.qc-title { font-weight: 500; font-size: 15px; }
+.qc-frame headerbar { background: none; box-shadow: none; min-height: 34px; }
+.qc-frame headerbar button { min-width: 28px; min-height: 28px; padding: 0; background: none; }
+.qc-frame headerbar button image { color: #111; -gtk-icon-size: 18px; }
+.qc-lcd { background: #a9d79a; border-radius: 10px; padding: 8px 12px; min-height: 92px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.18); color: #142010; }
+.qc-expr { font-family: "DS-Digital", "DejaVu Sans Mono", monospace; font-size: 18px; font-weight: 700; }
+.qc-res { font-family: "DS-Digital", "DejaVu Sans Mono", monospace; font-size: 30px; font-weight: 800; }
+.qc-key { background: #3a3a3c; color: white; border-radius: 9px; min-height: 44px; min-width: 60px; font-size: 20px; font-weight: 500;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 3px rgba(0,0,0,0.35); transition: background 120ms ease; }
+.qc-key:hover { background: #4a4a4d; }
+.qc-key:active { background: #2a2a2c; }
+.qc-eq { background: #ff6d1f; }
+.qc-eq:hover { background: #ff8340; }
+'''
+
+
+def evaluate(expr):
+    e = expr.replace('×', '*').replace('÷', '/').replace('−', '-').replace(',', '.')
+    e = re.sub(r'(\d+(?:\.\d+)?)%', r'(\1/100)', e)
+    if not re.fullmatch(r'[\d.+\-*/() ]*', e) or not e.strip() or '**' in e or len(e) > 200: return None
+    try:
+        v = eval(compile(e, '<calc>', 'eval'), {'__builtins__': {}}, {})  # only digits and + - * / ( ) reach here
+    except Exception: return None
+    if isinstance(v, float):
+        if v != v or v in (float('inf'), float('-inf')): return None
+        v = round(v, 10)
+        if v == int(v) and abs(v) < 1e15: v = int(v)
+    try: return str(v)
+    except ValueError: return None
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Calculator', default_width=300, default_height=430, resizable=False)
+        self.add_css_class('qcalc'); self.expr = ''; self.res = '0'
+        frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qc-frame'], margin_start=8, margin_end=8, margin_top=8, margin_bottom=8)
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        hb.set_title_widget(Gtk.Label(label='Calculator', css_classes=['qc-title']))
+        menu = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat'])
+        pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        cp = Gtk.Button(label='Copy result', css_classes=['flat']); cp.connect('clicked', lambda *_: (pop.popdown(), self.get_clipboard().set(self.res)))
+        pv.append(cp); pop.set_child(pv); menu.set_popover(pop); hb.pack_start(menu)
+        for icon, fn in (('window-close-symbolic', self.close), ('window-minimize-symbolic', self.minimize)):
+            b = Gtk.Button(icon_name=icon); b.connect('clicked', lambda *_a, f=fn: f()); hb.pack_end(b)
+        frame.append(hb)
+        lcd = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qc-lcd'])
+        self.l_expr = Gtk.Label(xalign=0, css_classes=['qc-expr'], ellipsize=3)
+        self.l_res = Gtk.Label(xalign=1, css_classes=['qc-res'], vexpand=True, valign=Gtk.Align.END, ellipsize=1)
+        lcd.append(self.l_expr); lcd.append(self.l_res); frame.append(lcd)
+        g = Gtk.Grid(row_spacing=7, column_spacing=7, row_homogeneous=True, column_homogeneous=True)
+        keys = [['%', 'CE', 'C', '⌫'], ['7', '8', '9', '×'], ['4', '5', '6', '−'], ['1', '2', '3', '+'], ['±', '0', '.', '=']]
+        for r, row in enumerate(keys):
+            for c, k in enumerate(row):
+                b = Gtk.Button(label=k, css_classes=['qc-key'] + (['qc-eq'] if k == '=' else []))
+                b.connect('clicked', lambda _b, k=k: self.press(k)); g.attach(b, c, r, 1, 1)
+        frame.append(g); self.set_content(frame)
+        kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
+        self._show()
+
+    def _key(self, _c, kv, _code, st):
+        ch = chr(Gdk.keyval_to_unicode(kv)) if Gdk.keyval_to_unicode(kv) else ''
+        name = Gdk.keyval_name(kv) or ''
+        if st & Gdk.ModifierType.CONTROL_MASK and ch.lower() == 'c': self.get_clipboard().set(self.res); return True
+        m = {'*': '×', '/': '÷', '-': '−', '+': '+', '%': '%', '.': '.', ',': '.', '=': '=', '(': '(', ')': ')'}
+        if ch.isdigit(): self.press(ch)
+        elif ch in m: self.press(m[ch])
+        elif name in ('Return', 'KP_Enter'): self.press('=')
+        elif name == 'BackSpace': self.press('⌫')
+        elif name == 'Escape': self.press('C')
+        elif name == 'Delete': self.press('CE')
+        else: return False
+        return True
+
+    def press(self, k):
+        if k == 'C': self.expr = ''; self.res = '0'
+        elif k == 'CE': self.expr = re.sub(r'[\d.]+$', '', self.expr)
+        elif k == '⌫': self.expr = self.expr[:-1]
+        elif k == '=':
+            v = evaluate(self.expr)
+            if v is not None: self.res = v; self.expr = v
+            else: self.res = 'Error'
+        elif k == '±':
+            m = re.search(r'(-?)([\d.]+)$', self.expr)
+            if m: self.expr = self.expr[:m.start()] + ('' if m.group(1) else '-') + m.group(2)
+        else:
+            if k in '+−×÷' and self.expr and self.expr[-1] in '+−×÷': self.expr = self.expr[:-1]
+            self.expr += k
+            v = evaluate(self.expr)
+            if v is not None: self.res = v
+        self._show()
+
+    def _show(self):
+        self.l_expr.set_label(self.expr or ' '); self.l_res.set_label(self.res)
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id='os.qos.Calculator', flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
+
+    def do_activate(self): (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))
