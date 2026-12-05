@@ -418,3 +418,40 @@
   background-color: rgba(30, 50, 60, 0.55); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; }
 .qos-lock-layout-classic .user-widget-label, .qos-lock-layout-classic .qos-lock-user .user-widget-label { font-size: 11.5pt; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.3); }
 .unlock-dialog .qos-lock-round { width: 56px; height: 56px; background-color: rgba(20, 30, 40, 0.45); border: 1px solid rgba(255,255,255,0.25); }
+
+/* ===== 1.18 quick settings like the reference: round pills, the arrow is its own half-pill, thick blue sliders ===== */
+.quick-settings { border-radius: 34px; padding: 18px; }
+.quick-settings-grid { spacing-rows: 12px; spacing-columns: 12px; }
+.quick-toggle, .quick-toggle-has-menu { border-radius: 999px; min-height: 52px; }
+.quick-toggle { border: none; padding: 0 18px; }
+.quick-toggle .quick-toggle-title { font-weight: 600; font-size: 15px; }
+.quick-toggle .quick-toggle-subtitle { font-weight: 400; font-size: 13px; }
+.quick-toggle .quick-toggle-icon { icon-size: 20px; }
+.quick-toggle-has-menu .quick-toggle:ltr { border-radius: 999px 0 0 999px; border: none; }
+.quick-toggle-has-menu .quick-toggle:ltr:last-child { border-radius: 999px; }
+.quick-toggle-has-menu .quick-toggle-menu-button:ltr { border-radius: 0 999px 999px 0; border: none; margin-left: 3px; min-width: 46px; }
+.quick-toggle-has-menu .quick-toggle-separator { width: 0; background-color: transparent; }
+.quick-toggle:checked, .quick-toggle:checked:focus { background-color: #2f7cf6; color: #ffffff; }
+.quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #2463d6; color: #ffffff; }
+.quick-slider .slider { -barlevel-height: 26px; -barlevel-active-background-color: #2f7cf6; -slider-handle-radius: 13px; -slider-handle-border-width: 0; color: #20242c; }
+.quick-slider .icon-button { padding: 6px; }
+.quick-settings-system-item .icon-button, .quick-settings .icon-button { border-radius: 999px; min-width: 40px; min-height: 40px; }
+
+/* light mode quick settings (reference): frosted light grey panel, grey pills, dark text */
+.qos-light .quick-settings { background-color: rgba(214, 214, 220, 0.94); color: #1b1d22; border: 1px solid rgba(255,255,255,0.6); }
+.qos-light .quick-toggle, .qos-light .quick-toggle-has-menu .quick-toggle-menu-button { background-color: rgba(0,0,0,0.08); color: #1b1d22; }
+.qos-light .quick-toggle:hover, .qos-light .quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: rgba(0,0,0,0.12); color: #1b1d22; }
+.qos-light .quick-toggle-has-menu .quick-toggle-menu-button { background-color: rgba(0,0,0,0.14); }
+.qos-light .quick-toggle .quick-toggle-subtitle { color: rgba(27,29,34,0.7); }
+.qos-light .quick-toggle:checked .quick-toggle-subtitle { color: rgba(255,255,255,0.85); }
+.qos-light .quick-slider .slider { -barlevel-background-color: rgba(0,0,0,0.10); color: #20242c; }
+.qos-light .quick-settings .icon-button, .qos-light .quick-settings-system-item .icon-button, .qos-light .quick-settings .button { background-color: rgba(0,0,0,0.08); color: #1b1d22; }
+.qos-light .quick-settings StIcon, .qos-light .quick-settings StLabel { color: inherit; }
+.qos-light .quick-toggle:checked StIcon, .qos-light .quick-toggle:checked StLabel, .qos-light .quick-toggle-menu-button:checked StIcon { color: #ffffff; }
+
+/* dark mode quick settings (reference video): deep navy panel */
+.quick-settings { background-color: rgba(22, 32, 54, 0.94); color: #f4f7fb; }
+.quick-toggle-has-menu .quick-toggle-menu-button { background-color: rgba(255,255,255,0.12); }
+.quick-slider .slider { -barlevel-background-color: rgba(255,255,255,0.12); color: #ffffff; }
+.qos-light .quick-toggle:checked, .qos-light .quick-toggle:checked:hover { background-color: #2f7cf6; color: #ffffff; }
+.qos-light .quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #2463d6; color: #ffffff; }

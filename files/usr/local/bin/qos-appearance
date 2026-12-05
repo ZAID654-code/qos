@@ -127,13 +127,12 @@ def theme_css(pal):
 .popup-menu-content, .candidate-popup-content, .datemenu-popover, .modal-dialog, .switcher-list, .osd-window,
 .end-session-dialog, .polkit-dialog, .run-dialog, .app-folder-dialog, .notification-banner, .qos-island .notification-banner {{
   background-gradient-start: rgba({r + 8},{g + 8},{b + 10},0.97); background-gradient-end: rgba({r},{g},{b},0.97); background-color: rgb({r},{g},{b}); }}
-.quick-settings, .qos-frosted {{ background-color: rgba({r},{g},{b},0.58); }}
-.qos-launcher {{ background-color: rgba({r + 10},{g + 10},{b + 14},0.52); }}
+.qos-frosted {{ background-color: rgba({r},{g},{b},0.58); }}
 .qos-widget {{ background-gradient-start: rgba({r + 8},{g + 8},{b + 12},0.62); background-gradient-end: rgba({r},{g},{b},0.62); }}
 .message {{ background-color: rgba({r + 14},{g + 14},{b + 18},1); }}
 .quick-toggle:checked, .quick-menu-toggle .quick-toggle:checked, .quick-menu-toggle:checked .quick-toggle-arrow,
 .qos-w-fill, .calendar-today, .calendar .calendar-today, .qos-dnd-pill:checked {{ background-color: {acc}; }}
-.quick-toggle:checked {{ box-shadow: 0 6px 18px rgba({ar},{ag},{ab},0.40); }}
+
 
 .slider {{ -barlevel-active-background-color: {acc}; -slider-handle-border-color: {acc}; }}
 .login-dialog-prompt-entry:focus {{ border-color: rgba({ar},{ag},{ab},0.75); }}

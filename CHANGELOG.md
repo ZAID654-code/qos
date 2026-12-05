@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.18
+- **Quick settings like the reference**: round pill tiles, the arrow is its own half-pill next to them, bigger tiles and text, thick blue sliders, round buttons. In light mode the panel turns light grey with grey pills and dark text (GNOME keeps it dark otherwise); in dark mode it is deep navy.
+- Themes no longer tint the quick settings or the launcher, so both keep the reference colours.
+
 ## 1.17
 - Lock screen tuned side by side with the reference: same clock and date size, "Enter password" pill size and colour, bigger round settings/power buttons, no keyboard-layout label in the top-right (Wi-Fi + battery % only).
 - Battery percentage shown in the bar.
