@@ -67,3 +67,8 @@
 .qos-app:hover .qos-app-label { text-shadow: 0 2px 8px rgba(0,0,0,0.45); }
 .qos-chip { min-width: 0; }
 .qos-chip-scroll { -st-hfade-offset: 36px; }
+.qos-quick-icon { color: rgba(255,255,255,0.85); }
+.qos-quick-icon.accent { color: #7db4ff; }
+.qos-quick-title { color: #ffffff; font-size: 13px; font-weight: 600; }
+.qos-quick-title.big { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
+.qos-quick { background-color: rgba(255,255,255,0.06); }

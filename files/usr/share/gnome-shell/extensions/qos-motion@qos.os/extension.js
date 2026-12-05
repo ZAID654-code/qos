@@ -250,6 +250,52 @@ export default class QosMotion extends Extension {
                 d.add_child(chips);
                 chips.opacity = 0;
             });
+            // 3a+. now playing on the lock screen: title + play/pause/skip, in a glass pill under the chips
+            let media = null;
+            guard('lock media', () => {
+                const names = Gio.DBus.session.call_sync('org.freedesktop.DBus', '/org/freedesktop/DBus', 'org.freedesktop.DBus', 'ListNames',
+                    null, null, Gio.DBusCallFlags.NONE, 800, null).deep_unpack()[0].filter(n => n.startsWith('org.mpris.MediaPlayer2.'));
+                let player = null;
+                for (const n of names) {
+                    const pr = Gio.DBusProxy.new_for_bus_sync(Gio.BusType.SESSION, Gio.DBusProxyFlags.NONE, null, n, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', null);
+                    const st = pr.get_cached_property('PlaybackStatus')?.unpack();
+                    if (st === 'Playing' || (st === 'Paused' && !player)) player = pr;
+                    if (st === 'Playing') break;
+                }
+                if (!player) return;
+                media = new St.BoxLayout({style_class: 'qos-lock-media', reactive: true});
+                media.add_child(new St.Icon({icon_name: 'audio-x-generic-symbolic', style_class: 'qos-lock-chip-icon', y_align: Clutter.ActorAlign.CENTER}));
+                const title = new St.Label({style_class: 'qos-lock-media-title', y_align: Clutter.ActorAlign.CENTER});
+                media.add_child(title);
+                const btn = (icon, method) => {
+                    const b = new St.Button({style_class: 'qos-lock-media-btn', can_focus: true, child: new St.Icon({icon_name: icon, icon_size: 16})});
+                    b.connect('clicked', () => player.call(method, null, Gio.DBusCallFlags.NONE, -1, null, null));
+                    media.add_child(b); return b;
+                };
+                btn('media-skip-backward-symbolic', 'Previous');
+                const pp = btn('media-playback-pause-symbolic', 'PlayPause');
+                btn('media-skip-forward-symbolic', 'Next');
+                const sync = () => {
+                    const md = player.get_cached_property('Metadata')?.deep_unpack() ?? {};
+                    const t = md['xesam:title']?.unpack?.() ?? md['xesam:title'] ?? '';
+                    const a = md['xesam:artist']?.deep_unpack?.()?.[0] ?? '';
+                    title.text = (a ? `${t} · ${a}` : t) || 'Playing';
+                    const playing = player.get_cached_property('PlaybackStatus')?.unpack() === 'Playing';
+                    pp.child.icon_name = playing ? 'media-playback-pause-symbolic' : 'media-playback-start-symbolic';
+                };
+                sync();
+                const id = player.connect('g-properties-changed', sync);
+                media.connect('destroy', () => player.disconnect(id));
+                d.add_child(media);
+                media.opacity = 0;
+            });
+            const placeMedia = () => {
+                if (!media || !clock || clock._qosTx === undefined) return;
+                const m = mon();
+                const [, cy] = clock.get_transformed_position();
+                const y = chips ? chips.y + chips.height + 12 : cy + clock.height + 14;
+                media.set_position(m.x + Math.round((m.width - media.width) / 2), Math.round(y));
+            };
             const placeChips = () => {
                 if (!chips || !clock || clock._qosTx === undefined) return;
                 const m = mon();
@@ -264,7 +310,7 @@ export default class QosMotion extends Extension {
                 const [nx, ny] = nb.get_transformed_position();
                 const [, cy] = clock.get_transformed_position();
                 nb._qosTx = nb.translation_x + (centered ? m.x + Math.round((m.width - nb.width) / 2) : m.x + 48) - nx;
-                nb._qosTy = nb.translation_y + (cy + clock.height + 20 + (chips ? chips.height + 18 : 0)) - ny;
+                nb._qosTy = nb.translation_y + (cy + clock.height + 20 + (chips ? chips.height + 18 : 0) + (media ? media.height + 14 : 0)) - ny;
                 nb.translation_x = nb._qosTx; nb.translation_y = nb._qosTy;
             };
             const fix = () => {
@@ -312,7 +358,7 @@ export default class QosMotion extends Extension {
                 };
             });
             for (const a of [clock, prompt, d._stack, d._notificationsBox]) if (a) a.connect('notify::allocation', () =>
-                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeNotes(); }); return GLib.SOURCE_REMOVE; }));
+                GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeMedia(); placeNotes(); }); return GLib.SOURCE_REMOVE; }));
 
             // 4. avatar + name in one row above a slim password pill
             guard('lock user row', () => {
@@ -370,12 +416,13 @@ export default class QosMotion extends Extension {
                 if (typeof d._showPrompt === 'function') d._showPrompt();
             });
             GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
-                guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeNotes(); });
+                guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeMedia(); placeNotes(); });
                 if (clock) { clock.opacity = 0; clock.ease({opacity: 255, delay: 80, duration: 600, mode: SETTLE}); }
                 if (chips) {   // chips float up one by one
                     chips.opacity = 255;
                     chips.get_children().forEach((c, i) => { c.opacity = 0; c.translation_y = 14; c.ease({opacity: 255, translation_y: 0, delay: 260 + i * 90, duration: 520, mode: SETTLE}); });
                 }
+                if (media) { media.translation_y = 16; media.ease({opacity: 255, translation_y: 0, delay: 520, duration: 520, mode: SETTLE}); }
                 const card = d._authPrompt;
                 if (card && qosl) { card.set_pivot_point(0.5, 1); card.set_scale(0.92, 0.92); card.ease({scale_x: 1, scale_y: 1, delay: 180, duration: 560, mode: SPRING}); }
                 return GLib.SOURCE_REMOVE;

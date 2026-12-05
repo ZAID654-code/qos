@@ -340,3 +340,10 @@
 .qos-lock-layout-qos .qos-lock-round { border-radius: 999px; }
 /* unlock: the halo ring that bursts from the sign-in card */
 .qos-unlock-ring { border-radius: 999px; border: 3px solid rgba(170,200,255,0.95); box-shadow: 0 0 40px rgba(120,170,255,0.65); background-color: rgba(120,170,255,0.06); }
+/* lock screen: now playing */
+.qos-lock-media { spacing: 10px; padding: 6px 8px 6px 16px; border-radius: 999px; color: #ffffff;
+  background-color: rgba(14,18,30,0.40); border: 1px solid rgba(255,255,255,0.16); border-top-color: rgba(255,255,255,0.30); }
+.qos-lock-media-title { font-size: 11pt; font-weight: 700; max-width: 360px; }
+.qos-lock-media-btn { border-radius: 999px; padding: 7px; color: #ffffff; }
+.qos-lock-media-btn:hover { background-color: rgba(255,255,255,0.14); }
+.qos-lock-media-btn:active { background-color: rgba(255,255,255,0.24); }

@@ -8,6 +8,8 @@
 - **Unread badge** pops when a notification arrives; the **music capsule** bumps and the title slides in on a new song.
 - Taskbar: app icons animate on launch and when switching apps.
 - The gear button in quick settings now opens **QOS Settings**.
+- **Launcher answers**: type a sum (`12*(3+4)`, `2^10`, `15%`) and get the result, click to copy; when no app matches, "Search the web" opens your browser.
+- **Lock screen now playing**: the song and artist with previous / play-pause / next, in a glass pill under the clock.
 
 ## New in Beta 1: real animations
 - **Unlock**: after your password, a glowing halo ring bursts out of the sign-in card, the lock screen flies past you and the desktop settles in.

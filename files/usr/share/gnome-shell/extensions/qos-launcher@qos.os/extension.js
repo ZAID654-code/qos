@@ -35,6 +35,24 @@ function frost(actor, shaderPath) {
     } catch (e) { console.warn('QOS launcher glass: ' + e.message); }
 }
 
+function calc(src) {
+    const s = src.replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
+    if (!/^[-+*/%^().0-9]+$/.test(s) || !/[-+*/%^]/.test(s.replace(/^-/, '')) || !/\d/.test(s)) return null;
+    let i = 0;
+    const peek = () => s[i];
+    const num = () => {
+        if (peek() === '(') { i++; const v = add(); if (s[i++] !== ')') throw 0; return v; }
+        if (peek() === '-') { i++; return -num(); }
+        if (peek() === '+') { i++; return num(); }
+        const m = /^\d*\.?\d+/.exec(s.slice(i)); if (!m) throw 0; i += m[0].length; return parseFloat(m[0]);
+    };
+    const pow = () => { const b = num(); if (peek() === '^') { i++; return Math.pow(b, pow()); } return b; };
+    const pct = () => { let v = pow(); while (peek() === '%' && !/\d|\(/.test(s[i + 1] ?? '')) { i++; v /= 100; } return v; };
+    const mul = () => { let v = pct(); while ('*/%'.includes(peek() ?? 'x')) { const o = s[i++]; const r = pct(); v = o === '*' ? v * r : o === '/' ? v / r : v % r; } return v; };
+    const add = () => { let v = mul(); while ('+-'.includes(peek() ?? 'x')) { const o = s[i++]; const r = mul(); v = o === '+' ? v + r : v - r; } return v; };
+    try { const v = add(); return i === s.length && Number.isFinite(v) ? v : null; } catch (_e) { return null; }
+}
+
 const CATS = [
     ['All', null],
     ['Internet', ['Network', 'WebBrowser', 'Email', 'Chat']],
@@ -121,6 +139,7 @@ class Launcher {
             const c = (info?.get_categories?.() ?? '').split(';');
             return cats.some(x => c.includes(x));
         });
+        this._quick(this._entry.get_text().trim(), !this._shown.length);
         if (q.length >= 2) this._files(q);
         if (!this._shown.length) {
             if (!q) this._grid.add_child(new St.Label({style_class: 'qos-launcher-empty', text: 'Nothing here yet', x_align: Clutter.ActorAlign.CENTER}));
@@ -142,6 +161,37 @@ class Launcher {
             if (i % COLS === 0) { row = new St.BoxLayout({style_class: 'qos-launcher-row'}); this._grid.add_child(row); }
             row.add_child(this._tile(app, animate ? i + COLS : -1));
         });
+    }
+
+    // Quick answers: type a sum and get the result (click copies it), or search the web when no app matches
+    _quick(raw, noApps) {
+        const row = (icon, title, sub, cb, accent = false) => {
+            const box = new St.BoxLayout({style: 'spacing: 12px;', x_expand: true, x_align: Clutter.ActorAlign.START});
+            box.add_child(new St.Icon({icon_name: icon, icon_size: 26, style_class: accent ? 'qos-quick-icon accent' : 'qos-quick-icon'}));
+            const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+            col.add_child(new St.Label({style_class: accent ? 'qos-quick-title big' : 'qos-quick-title', text: title}));
+            if (sub) col.add_child(new St.Label({style_class: 'qos-file-dir', text: sub}));
+            box.add_child(col);
+            const b = new St.Button({style_class: 'qos-file qos-quick', child: box, can_focus: true, reactive: true, x_expand: true});
+            b.connect('clicked', cb);
+            b.opacity = 0; b.translation_y = -6;
+            this._grid.add_child(b);
+            b.ease({opacity: 255, translation_y: 0, duration: 240, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+        };
+        const v = calc(raw);
+        if (v !== null) {
+            const txt = Number.isInteger(v) ? String(v) : String(Math.round(v * 1e10) / 1e10);
+            row('accessories-calculator-symbolic', `= ${txt}`, 'Click to copy', () => {
+                St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, txt);
+                Main.notify('Copied', txt); this.close();
+            }, true);
+        }
+        if (noApps && raw.length >= 2 && v === null) {
+            row('web-browser-symbolic', `Search the web for "${raw}"`, 'Opens in your browser', () => {
+                this.close();
+                try { Gio.AppInfo.launch_default_for_uri('https://duckduckgo.com/?q=' + encodeURIComponent(raw), global.create_app_launch_context(0, -1)); } catch (e) { logError(e); }
+            });
+        }
     }
 
     // Index: files in your home folder (plocate), shown under the apps
@@ -168,7 +218,7 @@ class Launcher {
                     const file = Gio.File.new_for_path(f);
                     let icon = null;
                     try { icon = file.query_info('standard::icon', 0, null).get_icon(); } catch (_e) {}
-                    const row = new St.BoxLayout({style: 'spacing: 12px;'});
+                    const row = new St.BoxLayout({style: 'spacing: 12px;', x_expand: true, x_align: Clutter.ActorAlign.START});
                     row.add_child(new St.Icon({gicon: icon ?? Gio.ThemedIcon.new('text-x-generic'), icon_size: 28}));
                     const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
                     col.add_child(new St.Label({style_class: 'qos-file-name', text: GLib.path_get_basename(f)}));
