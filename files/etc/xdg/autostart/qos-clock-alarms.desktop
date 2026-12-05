@@ -3,4 +3,3 @@ Type=Application
 Name=QOS Clock alarms
 Exec=qos-clock --sync-alarms
 NoDisplay=true
-X-GNOME-Autostart-Phase=Applications

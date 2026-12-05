@@ -706,7 +706,9 @@ export default class QosMotion extends Extension {
                         cr.$dispose?.();
                     });
                     d.set_position(m.x + cx * (m.width - r), m.y + cy * (m.height - r));
-                    Main.layoutManager.addTopChrome(d, {affectsInputRegion: false, trackFullscreen: true}); // hidden over fullscreen games/videos
+                    // GNOME 50 dropped "affectsInputRegion"; corners never take clicks anyway (reactive: false)
+                    try { Main.layoutManager.addTopChrome(d, {affectsInputRegion: false, trackFullscreen: true}); }
+                    catch (_e) { d.get_parent()?.remove_child(d); Main.layoutManager.addTopChrome(d, {trackFullscreen: true}); } // hidden over fullscreen games/videos
                     this._cornerActors.push(d);
                 }
             }

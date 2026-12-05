@@ -1,4 +1,4 @@
-# QOS Beta 1.30 — 111 features
+# QOS Beta 1.31 — 111 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
