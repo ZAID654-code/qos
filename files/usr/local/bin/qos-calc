@@ -2,7 +2,7 @@
 """QOS Calculator (c) 2026 Zaid. Small, glassy, keyboard friendly."""
 import gi, sys, re
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
-from gi.repository import Gtk, Adw, Gio, Gdk
+from gi.repository import Gtk, Adw, Gio, Gdk, GLib
 
 CSS = '''
 window.qcalc { background: none; box-shadow: none; }
@@ -19,16 +19,44 @@ window.qcalc { background: none; box-shadow: none; }
 .qc-key:hover { background: #4a4a4d; }
 .qc-key:active { background: #2a2a2c; }
 .qc-eq { background: #ff6d1f; }
+.qc-sci { background: #55575c; font-size: 15px; min-width: 52px; }
+.qc-hist { background: rgba(0,0,0,0.04); border-radius: 10px; }
+.qc-hist row { padding: 4px 10px; }
+.qc-hx { opacity: 0.6; font-size: 12px; } .qc-hv { font-weight: 700; font-size: 13px; }
 .qc-eq:hover { background: #ff8340; }
 '''
 
 
+import ast, math, operator
+
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv, ast.Pow: operator.pow, ast.Mod: operator.mod}
+_FN = {'sin': lambda x: math.sin(math.radians(x)), 'cos': lambda x: math.cos(math.radians(x)), 'tan': lambda x: math.tan(math.radians(x)),
+       'asin': lambda x: math.degrees(math.asin(x)), 'acos': lambda x: math.degrees(math.acos(x)), 'atan': lambda x: math.degrees(math.atan(x)),
+       'ln': math.log, 'log': math.log10, 'sqrt': math.sqrt, 'abs': abs, 'fact': lambda x: math.factorial(int(x)) if 0 <= x <= 170 and x == int(x) else float('nan')}
+_CONST = {'pi': math.pi, 'e': math.e}
+
+
+def _ev(n):
+    if isinstance(n, ast.Expression): return _ev(n.body)
+    if isinstance(n, ast.Constant) and isinstance(n.value, (int, float)): return n.value
+    if isinstance(n, ast.Name) and n.id in _CONST: return _CONST[n.id]
+    if isinstance(n, ast.UnaryOp) and isinstance(n.op, (ast.USub, ast.UAdd)): v = _ev(n.operand); return -v if isinstance(n.op, ast.USub) else v
+    if isinstance(n, ast.BinOp) and type(n.op) in _OPS:
+        l, r = _ev(n.left), _ev(n.right)
+        if isinstance(n.op, ast.Pow) and (abs(r) > 1000 or abs(l) > 1e10): raise ValueError('too big')
+        return _OPS[type(n.op)](l, r)
+    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in _FN and len(n.args) == 1: return _FN[n.func.id](_ev(n.args[0]))
+    raise ValueError('bad')
+
+
 def evaluate(expr):
-    e = expr.replace('×', '*').replace('÷', '/').replace('−', '-').replace(',', '.')
+    e = expr.replace('×', '*').replace('÷', '/').replace('−', '-').replace(',', '.').replace('π', 'pi').replace('^', '**').replace('√', 'sqrt')
     e = re.sub(r'(\d+(?:\.\d+)?)%', r'(\1/100)', e)
-    if not re.fullmatch(r'[\d.+\-*/() ]*', e) or not e.strip() or '**' in e or len(e) > 200: return None
-    try:
-        v = eval(compile(e, '<calc>', 'eval'), {'__builtins__': {}}, {})  # only digits and + - * / ( ) reach here
+    e = re.sub(r'(\d+(?:\.\d+)?|\))!', r'fact(\1)', e)
+    if not e.strip() or len(e) > 300: return None
+    opens = e.count('(') - e.count(')')
+    if opens > 0: e += ')' * opens   # close brackets for you
+    try: v = _ev(ast.parse(e, mode='eval'))
     except Exception: return None
     if isinstance(v, float):
         if v != v or v in (float('inf'), float('-inf')): return None
@@ -41,14 +69,17 @@ def evaluate(expr):
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='Calculator', default_width=300, default_height=430, resizable=False)
-        self.add_css_class('qcalc'); self.expr = ''; self.res = '0'
+        self.add_css_class('qcalc'); self.expr = ''; self.res = '0'; self.history = []
         frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qc-frame'], margin_start=8, margin_end=8, margin_top=8, margin_bottom=8)
         hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         hb.set_title_widget(Gtk.Label(label='Calculator', css_classes=['qc-title']))
         menu = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat'])
         pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         cp = Gtk.Button(label='Copy result', css_classes=['flat']); cp.connect('clicked', lambda *_: (pop.popdown(), self.get_clipboard().set(self.res)))
-        pv.append(cp); pop.set_child(pv); menu.set_popover(pop); hb.pack_start(menu)
+        self.sci_btn = Gtk.Button(label='Scientific', css_classes=['flat']); self.sci_btn.connect('clicked', lambda *_: (pop.popdown(), self.toggle_sci()))
+        hi = Gtk.Button(label='History', css_classes=['flat']); hi.connect('clicked', lambda *_: (pop.popdown(), self.toggle_hist()))
+        for b in (self.sci_btn, hi, cp): b.get_child().set_xalign(0); pv.append(b)
+        pop.set_child(pv); menu.set_popover(pop); hb.pack_start(menu)
         for icon, fn in (('window-close-symbolic', self.close), ('window-minimize-symbolic', self.minimize)):
             b = Gtk.Button(icon_name=icon); b.connect('clicked', lambda *_a, f=fn: f()); hb.pack_end(b)
         frame.append(hb)
@@ -62,7 +93,19 @@ class Win(Adw.ApplicationWindow):
             for c, k in enumerate(row):
                 b = Gtk.Button(label=k, css_classes=['qc-key'] + (['qc-eq'] if k == '=' else []))
                 b.connect('clicked', lambda _b, k=k: self.press(k)); g.attach(b, c, r, 1, 1)
-        frame.append(g); self.set_content(frame)
+        # scientific keys (hidden until you switch them on), sliding in on the left
+        sg = Gtk.Grid(row_spacing=7, column_spacing=7, row_homogeneous=True, column_homogeneous=True)
+        sk = [['sin', 'cos', 'tan'], ['ln', 'log', '√'], ['x²', '^', '!'], ['(', ')', 'π'], ['e', '1/x', 'abs']]
+        for r, row in enumerate(sk):
+            for c, k in enumerate(row):
+                b = Gtk.Button(label=k, css_classes=['qc-key', 'qc-sci']); b.connect('clicked', lambda _b, k=k: self.press(k)); sg.attach(b, c, r, 1, 1)
+        self.sci = Gtk.Revealer(child=sg, transition_type=Gtk.RevealerTransitionType.SLIDE_RIGHT, transition_duration=220)
+        keys_row = Gtk.Box(spacing=7); keys_row.append(self.sci); keys_row.append(g); g.set_hexpand(True)
+        # history under the screen
+        self.hist_list = Gtk.ListBox(css_classes=['qc-hist'], selection_mode=Gtk.SelectionMode.NONE)
+        self.hist_list.connect('row-activated', lambda _l, r: (setattr(self, 'expr', r.val), self._show()))
+        self.hist = Gtk.Revealer(child=Gtk.ScrolledWindow(child=self.hist_list, min_content_height=120, max_content_height=120), transition_duration=200)
+        frame.append(self.hist); frame.append(keys_row); self.set_content(frame)
         kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
         self._show()
 
@@ -70,7 +113,7 @@ class Win(Adw.ApplicationWindow):
         ch = chr(Gdk.keyval_to_unicode(kv)) if Gdk.keyval_to_unicode(kv) else ''
         name = Gdk.keyval_name(kv) or ''
         if st & Gdk.ModifierType.CONTROL_MASK and ch.lower() == 'c': self.get_clipboard().set(self.res); return True
-        m = {'*': '×', '/': '÷', '-': '−', '+': '+', '%': '%', '.': '.', ',': '.', '=': '=', '(': '(', ')': ')'}
+        m = {'*': '×', '/': '÷', '-': '−', '+': '+', '%': '%', '.': '.', ',': '.', '=': '=', '(': '(', ')': ')', '^': '^', '!': '!'}
         if ch.isdigit(): self.press(ch)
         elif ch in m: self.press(m[ch])
         elif name in ('Return', 'KP_Enter'): self.press('=')
@@ -80,13 +123,29 @@ class Win(Adw.ApplicationWindow):
         else: return False
         return True
 
+    def toggle_sci(self):
+        on = not self.sci.get_reveal_child(); self.sci.set_reveal_child(on)
+        self.set_resizable(True); self.set_default_size(470 if on else 300, -1)
+        GLib.timeout_add(260, lambda: (self.set_resizable(False), False)[1])
+
+    def toggle_hist(self): self.hist.set_reveal_child(not self.hist.get_reveal_child())
+
     def press(self, k):
+        fn = {'sin': 'sin(', 'cos': 'cos(', 'tan': 'tan(', 'ln': 'ln(', 'log': 'log(', '√': '√(', 'abs': 'abs(', 'π': 'π', 'e': 'e', '(': '(', ')': ')', '^': '^', '!': '!'}
+        if k in fn: self.expr += fn[k]; self._live(); return
+        if k == 'x²': self.expr += '^2'; self._live(); return
+        if k == '1/x': self.expr = f'1÷({self.expr or 0})'; self._live(); return
         if k == 'C': self.expr = ''; self.res = '0'
         elif k == 'CE': self.expr = re.sub(r'[\d.]+$', '', self.expr)
         elif k == '⌫': self.expr = self.expr[:-1]
         elif k == '=':
             v = evaluate(self.expr)
-            if v is not None: self.res = v; self.expr = v
+            if v is not None:
+                if self.expr and self.expr != v:
+                    self.history.insert(0, (self.expr, v)); r = Gtk.ListBoxRow(); r.val = v
+                    b = Gtk.Box(); b.append(Gtk.Label(label=self.expr, xalign=0, hexpand=True, ellipsize=3, css_classes=['qc-hx']))
+                    b.append(Gtk.Label(label=f'= {v}', css_classes=['qc-hv'])); r.set_child(b); self.hist_list.prepend(r)
+                self.res = v; self.expr = v
             else: self.res = 'Error'
         elif k == '±':
             m = re.search(r'(-?)([\d.]+)$', self.expr)
@@ -96,6 +155,11 @@ class Win(Adw.ApplicationWindow):
             self.expr += k
             v = evaluate(self.expr)
             if v is not None: self.res = v
+        self._show()
+
+    def _live(self):
+        v = evaluate(self.expr)
+        if v is not None: self.res = v
         self._show()
 
     def _show(self):

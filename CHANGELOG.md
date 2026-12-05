@@ -1,5 +1,39 @@
 # QOS changelog
 
+## 1.33 — 25 new features
+**Automatic** (QOS Settings › Appearance / Power / Notifications)
+1. **Photo of the day** — a new wallpaper every morning (kept for two weeks in Pictures › Wallpapers of the day).
+2. **Wallpaper slideshow** from any folder, every 5 minutes to 24 hours.
+3. **Auto dark mode** — light by day, dark after your real sunset.
+4. **Battery saver at 20%**, back to normal when you plug in.
+5. **Rain alerts** — a heads-up when rain is coming.
+6. **Morning weather summary** the first time you use the PC each day.
+
+**QOS Settings**
+7. **Battery health** — maximum capacity vs new, charge cycles, model.
+8. **Storage** — a coloured bar of what fills your disk (Documents, Downloads, Pictures, Music, Videos, apps) and one-click clean up (Trash, thumbnails, caches, old packages).
+9. **Startup apps** — switch apps that open at login on or off, add your own.
+10. **Back up and restore** — your whole QOS setup (look, taskbar, lock screen, shortcuts, Notes) in one file.
+
+**Files**
+11. **Path bar** — click any folder in Home › Documents › Work to jump there.
+12. **Sort** by name, date, size or type.
+13. **Quick Look** — press Space to preview pictures, text, code and PDFs.
+14. **Compress to .zip** and **Extract here** (zip, tar, gz, xz, 7z, rar).
+15. **Pin folders to the sidebar** (right-click › Add to sidebar).
+
+**Gallery** 16. **Slideshow** (S, full screen) · 17. **Rotate** left/right (R / Shift+R), saved to the photo.
+
+**Music** 18. **Sleep timer** (15 min to 1 hour or end of song, fades out) · 19. **Picks up where you left off** (same song, same second, same queue) · 20. **Sound presets**: Flat, Bass boost, Treble boost, Vocal, Rock, Pop, Electronic, Late night.
+
+**Calculator** 21. **Scientific mode** (sin, cos, tan, ln, log, √, powers, factorial, π, e, brackets) · 22. **History** — tap an old answer to reuse it.
+
+**Notes** 23. **Tick checklists** — click ☐ to make it ☑ and strike the line through.
+
+**Weather** 24. **Saved cities** — add cities and switch between them in one tap.
+
+**Launcher** 25. **Right-click any app**: Open, New window, Pin/Unpin from taskbar, App details.
+
 ## 1.32
 - **Launcher superpowers** (just type):
   - `note buy milk` → saved straight into Notes (shows up instantly if Notes is open)

@@ -119,7 +119,11 @@ class Win(Adw.ApplicationWindow):
         nav.append(pv); nav.append(nx); vov.add_overlay(nav)
         bar = Gtk.Box(spacing=8, css_classes=['qp-ov'], halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=16)
         self.heart = Gtk.Button(icon_name='non-starred-symbolic', tooltip_text='Favourite (F)'); self.heart.connect('clicked', lambda *_: self.toggle_fav())
-        for icon, tip, fn in (('object-rotate-left-symbolic', 'Open with…', lambda: self._open_with()),
+        self.play_btn = Gtk.Button(icon_name='media-playback-start-symbolic', tooltip_text='Slideshow (S)'); self.play_btn.connect('clicked', lambda *_: self.slideshow())
+        bar.append(self.play_btn)
+        for icon, tip, fn in (('object-rotate-left-symbolic', 'Rotate left (R)', lambda: self.rotate(90)),
+                              ('object-rotate-right-symbolic', 'Rotate right (Shift+R)', lambda: self.rotate(270)),
+                              ('document-open-symbolic', 'Open with…', lambda: self._open_with()),
                               ('preferences-desktop-wallpaper-symbolic', 'Set as wallpaper', lambda: self._wallpaper()),
                               ('user-trash-symbolic', 'Move to Trash (Delete)', lambda: self._trash())):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda *_a, f=fn: f()); bar.append(b)
@@ -252,6 +256,7 @@ class Win(Adw.ApplicationWindow):
         self.heart.set_icon_name('starred-symbolic' if p in self.favs else 'non-starred-symbolic')
 
     def close_viewer(self, quiet=False):
+        if getattr(self, '_slide', 0): self.slideshow()
         if self.stack.get_visible_child_name() == 'viewer':
             self.back.set_visible(False); self.stack.set_visible_child_name('grid' if self.shown else 'empty')
             if not quiet: self.ptitle.set_title({'all': 'All photos', 'fav': 'Favourites', 'dup': 'Duplicates', 'shots': 'Screenshots'}.get(self.view, os.path.basename(self.view[4:])))
@@ -273,6 +278,26 @@ class Win(Adw.ApplicationWindow):
         else: self.close_viewer()
         self._dirty = True
 
+    def slideshow(self):
+        if getattr(self, '_slide', 0):
+            GLib.source_remove(self._slide); self._slide = 0; self.play_btn.set_icon_name('media-playback-start-symbolic')
+            if self.is_fullscreen(): self.unfullscreen()
+            return
+        self.play_btn.set_icon_name('media-playback-pause-symbolic'); self.fullscreen()
+        self._slide = GLib.timeout_add_seconds(4, lambda: (self.step(1), True)[1])
+
+    def rotate(self, deg):
+        p = self.shown[self.cur_i][0]
+        try:
+            pb = GdkPixbuf.Pixbuf.new_from_file(p); pb = pb.apply_embedded_orientation() or pb
+            pb = pb.rotate_simple(GdkPixbuf.PixbufRotation.COUNTERCLOCKWISE if deg == 90 else GdkPixbuf.PixbufRotation.CLOCKWISE)
+            ext = os.path.splitext(p)[1].lower(); fmt = {'.jpg': 'jpeg', '.jpeg': 'jpeg', '.png': 'png', '.webp': 'webp', '.bmp': 'bmp', '.tif': 'tiff', '.tiff': 'tiff'}.get(ext)
+            if not fmt: self.toast.add_toast(Adw.Toast(title="This kind of picture can't be rotated here")); return
+            opts = (['quality'], ['95']) if fmt == 'jpeg' else ([], [])
+            pb.savev(p, fmt, *opts)
+        except Exception as e: self.toast.add_toast(Adw.Toast(title=str(e))); return
+        self._textures.pop(p, None); self.open_viewer(self.cur_i)
+
     def _open_with(self):
         Gtk.FileLauncher(file=Gio.File.new_for_path(self.shown[self.cur_i][0]), always_ask=True).launch(self, None, None)
 
@@ -288,6 +313,9 @@ class Win(Adw.ApplicationWindow):
         elif n == 'Left': self.step(-1)
         elif n == 'Escape': self.close_viewer()
         elif n in ('f', 'F'): self.toggle_fav()
+        elif n in ('s', 'S'): self.slideshow()
+        elif n == 'r': self.rotate(90)
+        elif n == 'R': self.rotate(270)
         elif n == 'Delete': self._trash()
         else: return False
         return True

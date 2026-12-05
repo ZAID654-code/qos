@@ -1,0 +1,122 @@
+#!/usr/bin/python3
+"""QOS Auto (c) 2026 Zaid. Runs every few minutes (systemd user timer) and does the "automatic" features
+set in QOS Settings (~/.config/qos/auto.json):
+  autoDark      light by day, dark after sunset (sunrise/sunset from the weather file)
+  wallpaper     'off' | 'slideshow' (a folder, every N minutes) | 'daily' (Photo of the day from Bing)
+  saver         battery saver below 20 %, back to balanced while charging
+  rainAlert     notify when rain is coming in the next hours (from the weather file)
+  morning       one short weather summary the first time you use the PC each morning"""
+import json, os, random, subprocess, sys, time, urllib.request
+
+CONF = os.path.expanduser('~/.config/qos/auto.json')
+STATE = os.path.expanduser('~/.cache/qos-auto.json')
+WX = os.path.expanduser('~/.cache/qos-weather.json')
+WALLS = os.path.expanduser('~/Pictures/Wallpapers of the day')
+EXTS = ('.jpg', '.jpeg', '.png', '.webp')
+DEFAULT = {'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+
+
+def load(p, d):
+    try: return {**d, **json.load(open(p))}
+    except Exception: return dict(d)
+
+
+def gs(schema, key, val=None):
+    if val is None:
+        return subprocess.run(['gsettings', 'get', schema, key], capture_output=True, text=True).stdout.strip().strip("'")
+    subprocess.run(['gsettings', 'set', schema, key, val], capture_output=True)
+
+
+def notify(title, body, icon='weather-overcast-symbolic'):
+    subprocess.run(['notify-send', '-a', 'QOS', '-i', icon, title, body], capture_output=True)
+
+
+def mins(s):
+    t = time.strptime(s.strip(), '%I:%M %p'); return t.tm_hour * 60 + t.tm_min
+
+
+def auto_dark(c, st):
+    if not c['autoDark']: return
+    try:
+        a = json.load(open(WX))['weather'][0]['astronomy'][0]; rise, sset = mins(a['sunrise']), mins(a['sunset'])
+    except Exception: rise, sset = 6 * 60 + 30, 18 * 60 + 30
+    now = time.localtime(); m = now.tm_hour * 60 + now.tm_min
+    want = 'default' if rise <= m < sset else 'prefer-dark'
+    if gs('org.gnome.desktop.interface', 'color-scheme') != want: gs('org.gnome.desktop.interface', 'color-scheme', want)
+
+
+def set_wall(path):
+    uri = 'file://' + path
+    for k in ('picture-uri', 'picture-uri-dark'): gs('org.gnome.desktop.background', k, uri)
+
+
+def wallpaper(c, st):
+    mode = c['wallpaper']
+    if mode == 'slideshow':
+        d = os.path.expanduser(c['slideFolder'] or '~/Pictures')
+        if time.time() - st.get('slideAt', 0) < c['slideMinutes'] * 60 - 30: return
+        pics = [os.path.join(r, f) for r, _d, fs in os.walk(d) for f in fs if f.lower().endswith(EXTS)][:2000]
+        if pics:
+            p = random.choice([x for x in pics if x != st.get('slide')] or pics); set_wall(p); st['slide'] = p; st['slideAt'] = time.time()
+    elif mode == 'daily':
+        today = time.strftime('%Y-%m-%d')
+        if st.get('dailyDay') == today: return
+        try:
+            with urllib.request.urlopen('https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=en-US', timeout=15) as r:
+                img = json.load(r)['images'][0]
+            url = 'https://www.bing.com' + img['urlbase'] + '_UHD.jpg'
+            os.makedirs(WALLS, exist_ok=True); dest = os.path.join(WALLS, today + '.jpg')
+            with urllib.request.urlopen(url, timeout=40) as r, open(dest + '.part', 'wb') as f: f.write(r.read())
+            os.replace(dest + '.part', dest); set_wall(dest); st['dailyDay'] = today
+            notify('Photo of the day', img.get('title') or img.get('copyright', '').split('(')[0].strip(), 'preferences-desktop-wallpaper-symbolic')
+            old = sorted(os.listdir(WALLS))[:-14]   # keep two weeks
+            for f in old: os.remove(os.path.join(WALLS, f))
+        except Exception: pass
+
+
+def battery_saver(c, st):
+    if not c['saver']: return
+    try:
+        bat = next(os.path.join('/sys/class/power_supply', b) for b in os.listdir('/sys/class/power_supply') if b.startswith('BAT'))
+        cap = int(open(bat + '/capacity').read()); status = open(bat + '/status').read().strip()
+    except Exception: return
+    prof = subprocess.run(['powerprofilesctl', 'get'], capture_output=True, text=True).stdout.strip()
+    if status == 'Discharging' and cap <= 20 and prof != 'power-saver':
+        subprocess.run(['powerprofilesctl', 'set', 'power-saver'], capture_output=True); st['saverOn'] = True
+        notify('Battery saver on', f'{cap}% left — QOS is saving power', 'battery-caution-symbolic')
+    elif status != 'Discharging' and st.get('saverOn'):
+        subprocess.run(['powerprofilesctl', 'set', 'balanced'], capture_output=True); st['saverOn'] = False
+
+
+def weather_news(c, st):
+    try: d = json.load(open(WX))
+    except Exception: return
+    today = time.strftime('%Y-%m-%d'); hr = time.localtime().tm_hour
+    w0 = d['weather'][0]
+    if c['morning'] and 6 <= hr < 12 and st.get('morningDay') != today:
+        cur = d['current_condition'][0]
+        rain = max(int(h.get('chanceofrain', 0) or 0) for h in w0['hourly'])
+        notify(f"Good morning · {cur['temp_C']}°, {cur['weatherDesc'][0]['value'].strip().lower()}",
+               f"Today {w0['maxtempC']}° / {w0['mintempC']}°" + (f" · {rain}% chance of rain, take an umbrella" if rain >= 50 else ''))
+        st['morningDay'] = today
+    if c['rainAlert']:
+        nxt = [h for w in d['weather'][:2] for h in w['hourly']]
+        i = hr // 3 + 1
+        soon = nxt[i:i + 1]
+        if soon and int(soon[0].get('chanceofrain', 0) or 0) >= 60 and st.get('rainAlert') != f'{today}-{i}':
+            code = int(d['current_condition'][0].get('weatherCode', 113))
+            if code < 176:   # not raining yet
+                notify('Rain is coming', f"{soon[0]['chanceofrain']}% chance in the next few hours", 'weather-showers-symbolic')
+            st['rainAlert'] = f'{today}-{i}'
+
+
+def main():
+    c = load(CONF, DEFAULT); st = load(STATE, {})
+    for f in (auto_dark, wallpaper, battery_saver, weather_news):
+        try: f(c, st)
+        except Exception as e: print(f.__name__, e, file=sys.stderr)
+    os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """QOS Appearance (c) 2026 Zaid. System mode, taskbar, lock screen designer, accent colour, wallpaper."""
-import gi, json, os, re, subprocess, sys
+import gi, json, os, re, shutil, subprocess, sys, threading, time
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('Gdk', '4.0')
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf
 
@@ -100,6 +100,7 @@ navigation-split-view > .sidebar-pane, navigation-split-view > .content-pane { b
 .qs-pane .boxed-list > row { background: @qs_card; border-radius: 14px; margin-bottom: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 0 0 1px @qs_line; border: none; }
 .qs-pane preferencespage > scrolledwindow > viewport > clamp > box { margin-top: 6px; }
 .qs-pane toolbarview > .top-bar headerbar, .qs-pane headerbar { background: none; box-shadow: none; }
+.st-bar { border-radius: 999px; background: alpha(currentColor, 0.08); }
 .keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
 .hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
 .hero-name { color: white; font-size: 26pt; font-weight: 800; text-shadow: 0 2px 12px alpha(black, 0.45); }
@@ -265,6 +266,39 @@ def current_wall():
     return path
 
 
+AUTO = os.path.join(HOME, '.config/qos/auto.json')
+AUTO_DEFAULT = {'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+
+
+def auto_get():
+    try: return {**AUTO_DEFAULT, **json.load(open(AUTO))}
+    except Exception: return dict(AUTO_DEFAULT)
+
+
+def auto_set(k, v):
+    d = auto_get(); d[k] = v
+    os.makedirs(os.path.dirname(AUTO), exist_ok=True); json.dump(d, open(AUTO, 'w'), indent=1)
+    run_bg('qos-auto')
+
+
+def auto_switch(group, title, sub, key, icon=None):
+    r = Adw.SwitchRow(title=title, subtitle=sub, active=bool(auto_get()[key]))
+    if icon: r.add_prefix(Gtk.Image(icon_name=icon))
+    r.connect('notify::active', lambda w, _p: auto_set(key, w.get_active())); group.add(r); return r
+
+
+def du(path, timeout=6):
+    try: return int(subprocess.run(['du', '-sb', '--one-file-system', path], capture_output=True, text=True, timeout=timeout).stdout.split()[0])
+    except Exception: return 0
+
+
+def human(n):
+    for u in ('B', 'KB', 'MB', 'GB', 'TB'):
+        if n < 1024: return f'{n:.0f} {u}' if u in ('B', 'KB') else f'{n:.1f} {u}'
+        n /= 1024
+    return f'{n:.1f} PB'
+
+
 def load_lock():
     d = dict(LOCK_DEFAULT)
     try: d.update(json.load(open(CONF)))
@@ -370,7 +404,8 @@ class Win(Adw.ApplicationWindow):
                 ('mouse', 'Mouse & Touchpad', 'input-mouse-symbolic'), ('printers', 'Printers', 'printer-symbolic'),
                 ('access', 'Accessibility', 'preferences-desktop-accessibility-symbolic'), ('lang', 'Language & Region', 'preferences-desktop-locale-symbolic'),
                 ('datetime', 'Date & Time', 'preferences-system-time-symbolic'), ('about', 'System', 'computer-symbolic')]
-    INNER = {'themes': 'appearance', 'taskbar': 'appearance', 'lock': 'appearance', 'effects': 'appearance', 'updates': 'about'}
+    INNER = {'themes': 'appearance', 'taskbar': 'appearance', 'lock': 'appearance', 'effects': 'appearance', 'updates': 'about',
+             'storage': 'about', 'backup': 'about', 'startup': 'apps'}
 
     def __init__(self, app):
         super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
@@ -444,7 +479,8 @@ class Win(Adw.ApplicationWindow):
                  'display': self.display_page, 'sound': self.sound_page, 'power': self.power_page, 'notifications': self.notif_page,
                  'apps': self.apps_page, 'keys': self.keys_page, 'index': self.index_page, 'updates': self.updates_page,
                  'accounts': self.accounts_page, 'privacy': self.privacy_page, 'mouse': self.mouse_page, 'printers': self.printers_page,
-                 'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page}[key]
+                 'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page,
+                 'storage': self.storage_page, 'backup': self.backup_page, 'startup': self.startup_page}[key]
         if getattr(self, '_inner', None): return
         self._current = key
         self.nav.replace([build()])
@@ -572,6 +608,163 @@ class Win(Adw.ApplicationWindow):
                     a.add_suffix(sc); g.add(a)
             page.add(g)
         return self.page_wrap(title, page, panel)
+
+    # ---- storage: what fills the disk + clean up
+    def storage_page(self):
+        page = Adw.PreferencesPage()
+        st = os.statvfs('/'); total = st.f_blocks * st.f_frsize; free = st.f_bavail * st.f_frsize
+        g = Adw.PreferencesGroup()
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        top.append(Gtk.Label(label=f'{human(total - free)} used of {human(total)}', xalign=0, css_classes=['title-3']))
+        self.st_bar = Gtk.Box(css_classes=['st-bar'], height_request=18, overflow=Gtk.Overflow.HIDDEN); top.append(self.st_bar)
+        self.st_leg = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, column_spacing=12); top.append(self.st_leg)
+        g.add(top); page.add(g)
+        self.st_list = Adw.PreferencesGroup(title='Your folders', description='Counting…'); page.add(self.st_list)
+        cg = Adw.PreferencesGroup(title='Clean up')
+        tr = Gio.File.new_for_uri('trash:///')
+        items = [('Trash Bin', 'Files you deleted', [os.path.join(HOME, '.local/share/Trash')], 'user-trash-symbolic'),
+                 ('Thumbnails', 'Picture previews (made again when needed)', [os.path.join(HOME, '.cache/thumbnails')], 'image-x-generic-symbolic'),
+                 ('App caches', 'Temporary files apps keep', [os.path.join(HOME, '.cache')], 'folder-symbolic')]
+        for t, sub, paths, icon in items:
+            r = Adw.ActionRow(title=t, subtitle=sub); r.add_prefix(Gtk.Image(icon_name=icon))
+            size = Gtk.Label(label='…', css_classes=['dim-label']); r.add_suffix(size)
+            b = Gtk.Button(label='Clean', valign=Gtk.Align.CENTER, css_classes=['pill'])
+            def clean(_b, paths=paths, size=size, t=t):
+                for p in paths:
+                    if t == 'Trash Bin':
+                        try:
+                            en = tr.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, None)
+                            while (i := en.next_file(None)) is not None:
+                                try: tr.get_child(i.get_name()).delete(None)
+                                except GLib.Error: pass
+                        except GLib.Error: pass
+                    else:
+                        for e in os.listdir(p) if os.path.isdir(p) else []:
+                            if t == 'App caches' and e in ('qos-music', 'qos-weather.json', 'qos-auto.json', 'fontconfig'): continue
+                            subprocess.run(['rm', '-rf', '--one-file-system', os.path.join(p, e)])
+                size.set_label('0 B'); self.toast_msg(f'{t} cleaned')
+            b.connect('clicked', clean); r.add_suffix(b); cg.add(r)
+            def count(paths=paths, size=size):
+                n = sum(du(p) for p in paths); GLib.idle_add(size.set_label, human(n))
+            threading.Thread(target=count, daemon=True).start()
+        sysr = Adw.ActionRow(title='System clean up', subtitle='Old packages and update leftovers (asks for your password)')
+        sysr.add_prefix(Gtk.Image(icon_name='emblem-system-symbolic'))
+        sb = Gtk.Button(label='Clean', valign=Gtk.Align.CENTER, css_classes=['pill'])
+        sb.connect('clicked', lambda *_: run_bg('pkexec', 'sh', '-c', 'apt-get -y autoremove --purge; apt-get clean; journalctl --vacuum-time=7d'))
+        sysr.add_suffix(sb); cg.add(sysr); page.add(cg)
+        def scan():
+            U = GLib.UserDirectory; rows = []
+            for name, d, col in (('Documents', U.DIRECTORY_DOCUMENTS, '#2b7cff'), ('Downloads', U.DIRECTORY_DOWNLOAD, '#9b5cff'),
+                                 ('Pictures', U.DIRECTORY_PICTURES, '#2fb36e'), ('Music', U.DIRECTORY_MUSIC, '#ff6d1f'),
+                                 ('Videos', U.DIRECTORY_VIDEOS, '#e5484d'), ('Desktop', U.DIRECTORY_DESKTOP, '#1aa3c8')):
+                p = GLib.get_user_special_dir(d) or os.path.join(HOME, name)
+                if p and os.path.isdir(p) and p != HOME: rows.append((name, p, du(p, 20), col))
+            apps = du('/usr', 20) + du('/var/lib/snapd', 10) + du('/var/lib/flatpak', 10)
+            rows.append(('Apps and system', '/usr', apps, '#8a93a6'))
+            GLib.idle_add(show, rows)
+        def show(rows):
+            for name, p, n, col in sorted(rows, key=lambda r: -r[2]):
+                if n <= 0: continue
+                seg = Gtk.Box(width_request=max(2, int(600 * n / max(1, total)))); pv = Gtk.CssProvider()
+                pv.load_from_string(f'box {{ background: {col}; }}'); seg.get_style_context().add_provider(pv, 800); self.st_bar.append(seg)
+                lg = Gtk.Box(spacing=6); dot = Gtk.Box(width_request=10, height_request=10, valign=Gtk.Align.CENTER, css_classes=['st-dot'])
+                pv2 = Gtk.CssProvider(); pv2.load_from_string(f'box {{ background: {col}; border-radius: 999px; }}'); dot.get_style_context().add_provider(pv2, 800)
+                lg.append(dot); lg.append(Gtk.Label(label=name, css_classes=['caption'])); self.st_leg.append(lg)
+                r = Adw.ActionRow(title=name, subtitle=human(n), activatable=p != '/usr')
+                if p != '/usr': r.connect('activated', lambda *_a, p=p: run_bg('qos-files', p)); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+                self.st_list.add(r)
+            self.st_list.set_description('')
+        threading.Thread(target=scan, daemon=True).start()
+        return self.page_wrap('Storage', page, None)
+
+    # ---- startup apps
+    def startup_page(self):
+        page = Adw.PreferencesPage(); g = Adw.PreferencesGroup(description='These open by themselves when you log in')
+        ad = os.path.join(HOME, '.config/autostart'); os.makedirs(ad, exist_ok=True)
+        seen = {}
+        for d in ('/etc/xdg/autostart', ad):
+            for f in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+                if f.endswith('.desktop'): seen[f] = os.path.join(d, f)
+        def fill():
+            while (c := g.get_row(0) if hasattr(g, 'get_row') else None): g.remove(c)
+        for f, path in sorted(seen.items()):
+            try: info = Gio.DesktopAppInfo.new_from_filename(path)
+            except TypeError: info = None
+            if not info: continue
+            kf = GLib.KeyFile()
+            try: kf.load_from_file(path, GLib.KeyFileFlags.NONE)
+            except GLib.Error: continue
+            def gb(k):
+                try: return kf.get_boolean('Desktop Entry', k)
+                except GLib.Error: return False
+            if gb('NoDisplay') and not path.startswith(ad): continue
+            if any(x in f for x in ('gnome-', 'org.gnome.', 'xdg-user-dirs', 'qos-', 'snap-userd', 'spice', 'vmware', 'at-spi', 'pulseaudio', 'ubuntu', 'geoclue', 'mutter', 'ibus')): continue
+            on = not (gb('Hidden') or (kf.has_key('Desktop Entry', 'X-GNOME-Autostart-enabled') and not gb('X-GNOME-Autostart-enabled')))
+            r = Adw.SwitchRow(title=info.get_display_name(), subtitle=info.get_description() or '', active=on)
+            if info.get_icon(): r.add_prefix(Gtk.Image(gicon=info.get_icon(), pixel_size=28))
+            def toggle(w, _p, f=f, path=path):
+                k2 = GLib.KeyFile(); k2.load_from_file(path, GLib.KeyFileFlags.KEEP_COMMENTS | GLib.KeyFileFlags.KEEP_TRANSLATIONS)
+                k2.set_boolean('Desktop Entry', 'Hidden', not w.get_active()); k2.set_boolean('Desktop Entry', 'X-GNOME-Autostart-enabled', w.get_active())
+                k2.save_to_file(os.path.join(ad, f))
+            r.connect('notify::active', toggle); g.add(r)
+        page.add(g)
+        ga = Adw.PreferencesGroup(); add = Adw.ActionRow(title='Add an app', activatable=True); add.add_suffix(Gtk.Image(icon_name='list-add-symbolic'))
+        def pick(*_):
+            apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and isinstance(a, Gio.DesktopAppInfo)), key=lambda a: a.get_display_name().lower())
+            dd = Gtk.DropDown.new_from_strings([a.get_display_name() for a in apps])
+            dlg = Adw.AlertDialog(heading='Open at login'); dlg.set_extra_child(dd)
+            dlg.add_response('cancel', 'Cancel'); dlg.add_response('add', 'Add'); dlg.set_response_appearance('add', Adw.ResponseAppearance.SUGGESTED)
+            def resp(_d, r):
+                if r != 'add': return
+                a = apps[dd.get_selected()]; src = a.get_filename()
+                if src: shutil.copy(src, os.path.join(ad, os.path.basename(src))); self.toast_msg(f'{a.get_display_name()} opens at login'); self.goto('startup')
+            dlg.connect('response', resp); dlg.present(self)
+        add.connect('activated', pick); ga.add(add); page.add(ga)
+        return self.page_wrap('Startup apps', page, None)
+
+    # ---- backup / restore every QOS setting in one file
+    def backup_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(description='One small file with your look, taskbar, lock screen, themes, keyboard shortcuts, Notes and QOS settings. '
+                                             'Restore it after a reinstall or on another PC.')
+        b = Adw.ActionRow(title='Back up now', subtitle='Saves a .qos-backup file', activatable=True); b.add_prefix(Gtk.Image(icon_name='document-save-symbolic'))
+        r = Adw.ActionRow(title='Restore from a file', activatable=True); r.add_prefix(Gtk.Image(icon_name='document-open-symbolic'))
+        def backup(*_):
+            dlg = Gtk.FileDialog(title='Save backup', initial_name=f'QOS-{time.strftime("%Y-%m-%d")}.qos-backup')
+            def done(d, res):
+                try: f = d.save_finish(res)
+                except GLib.Error: return
+                import tarfile, io
+                with tarfile.open(f.get_path(), 'w:gz') as tf:
+                    dump = subprocess.run(['dconf', 'dump', '/'], capture_output=True, text=True).stdout.encode()
+                    ti = tarfile.TarInfo('dconf.ini'); ti.size = len(dump); tf.addfile(ti, io.BytesIO(dump))
+                    for rel in ('.config/qos', '.local/share/qos-notes', '.config/burn-my-windows', '.local/share/qos-music/state.json', '.face'):
+                        p = os.path.join(HOME, rel)
+                        if os.path.exists(p): tf.add(p, arcname='home/' + rel)
+                self.toast_msg('Backup saved')
+            dlg.save(self, None, done)
+        def restore(*_):
+            dlg = Gtk.FileDialog(title='Pick a QOS backup')
+            def done(d, res):
+                try: f = d.open_finish(res)
+                except GLib.Error: return
+                import tarfile
+                try:
+                    with tarfile.open(f.get_path(), 'r:gz') as tf:
+                        for m in tf.getmembers():
+                            if m.name == 'dconf.ini':
+                                subprocess.run(['dconf', 'load', '/'], input=tf.extractfile(m).read(), timeout=20)
+                            elif m.name.startswith('home/') and '..' not in m.name and (m.isfile() or m.isdir()):
+                                dest = os.path.join(HOME, m.name[5:])
+                                if m.isdir(): os.makedirs(dest, exist_ok=True)
+                                else:
+                                    os.makedirs(os.path.dirname(dest), exist_ok=True)
+                                    with open(dest, 'wb') as out: out.write(tf.extractfile(m).read())
+                    self.toast_msg('Restored — log out and back in to see everything')
+                except Exception as e: self.toast_msg(f'Could not restore: {e}')
+            dlg.open(self, None, done)
+        b.connect('activated', backup); r.connect('activated', restore); g.add(b); g.add(r); page.add(g)
+        return self.page_wrap('Back up and restore', page, None)
 
     def accounts_page(self):
         page = Adw.PreferencesPage(); g = Adw.PreferencesGroup()
@@ -823,6 +1016,25 @@ class Win(Adw.ApplicationWindow):
         r.connect('notify::selected', lambda c, _p: ss.set_uint('idle-delay', vals[c.get_selected()])); gs.add(r)
         self.gsw(gs, 'Dim the screen when idle', '', 'org.gnome.settings-daemon.plugins.power', 'idle-dim')
         page.add(gs)
+        gs_ = Adw.PreferencesGroup(title='Battery saver')
+        auto_switch(gs_, 'Turn on battery saver at 20%', 'Back to normal when you plug in', 'saver', 'battery-caution-symbolic')
+        page.add(gs_)
+        bat = next((os.path.join('/sys/class/power_supply', b) for b in sorted(os.listdir('/sys/class/power_supply')) if b.startswith('BAT')), None) if os.path.isdir('/sys/class/power_supply') else None
+        if bat:
+            def rd(n):
+                try: return open(os.path.join(bat, n)).read().strip()
+                except OSError: return ''
+            full = rd('energy_full') or rd('charge_full'); design = rd('energy_full_design') or rd('charge_full_design')
+            gh = Adw.PreferencesGroup(title='Battery health')
+            if full and design and int(design) > 0:
+                h = int(full) / int(design)
+                r = Adw.ActionRow(title='Maximum capacity', subtitle=f'{h * 100:.0f}% of when it was new' + (' · consider a new battery' if h < 0.6 else ''))
+                lb = Gtk.LevelBar(min_value=0, max_value=1, value=min(1, h), valign=Gtk.Align.CENTER, width_request=180)
+                lb.add_offset_value('low', 0.6); lb.add_offset_value('high', 0.8); lb.add_offset_value('full', 1.0); r.add_suffix(lb); gh.add(r)
+            for t, v in (('Charge cycles', rd('cycle_count')), ('Charge now', (rd('capacity') + '%') if rd('capacity') else ''), ('Status', rd('status')),
+                         ('Model', ' '.join(x for x in (rd('manufacturer'), rd('model_name')) if x)), ('Technology', rd('technology'))):
+                if v and v != '0': gh.add(Adw.ActionRow(title=t, subtitle=v))
+            page.add(gh)
         return self.page_wrap('Power & Battery', page, 'power')
 
     # ---- notifications
@@ -847,6 +1059,10 @@ class Win(Adw.ApplicationWindow):
                 r.connect('notify::active', lambda rr, _p, s_=st: s_.set_boolean('enable', rr.get_active())); ga.add(r)
             except Exception: continue
         if apps: page.add(ga)
+        gw = Adw.PreferencesGroup(title='Weather')
+        auto_switch(gw, 'Rain alerts', 'A heads-up when rain is coming in the next few hours', 'rainAlert', 'weather-showers-symbolic')
+        auto_switch(gw, 'Morning summary', 'Today\'s weather the first time you use the PC each morning', 'morning', 'weather-clear-symbolic')
+        page.add(gw)
         return self.page_wrap('Notifications', page, 'notifications')
 
     # ---- default apps
@@ -874,7 +1090,10 @@ class Win(Adw.ApplicationWindow):
         sa = Adw.ActionRow(title='Startup apps', subtitle='Apps that open when you sign in', activatable=True)
         sa.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); sa.connect('activated', lambda *_: run_bg('gnome-tweaks')); gs.add(sa)
         page.add(gs)
-        return self.page_wrap('Default Apps', page, 'applications')
+        gst = Adw.PreferencesGroup(); r = Adw.ActionRow(title='Startup apps', subtitle='Apps that open by themselves when you log in', activatable=True)
+        r.add_prefix(Gtk.Image(icon_name='system-run-symbolic')); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        r.connect('activated', lambda *_: self.goto('startup')); gst.add(r); page.add(gst)
+        return self.page_wrap('Apps', page, 'applications')
 
     # ---- shortcuts
     def keys_page(self):
@@ -1000,7 +1219,12 @@ class Win(Adw.ApplicationWindow):
         page.add(use)
         upd = Adw.PreferencesGroup(); ur = Adw.ActionRow(title='Software update', subtitle=f'QOS Beta {qos_version()}', activatable=True)
         ur.add_prefix(Gtk.Image(icon_name='software-update-available-symbolic')); ur.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
-        ur.connect('activated', lambda *_: self.goto('updates')); upd.add(ur); page.add(upd)
+        ur.connect('activated', lambda *_: self.goto('updates')); upd.add(ur)
+        for key, t, sub, icon in (('storage', 'Storage', 'What fills your disk, and a one-click clean up', 'drive-harddisk-symbolic'),
+                                  ('backup', 'Back up and restore', 'Save all your QOS settings to one file', 'document-save-symbolic')):
+            r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon)); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            r.connect('activated', lambda *_a, k=key: self.goto(k)); upd.add(r)
+        page.add(upd)
         more = Adw.PreferencesGroup()
         for t, sub, uri in (('QOS on GitHub', 'github.com/ZAID654-code/qos', 'https://github.com/ZAID654-code/qos'),):
             r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_suffix(Gtk.Image(icon_name='adw-external-link-symbolic'))
@@ -1164,6 +1388,32 @@ class Win(Adw.ApplicationWindow):
                 b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); fl.append(b); self.walls[path] = b
             g4.add(fl); page.add(g4)
 
+        ga = Adw.PreferencesGroup(title='Automatic')
+        auto_switch(ga, 'Auto dark mode', 'Light by day, dark after sunset (follows your sunrise and sunset)', 'autoDark', 'weather-clear-night-symbolic')
+        modes = ['off', 'daily', 'slideshow']
+        wc = Adw.ComboRow(title='Change the wallpaper', subtitle='Photo of the day is a new photo every morning',
+                          model=Gtk.StringList.new(['Never', 'Photo of the day', 'Slideshow from a folder']))
+        wc.add_prefix(Gtk.Image(icon_name='preferences-desktop-wallpaper-symbolic'))
+        wc.set_selected(modes.index(auto_get()['wallpaper']) if auto_get()['wallpaper'] in modes else 0)
+        ga.add(wc)
+        fr = Adw.ActionRow(title='Slideshow folder', subtitle=auto_get()['slideFolder'] or '~/Pictures', activatable=True)
+        fr.add_suffix(Gtk.Image(icon_name='folder-open-symbolic'))
+        def pick(*_):
+            dlg = Gtk.FileDialog(title='Pick a folder')
+            def done(d, res):
+                try: f = d.select_folder_finish(res)
+                except GLib.Error: return
+                auto_set('slideFolder', f.get_path()); fr.set_subtitle(f.get_path().replace(HOME, '~', 1))
+            dlg.select_folder(self, None, done)
+        fr.connect('activated', pick)
+        sp = Adw.SpinRow.new_with_range(5, 1440, 5); sp.set_title('Change every'); sp.set_subtitle('minutes'); sp.set_value(auto_get()['slideMinutes'])
+        sp.connect('notify::value', lambda r, _p: auto_set('slideMinutes', int(r.get_value())))
+        ga.add(fr); ga.add(sp)
+        def wmode(*_):
+            m = modes[wc.get_selected()]; auto_set('wallpaper', m); fr.set_visible(m == 'slideshow'); sp.set_visible(m == 'slideshow')
+            if m == 'daily': self.toast_msg('The photo of the day arrives in a moment')
+        wc.connect('notify::selected', wmode); fr.set_visible(auto_get()['wallpaper'] == 'slideshow'); sp.set_visible(auto_get()['wallpaper'] == 'slideshow')
+        page.add(ga)
         tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Appearance', child=tv)
 

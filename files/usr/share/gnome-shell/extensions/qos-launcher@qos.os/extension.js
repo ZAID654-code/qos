@@ -6,6 +6,7 @@ import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const COLS = 6;
@@ -438,6 +439,29 @@ class Launcher {
         });
     }
 
+    _appMenu(app, src) {
+        this._menu?.destroy();
+        const fav = global.settings.get_strv('favorite-apps'), pinned = fav.includes(app.get_id());
+        const m = this._menu = new PopupMenu.PopupMenu(src, 0.5, St.Side.TOP);
+        m.actor.add_style_class_name('qos-app-menu');
+        Main.layoutManager.uiGroup.add_child(m.actor); m.actor.hide();
+        this._menuMgr ??= new PopupMenu.PopupMenuManager(this.actor);
+        this._menuMgr.addMenu(m);
+        m.addAction('Open', () => this._launch(app, src));
+        if (app.can_open_new_window?.()) m.addAction('New window', () => { this.close(); app.open_new_window(-1); });
+        m.addAction(pinned ? 'Unpin from taskbar' : 'Pin to taskbar', () => {
+            const f = global.settings.get_strv('favorite-apps');
+            global.settings.set_strv('favorite-apps', pinned ? f.filter(x => x !== app.get_id()) : [...f, app.get_id()]);
+            Main.notify(pinned ? 'Unpinned' : 'Pinned to the taskbar', app.get_name());
+        });
+        m.addAction('App details', () => {
+            this.close();
+            try { Gio.Subprocess.new(['gnome-software', '--details', app.get_id()], Gio.SubprocessFlags.NONE); } catch (e) { logError(e); }
+        });
+        m.connect('menu-closed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { if (this._menu === m) { m.destroy(); this._menu = null; } return GLib.SOURCE_REMOVE; }));
+        m.open(true);
+    }
+
     _tile(app, order) {
             const box = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
             box.add_child(new St.Icon({gicon: app.get_icon(), icon_size: 60, x_align: Clutter.ActorAlign.CENTER}));
@@ -445,6 +469,10 @@ class Launcher {
             l.clutter_text.set_ellipsize(3); box.add_child(l);
             const b = new St.Button({style_class: 'qos-app', child: box, can_focus: true, reactive: true});
             b.connect('clicked', () => this._launch(app, b));
+            b.connect('button-press-event', (_a, ev) => {   // right-click: pin, new window, app details
+                if (ev.get_button() !== 3) return Clutter.EVENT_PROPAGATE;
+                this._appMenu(app, b); return Clutter.EVENT_STOP;
+            });
             b.set_pivot_point(0.5, 0.5);
             b.connect('notify::hover', () => { if (!b.pressed) b.ease({translation_y: b.hover ? -4 : 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_BACK}); });
             b.connect('notify::pressed', () => b.ease({scale_x: b.pressed ? 0.92 : 1, scale_y: b.pressed ? 0.92 : 1, duration: b.pressed ? 80 : 240,
@@ -537,6 +565,7 @@ class Launcher {
     }
 
     close() {
+        this._menu?.destroy(); this._menu = null;
         if (this._fileTimer) { GLib.source_remove(this._fileTimer); this._fileTimer = 0; }
         if (!this._open) return;
         this._open = false;

@@ -93,3 +93,5 @@
 .qos-launcher .qos-chip:hover { background-color: rgba(255,255,255,0.18); }
 .qos-launcher .qos-chip:checked, .qos-launcher .qos-chip:checked:hover { background-color: #ffffff; color: #1b2333; border-color: #ffffff; box-shadow: none; }
 .qos-launcher .qos-app-label { font-size: 13px; font-weight: 500; color: #fff; }
+.qos-app-menu .popup-menu-content { background-color: rgba(30,38,54,0.97); border-radius: 14px; padding: 6px; border: 1px solid rgba(255,255,255,0.12); box-shadow: 0 10px 28px rgba(0,0,0,0.4); }
+.qos-app-menu .popup-menu-item { border-radius: 9px; color: #fff; }

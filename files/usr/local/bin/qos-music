@@ -57,6 +57,7 @@ CSS = '''
 .qm-bcap { color: rgba(255,255,255,0.6); font-size: 10px; font-weight: 600; letter-spacing: 1px; }
 .qm-bval { color: white; font-size: 13px; font-weight: 500; }
 .qm-bplay { min-width: 44px; min-height: 44px; background: rgba(255,255,255,0.9); color: #111; }
+.accent image { color: @accent_color; }
 .qm-now-t { font-size: 28px; font-weight: 800; }
 .qm-now-a { font-size: 16px; opacity: 0.65; }
 .qm-bigart { border-radius: 26px; box-shadow: 0 30px 60px alpha(black, 0.35); }
@@ -345,6 +346,8 @@ class Win(Adw.ApplicationWindow):
         self.pl = Gst.ElementFactory.make('playbin', 'p')
         fake = Gst.ElementFactory.make('fakesink', None); self.pl.set_property('video-sink', fake)
         self.pl.set_property('volume', self.volume)
+        self.eq = Gst.ElementFactory.make('equalizer-10bands', 'eq')   # sound presets (Settings ⋯ in the player bar)
+        if self.eq: self.pl.set_property('audio-filter', self.eq); self._apply_eq(st.get('eq', 'Flat'))
         bus = self.pl.get_bus(); bus.add_signal_watch(); bus.connect('message', self._bus)
 
         # sidebar
@@ -431,13 +434,34 @@ class Win(Adw.ApplicationWindow):
         try:
             with open(os.path.join(DATA, 'state.json'), 'w') as f:
                 json.dump({'favs': sorted(self.favs), 'recent': self.recent[:100], 'volume': self.volume,
-                           'shuffle': self.shuffle, 'repeat': self.repeat}, f)
+                           'shuffle': self.shuffle, 'repeat': self.repeat,
+                           'eq': getattr(self, 'eq_name', 'Flat'), 'last': self.cur['path'] if self.cur else None, 'pos': self.position() if self.cur else 0,
+                           'queue': [x['path'] for x in self.queue[:500]], 'qi': self.qi}, f)
         except OSError: pass
+
+    def _resume(self):
+        """Open where you left off: last song ready (paused) at the same second, same queue."""
+        self._resumed = True; st = self._load_state(); by = {x['path']: x for x in self.lib.songs}
+        if not st.get('last') or st['last'] not in by: return
+        self.queue = [by[p] for p in st.get('queue', []) if p in by] or [by[st['last']]]
+        self.qi = next((i for i, x in enumerate(self.queue) if x['path'] == st['last']), 0)
+        s = self.queue[self.qi]; self.cur = s
+        self.pl.set_property('uri', Gst.filename_to_uri(s['path'])); self.pl.set_state(Gst.State.PAUSED); self.playing = False
+        self._now_ui(None); self.play_btn.set_icon_name('media-playback-start-symbolic')
+        pos = float(st.get('pos') or 0)
+        tries = [0]
+        def seek_later():
+            ok, _d = self.pl.query_duration(Gst.Format.TIME); tries[0] += 1
+            if not ok: return tries[0] < 40
+            self.seek(pos); self.scale.set_value(pos); self.t_pos.set_label(fmt(pos)); return False
+        GLib.timeout_add(150, seek_later)
+        find_lyrics(s, lambda sy, pl, s=s: self._set_lyrics(s, sy, pl))
 
     def rescan(self, loud):
         if loud: self.toast.add_toast(Adw.Toast(title='Looking for songs in your Music folder…', timeout=2))
         def done(songs, changed):
             self.lib.songs = songs
+            if not self.cur and not getattr(self, '_resumed', False): self._resume()
             if changed or loud: self.show(self.page if self.page not in ('now', 'lyrics', 'stream') else 'songs', keep=True)
             if loud: self.toast.add_toast(Adw.Toast(title=f'{len(songs)} songs', timeout=2))
             return False
@@ -739,9 +763,56 @@ class Win(Adw.ApplicationWindow):
         vol = Gtk.ScaleButton(icons=['audio-volume-muted-symbolic', 'audio-volume-high-symbolic', 'audio-volume-low-symbolic', 'audio-volume-medium-symbolic'])
         vol.set_adjustment(Gtk.Adjustment(value=self.volume, lower=0, upper=1, step_increment=0.05))
         vol.connect('value-changed', lambda _b, v: self._vol(v))
-        for w in (self.lyr_btn, q, vol): right.append(w)
+        # sleep timer: music fades out and stops
+        self.sleep_btn = Gtk.MenuButton(icon_name='weather-clear-night-symbolic', tooltip_text='Sleep timer', css_classes=['flat'])
+        sp = Gtk.Popover(); sv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
+        for lab, m in (('Off', 0), ('15 minutes', 15), ('30 minutes', 30), ('45 minutes', 45), ('1 hour', 60), ('End of this song', -1)):
+            it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
+            it.connect('clicked', lambda _b, m=m: (sp.popdown(), self.set_sleep(m))); sv.append(it)
+        sp.set_child(sv); self.sleep_btn.set_popover(sp)
+        self.eq_btn = Gtk.MenuButton(icon_name='multimedia-equalizer-symbolic' if Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).has_icon('multimedia-equalizer-symbolic') else 'audio-speakers-symbolic',
+                                     tooltip_text='Sound', css_classes=['flat'])
+        ep = Gtk.Popover(); ev = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4); first = None
+        ev.append(Gtk.Label(label='Sound', css_classes=['heading'], margin_bottom=4))
+        for name in self.EQ:
+            c = Gtk.CheckButton(label=name, active=name == getattr(self, 'eq_name', 'Flat'))
+            if first: c.set_group(first)
+            else: first = c
+            c.connect('toggled', lambda c, n=name: c.get_active() and (self._apply_eq(n), self._save_state())); ev.append(c)
+        ep.set_child(ev); self.eq_btn.set_popover(ep)
+        for w in (self.eq_btn, self.sleep_btn, self.lyr_btn, q, vol): right.append(w)
         bar.append(right)
         return bar
+
+    EQ = {'Flat': [0] * 10, 'Bass boost': [7, 6, 5, 3, 1, 0, 0, 0, 0, 0], 'Treble boost': [0, 0, 0, 0, 0, 1, 3, 5, 6, 7],
+          'Vocal': [-2, -1, 0, 2, 4, 4, 3, 1, 0, -1], 'Rock': [5, 4, 2, -1, -2, -1, 2, 4, 5, 5], 'Pop': [-1, 1, 3, 4, 3, 0, -1, -1, 0, 1],
+          'Electronic': [6, 5, 1, 0, -2, 2, 1, 2, 5, 6], 'Late night (quiet)': [-3, -2, 0, 1, 2, 2, 1, 0, -2, -4]}
+
+    def _apply_eq(self, name):
+        self.eq_name = name if name in self.EQ else 'Flat'
+        if self.eq:
+            for i, g in enumerate(self.EQ[self.eq_name]): self.eq.set_property(f'band{i}', float(g))
+
+    def set_sleep(self, m):
+        if getattr(self, '_sleep', 0): GLib.source_remove(self._sleep); self._sleep = 0
+        self._sleep_eos = m == -1
+        self.sleep_btn.remove_css_class('accent')
+        if m > 0:
+            self._sleep = GLib.timeout_add_seconds(m * 60, self._sleep_fire)
+            self.toast.add_toast(Adw.Toast(title=f'Music stops in {m} minutes', timeout=2)); self.sleep_btn.add_css_class('accent')
+        elif m == -1:
+            self.toast.add_toast(Adw.Toast(title='Music stops after this song', timeout=2)); self.sleep_btn.add_css_class('accent')
+
+    def _sleep_fire(self):
+        self._sleep = 0; start = self.volume
+        def fade(step=[0]):
+            step[0] += 1; v = start * max(0, 1 - step[0] / 40)
+            self.pl.set_property('volume', v)
+            if step[0] >= 40:
+                self.set_playing(False); self.pl.set_property('volume', self.volume); self.sleep_btn.remove_css_class('accent'); return False
+            return True
+        GLib.timeout_add(150, fade)   # six-second fade out
+        return False
 
     def _vol(self, v):
         self.volume = v; self.pl.set_property('volume', v); self._save_state(); self.mpris.changed('Volume')
@@ -851,7 +922,10 @@ class Win(Adw.ApplicationWindow):
         return True
 
     def _bus(self, _b, m):
-        if m.type == Gst.MessageType.EOS: self.next(auto=True)
+        if m.type == Gst.MessageType.EOS:
+            if getattr(self, '_sleep_eos', False):
+                self._sleep_eos = False; self.sleep_btn.remove_css_class('accent'); self.set_playing(False); self.seek(0); return
+            self.next(auto=True)
         elif m.type == Gst.MessageType.ERROR:
             err, _dbg = m.parse_error()
             self.toast.add_toast(Adw.Toast(title=f"Can't play {self.cur['title'] if self.cur else 'this'} — skipping", timeout=3))

@@ -1,4 +1,4 @@
-# QOS Beta 1.32 — 115 features
+# QOS Beta 1.33 — 140 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -136,3 +136,30 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 113. Launcher reminders ("remind me in 20m to …")
 114. Weather pill in the taskbar
 115. Clock › Focus timer with Do not Disturb
+
+## New in 1.33
+116. Photo of the day wallpaper
+117. Wallpaper slideshow from a folder
+118. Auto dark mode at sunset
+119. Battery saver at 20%
+120. Rain alerts
+121. Morning weather summary
+122. Battery health page
+123. Storage page with clean up
+124. Startup apps manager
+125. Back up and restore
+126. Files path bar
+127. Files sort
+128. Files Quick Look (Space)
+129. Files compress and extract
+130. Pin folders to the Files sidebar
+131. Gallery slideshow
+132. Gallery rotate
+133. Music sleep timer
+134. Music resumes where you left off
+135. Music sound presets
+136. Calculator scientific mode
+137. Calculator history
+138. Notes tickable checklists
+139. Weather saved cities
+140. Launcher right-click app menu

@@ -41,7 +41,7 @@ sudo apt-get update -qq || warn "apt update had problems, continuing"
 PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-extension-blur-my-shell
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
-libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
+libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good zip unzip poppler-utils rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
 libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor
@@ -367,9 +367,11 @@ sudo install -D -m 644 "$HERE/CHANGELOG.md" /usr/share/qos/CHANGELOG.md
 U="$HOME/.config/systemd/user"; mkdir -p "$U"
 printf '[Unit]\nDescription=QOS update check\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos-switch-update --check-quiet\n' > "$U/qos-update-check.service"
 printf '[Unit]\nDescription=QOS update check\n[Timer]\nOnStartupSec=10min\nOnUnitActiveSec=1d\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > "$U/qos-update-check.timer"
+printf '[Unit]\nDescription=QOS automatic features (auto dark, wallpapers, battery saver, weather alerts)\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos-auto\n' > "$U/qos-auto.service"
+printf '[Unit]\nDescription=QOS automatic features\n[Timer]\nOnStartupSec=2min\nOnUnitActiveSec=5min\n[Install]\nWantedBy=timers.target\n' > "$U/qos-auto.timer"
 printf '[Unit]\nDescription=QOS weather refresh (lock screen sky, bar, Weather)\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos-weather --refresh\n' > "$U/qos-weather-refresh.service"
 printf '[Unit]\nDescription=QOS weather refresh\n[Timer]\nOnStartupSec=1min\nOnUnitActiveSec=30min\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > "$U/qos-weather-refresh.timer"
-systemctl --user daemon-reload 2>/dev/null; systemctl --user enable --now qos-update-check.timer qos-weather-refresh.timer >/dev/null 2>&1 || true
+systemctl --user daemon-reload 2>/dev/null; systemctl --user enable --now qos-update-check.timer qos-weather-refresh.timer qos-auto.timer >/dev/null 2>&1 || true
 [ "$UPDATE" = 1 ] || qos_boot
 [ "$UPDATE" = 1 ] || qos_gtk
 ok "QOS files in place"

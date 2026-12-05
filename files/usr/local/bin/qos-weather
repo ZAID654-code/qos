@@ -11,6 +11,7 @@ import cairo
 
 CACHE = os.path.join(GLib.get_user_cache_dir(), 'qos-weather.json')
 CONF = os.path.join(GLib.get_user_config_dir(), 'qos', 'weather-city')
+CITIES = os.path.join(GLib.get_user_config_dir(), 'qos', 'weather-cities.json')
 
 CSS = '''
 window.qos-weather { background: #3a5fd0; }
@@ -226,8 +227,12 @@ class Win(Adw.ApplicationWindow):
         top = Gtk.Box(spacing=8, halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=14, margin_end=16)
         lp = Gtk.Box(css_classes=['wx-pill'])
         add = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text='Change city')
-        pop = Gtk.Popover(); self.entry = Gtk.SearchEntry(placeholder_text='City', width_chars=18)
-        self.entry.connect('activate', lambda e: (pop.popdown(), self.on_city(e))); pop.set_child(self.entry); add.set_popover(pop)
+        pop = Gtk.Popover(); self.entry = Gtk.SearchEntry(placeholder_text='Add a city', width_chars=18)
+        self.entry.connect('activate', lambda e: (pop.popdown(), self.on_city(e)))
+        pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); pv.append(self.entry)
+        self.city_list = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); pv.append(self.city_list)
+        pop.set_child(pv); add.set_popover(pop); self._pop = pop
+        pop.connect('show', lambda *_: self._fill_cities())
         upd = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Refresh'); upd.connect('clicked', lambda *_: self.load(force=True))
         lp.append(add); lp.append(upd)
         wp = Gtk.Box(css_classes=['wx-pill'])
@@ -260,10 +265,33 @@ class Win(Adw.ApplicationWindow):
         if icon: t.append(Gtk.Image(icon_name=icon))
         c.append(t); self.cards.append(c); return c
 
-    def on_city(self, e):
-        city = e.get_text().strip()
+    # saved cities: type one to add it, pick one to switch, × to remove ("" = where you are)
+    def _cities(self):
+        try: return json.load(open(CITIES))
+        except Exception: return []
+
+    def _fill_cities(self):
+        while (c := self.city_list.get_first_child()) is not None: self.city_list.remove(c)
+        try: cur = open(CONF).read().strip()
+        except OSError: cur = ''
+        for name in [''] + self._cities():
+            row = Gtk.Box(spacing=4)
+            b = Gtk.Button(label=('✓  ' if name == cur else '     ') + (name or 'My location'), css_classes=['flat'], hexpand=True); b.get_child().set_xalign(0)
+            b.connect('clicked', lambda _b, n=name: (self._pop.popdown(), self.set_city(n))); row.append(b)
+            if name:
+                x = Gtk.Button(icon_name='window-close-symbolic', css_classes=['flat', 'circular'])
+                x.connect('clicked', lambda _b, n=name: (json.dump([c for c in self._cities() if c != n], open(CITIES, 'w')), self._fill_cities())); row.append(x)
+            self.city_list.append(row)
+
+    def set_city(self, city):
         os.makedirs(os.path.dirname(CONF), exist_ok=True); open(CONF, 'w').write(city)
         self.load(force=True)
+
+    def on_city(self, e):
+        city = e.get_text().strip(); e.set_text('')
+        if city and city not in self._cities():
+            os.makedirs(os.path.dirname(CITIES), exist_ok=True); json.dump(self._cities() + [city], open(CITIES, 'w'))
+        self.set_city(city)
 
     def load(self, force=False):
         demo = os.environ.get('QOS_WEATHER_DEMO')
