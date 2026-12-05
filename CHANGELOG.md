@@ -1,5 +1,8 @@
 # QOS changelog
 
+## 1.29
+- **Terminal in QOS colours**: deep navy background with soft bright colours in dark mode, soft white in light mode, blue cursor (Ptyxis).
+
 ## 1.28
 - **New app: Gallery.** All photos, Favourites, Duplicates (finds the same picture saved twice), Screenshots and Albums (your folders, with counts) in a fast square grid with a size slider; thumbnails load in the background. Click a photo for the big viewer: next/previous (arrows or Space), favourite (F), set as wallpaper, open with, move to Trash (Delete). On the taskbar after Files.
 - **Launcher opens like the reference's "Index Search"**: a search pill pops up first, then the launcher grows open above it and the categories, apps and footer float in one after another.
