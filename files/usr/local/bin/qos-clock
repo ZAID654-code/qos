@@ -95,7 +95,7 @@ def notify(title, body):
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Clock', default_width=900, default_height=600)
+        super().__init__(application=app, title='QOS Clock', default_width=900, default_height=600)
         self.add_css_class('qos-split')
         self.d = load(); self.sw_t0 = None; self.sw_acc = 0.0; self.laps = []
         self.tm_left = 0; self.tm_end = None; self.tm_total = 0; self._fired = set()
@@ -109,7 +109,7 @@ class Win(Adw.ApplicationWindow):
             self.nav.append(r)
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
         sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='Clock', css_classes=['ck-side-title'], margin_start=10))
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Clock', css_classes=['ck-side-title'], margin_start=10))
         side.append(sh); side.append(self.nav)
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_UP_DOWN, transition_duration=260, vexpand=True)

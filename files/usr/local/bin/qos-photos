@@ -72,7 +72,7 @@ def scan_dirs():
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Photos', default_width=1100, default_height=720)
+        super().__init__(application=app, title='QOS Gallery', default_width=1100, default_height=720)
         self.add_css_class('qos-split')
         self.favs = load_favs(); self.photos = []; self.view = 'all'; self.shown = []; self.cur_i = 0
         self._textures = {}; self._q = []; self._loading = False
@@ -90,7 +90,7 @@ class Win(Adw.ApplicationWindow):
         self.nav.connect('row-activated', lambda _l, r: r.key and self.show(r.key))
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
         sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='Gallery', css_classes=['qp-side-title'], margin_start=8))
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Gallery', css_classes=['qp-side-title'], margin_start=8))
         side.append(sh); side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
 
         hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)

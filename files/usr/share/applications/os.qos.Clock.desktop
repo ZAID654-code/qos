@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Clock
+Name=QOS Clock
+GenericName=Clock
 Comment=World clock, alarms, stopwatch and timer
 Exec=qos-clock
 Icon=qos-clock

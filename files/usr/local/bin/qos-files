@@ -68,7 +68,7 @@ def human(n):
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app, start=None):
-        super().__init__(application=app, title='Files', default_width=1040, default_height=680)
+        super().__init__(application=app, title='QOS Files', default_width=1040, default_height=680)
         self.add_css_class('qos-split')
         self.hist, self.hi = [], -1; self.cur = None; self.show_hidden = False; self.view_list = False; self.sort = 'name'
 
@@ -101,7 +101,7 @@ class Win(Adw.ApplicationWindow):
         self.nav.connect('row-activated', lambda _l, r: r.key and self.go(r.key))
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
         sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='Files', css_classes=['qf-side-title'], margin_start=8))
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Files', css_classes=['qf-side-title'], margin_start=8))
         side.append(sh); side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
 
         hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
@@ -237,7 +237,7 @@ class Win(Adw.ApplicationWindow):
         self.ptitle.set_label(title or (gf.get_path() or '').replace(GLib.get_home_dir(), '~', 1) or '/')
         if gf.get_path() and not title: self._crumbs(gf.get_path())
         else: self.tstack.set_visible_child_name('t')
-        self.set_title(f'{title or gf.get_basename()} — Files')
+        self.set_title(f'{title or gf.get_basename()} — QOS Files')
         cont = self._grid(); self.body.append(cont)
         def done(src, res):
             try: en = src.enumerate_children_finish(res)
@@ -256,7 +256,7 @@ class Win(Adw.ApplicationWindow):
         gf.enumerate_children_async(ATTRS, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, None, done)
 
     def _recents(self):
-        self.ptitle.set_label('Recents'); self.set_title('Files'); self.tstack.set_visible_child_name('t')
+        self.ptitle.set_label('Recents'); self.set_title('QOS Files'); self.tstack.set_visible_child_name('t')
         self.body.append(Gtk.Label(label='Quick Access', xalign=0, css_classes=['qf-sec']))
         cont = self._grid(); self.body.append(cont)
         for key, label, icon, p in self.places:
@@ -284,7 +284,7 @@ class Win(Adw.ApplicationWindow):
         if not n: self.body.append(Gtk.Label(label='Files you open show up here', css_classes=['dim-label'], margin_top=10))
 
     def _apps(self):
-        self.ptitle.set_label('Applications'); self.set_title('Applications — Files'); self.tstack.set_visible_child_name('t')
+        self.ptitle.set_label('Applications'); self.set_title('Applications — QOS Files'); self.tstack.set_visible_child_name('t')
         fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=10, min_children_per_line=3,
                          column_spacing=12, row_spacing=12, margin_start=16, margin_end=16, margin_top=8, margin_bottom=16, valign=Gtk.Align.START)
         apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()), key=lambda a: a.get_display_name().lower())

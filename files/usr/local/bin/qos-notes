@@ -109,7 +109,7 @@ def plain(n): return ''.join(r[0] for r in n.get('runs', []))
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Notes', default_width=1060, default_height=720)
+        super().__init__(application=app, title='QOS Notes', default_width=1060, default_height=720)
         self.store = Store(); self.cur = None; self.trash = False; self._save_id = 0; self._loading = False
 
         self.add_css_class('qos-split')
@@ -132,7 +132,7 @@ class Win(Adw.ApplicationWindow):
         sc = Gtk.ScrolledWindow(child=inner, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=250, hexpand=False)
         sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        sh.set_title_widget(Gtk.Label(label='Notes', css_classes=['qs-title']))
+        sh.set_title_widget(Gtk.Label(label='QOS Notes', css_classes=['qs-title']))
         sbtn = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search (Ctrl+F)')
         sbtn.connect('clicked', lambda *_: self._search_on())
         add = Gtk.Button(icon_name='list-add-symbolic', tooltip_text='New note (Ctrl+N)', css_classes=['flat', 'circular'])

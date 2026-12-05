@@ -41,7 +41,7 @@ sudo apt-get update -qq || warn "apt update had problems, continuing"
 PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-extension-blur-my-shell
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
-libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good zip unzip poppler-utils rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
+libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good zip unzip poppler-utils zenity flatpak gir1.2-webkit-6.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
 libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor
@@ -141,6 +141,11 @@ qos_kb(){ # id name command binding
   dconf write ${P}name "'$2'"; dconf write ${P}command "'$3'"; dconf write ${P}binding "'$4'"
   local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
   case "$L" in *"$P"*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
+}
+qos_zorin(){ # Windows apps open with QOS (Wine/Bottles), flathub ready
+  for m in application/x-ms-dos-executable application/x-msdownload application/x-msi application/vnd.microsoft.portable-executable; do xdg-mime default os.qos.WindowsApps.desktop $m 2>/dev/null; done
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo >/dev/null 2>&1
+  ok "Windows apps, web apps, phone link, layouts"
 }
 qos_term(){ # Terminal in QOS colours (deep navy in dark mode, soft white in light mode)
   local P="$HOME/.local/share/org.gnome.Ptyxis/palettes"; mkdir -p "$P"; cp -f /usr/share/qos/ptyxis/qos.palette "$P/qos.palette"
@@ -403,6 +408,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "theme-v2" "$STATE/known-extensions" 2>/dev/null; then echo theme-v2 >> "$STATE/known-extensions"; qos-appearance --refresh-theme-css >/dev/null 2>&1 && ok "Theme colours refreshed"; fi
   if ! grep -qx "photos-v1" "$STATE/known-extensions" 2>/dev/null; then echo photos-v1 >> "$STATE/known-extensions"; qos_photos; fi
   if ! grep -qx "term-v1" "$STATE/known-extensions" 2>/dev/null; then echo term-v1 >> "$STATE/known-extensions"; qos_term; fi
+  if ! grep -qx "zorin-v1" "$STATE/known-extensions" 2>/dev/null; then echo zorin-v1 >> "$STATE/known-extensions"; qos_zorin; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -444,7 +450,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -468,6 +474,7 @@ qos_apps2
 qos_files
 qos_photos
 qos_term
+qos_zorin
 TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null

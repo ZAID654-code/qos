@@ -332,7 +332,7 @@ NAV = [('songs', 'Songs', 'audio-x-generic-symbolic'), ('albums', 'Albums', 'med
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Music', default_width=1180, default_height=760)
+        super().__init__(application=app, title='QOS Music', default_width=1180, default_height=760)
         self.add_css_class('qos-split'); self.add_css_class('qm')
         Gst.init(None)
         self.lib = Library()
@@ -376,7 +376,7 @@ class Win(Adw.ApplicationWindow):
 
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=240, hexpand=False)
         sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        sh.set_title_widget(Gtk.Label(label='Music', css_classes=['qs-title']))
+        sh.set_title_widget(Gtk.Label(label='QOS Music', css_classes=['qs-title']))
         logo = Gtk.Button(icon_name='media-playback-start-symbolic', css_classes=['flat', 'circular'], tooltip_text='Now Playing')
         logo.connect('clicked', lambda *_: self.show('now'))
         sbtn = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search (Ctrl+F)')

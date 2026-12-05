@@ -68,11 +68,11 @@ def evaluate(expr):
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Calculator', default_width=300, default_height=430, resizable=False)
+        super().__init__(application=app, title='QOS Calculator', default_width=300, default_height=430, resizable=False)
         self.add_css_class('qcalc'); self.expr = ''; self.res = '0'; self.history = []
         frame = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qc-frame'], margin_start=8, margin_end=8, margin_top=8, margin_bottom=8)
         hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        hb.set_title_widget(Gtk.Label(label='Calculator', css_classes=['qc-title']))
+        hb.set_title_widget(Gtk.Label(label='QOS Calculator', css_classes=['qc-title']))
         menu = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat'])
         pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         cp = Gtk.Button(label='Copy result', css_classes=['flat']); cp.connect('clicked', lambda *_: (pop.popdown(), self.get_clipboard().set(self.res)))

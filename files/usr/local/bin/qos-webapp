@@ -1,0 +1,83 @@
+#!/usr/bin/python3
+"""QOS Web Apps (c) 2026 Zaid. Turn any website into an app: its own window, icon, taskbar entry and sign-in.
+  qos-webapp --add "Name" https://site   create one (QOS Settings › Apps › Web apps does this for you)
+  qos-webapp --run ID                    open one
+  qos-webapp --remove ID                 delete one"""
+import gi, json, os, re, sys, urllib.request, urllib.parse
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+DIR = os.path.join(GLib.get_user_data_dir(), 'qos-webapps')
+APPS = os.path.join(GLib.get_user_data_dir(), 'applications')
+
+
+def slug(name): return re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-') or 'web'
+
+
+def listed():
+    out = []
+    for f in sorted(os.listdir(DIR)) if os.path.isdir(DIR) else []:
+        if f.endswith('.json'):
+            try: out.append(json.load(open(os.path.join(DIR, f))))
+            except Exception: pass
+    return out
+
+
+def add(name, url):
+    if not re.match(r'^https?://', url): url = 'https://' + url
+    os.makedirs(DIR, exist_ok=True); os.makedirs(APPS, exist_ok=True)
+    i = slug(name); d = {'id': i, 'name': name, 'url': url}
+    json.dump(d, open(os.path.join(DIR, i + '.json'), 'w'))
+    icon = os.path.join(DIR, i + '.png')
+    try:
+        host = urllib.parse.urlparse(url).netloc
+        with urllib.request.urlopen(f'https://www.google.com/s2/favicons?domain={host}&sz=128', timeout=8) as r: open(icon, 'wb').write(r.read())
+    except Exception: icon = 'web-browser'
+    open(os.path.join(APPS, f'qos-webapp-{i}.desktop'), 'w').write(
+        f'[Desktop Entry]\nType=Application\nName={name}\nComment=Web app · {url}\nExec=qos-webapp --run {i}\nIcon={icon}\n'
+        f'Terminal=false\nCategories=Network;WebApps;\nStartupWMClass=os.qos.webapp.{i}\n')
+    return d
+
+
+def remove(i):
+    for p in (os.path.join(DIR, i + '.json'), os.path.join(DIR, i + '.png'), os.path.join(APPS, f'qos-webapp-{i}.desktop')):
+        try: os.remove(p)
+        except OSError: pass
+
+
+def run(i):
+    gi.require_version('WebKit', '6.0'); from gi.repository import WebKit
+    d = json.load(open(os.path.join(DIR, i + '.json')))
+    app = Adw.Application(application_id=f'os.qos.webapp.{i}')
+    def act(a):
+        if a.get_active_window(): a.get_active_window().present(); return
+        data = os.path.join(DIR, 'data', i); cache = os.path.join(GLib.get_user_cache_dir(), 'qos-webapps', i)
+        sess = WebKit.NetworkSession.new(data, cache)
+        cm = sess.get_cookie_manager(); cm.set_persistent_storage(os.path.join(data, 'cookies.sqlite'), WebKit.CookiePersistentStorage.SQLITE)
+        web = WebKit.WebView(network_session=sess, vexpand=True)
+        host = urllib.parse.urlparse(d['url']).netloc.split(':')[0]; base = '.'.join(host.split('.')[-2:])
+        def policy(_w, dec, kind):   # links to other sites open in your browser
+            if kind != WebKit.PolicyDecisionType.NAVIGATION_ACTION: return False
+            u = dec.get_navigation_action().get_request().get_uri(); h = (urllib.parse.urlparse(u).netloc or '').split(':')[0]
+            if u.startswith('http') and h and not (h == base or h.endswith('.' + base)) and 'accounts.' not in h and 'login' not in h and 'auth' not in h:
+                Gio.AppInfo.launch_default_for_uri(u, None); dec.ignore(); return True
+            return False
+        web.connect('decide-policy', policy)
+        web.connect('create', lambda _w, na: (Gio.AppInfo.launch_default_for_uri(na.get_request().get_uri(), None), None)[1])
+        w = Adw.ApplicationWindow(application=a, title=d['name'], default_width=1180, default_height=780)
+        hb = Adw.HeaderBar(); t = Adw.WindowTitle(title=d['name']); hb.set_title_widget(t)
+        web.connect('notify::title', lambda v, _p: t.set_subtitle(v.get_title() or ''))
+        for icon, fn in (('go-previous-symbolic', web.go_back), ('go-next-symbolic', web.go_forward), ('view-refresh-symbolic', web.reload)):
+            b = Gtk.Button(icon_name=icon); b.connect('clicked', lambda *_x, f=fn: f()); hb.pack_start(b)
+        bar = Gtk.ProgressBar(css_classes=['osd']); web.connect('notify::estimated-load-progress', lambda v, _p: (bar.set_fraction(v.get_estimated_load_progress()), bar.set_visible(v.get_estimated_load_progress() < 1)))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); box.append(hb); box.append(bar); box.append(web); w.set_content(box)
+        web.load_uri(d['url']); w.present()
+    app.connect('activate', act); return app.run([])
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    if a[:1] == ['--add'] and len(a) >= 3: print(add(a[1], a[2])['id'])
+    elif a[:1] == ['--remove'] and len(a) >= 2: remove(a[1])
+    elif a[:1] == ['--run'] and len(a) >= 2: sys.exit(run(a[1]))
+    else: print(__doc__)

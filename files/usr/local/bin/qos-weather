@@ -208,7 +208,7 @@ def until(s):
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Weather', default_width=1200, default_height=720)
+        super().__init__(application=app, title='QOS Weather', default_width=1200, default_height=720)
         self.add_css_class('qos-weather')
         ov = Gtk.Overlay(); self.sky = Sky(); ov.set_child(self.sky)
         # top-left: feels like · big temperature · condition

@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Calculator
+Name=QOS Calculator
+GenericName=Calculator
 Comment=Small calculator
 Exec=qos-calc
 Icon=qos-calc

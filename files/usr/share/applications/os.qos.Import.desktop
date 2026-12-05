@@ -1,5 +1,6 @@
 [Desktop Entry]
-Name=Import Files
+Name=QOS Import
+GenericName=Import
 Comment=Bring your files from Windows or Ubuntu, restart into Windows
 Exec=qos-import
 Icon=drive-harddisk-system

@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Music
+Name=QOS Music
+GenericName=Music
 Comment=Your songs with live lyrics — or stream anything free
 Exec=qos-music
 Icon=qos-music
@@ -11,5 +12,5 @@ StartupWMClass=os.qos.Music
 Actions=quit;
 
 [Desktop Action quit]
-Name=Quit Music
+Name=Quit QOS Music
 Exec=pkill -f /usr/local/bin/qos-music

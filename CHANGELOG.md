@@ -1,5 +1,14 @@
 # QOS changelog
 
+## 1.34 — truly QOS + the best of Zorin OS
+- **Every QOS app is named QOS**: QOS Notes, QOS Music, QOS Files, QOS Gallery, QOS Clock, QOS Calculator, QOS Weather, QOS Search, QOS Settings (launcher, taskbar, window titles). Searching "notes" or "files" still finds them.
+- **Desktop layouts** (QOS Settings › Appearance): QOS, Windows 11 (full-width, apps in the middle), Classic, Dock (floating, centred) and Top bar — one click.
+- **Web apps** (QOS Settings › Apps › Web apps): turn any website into an app with its own window, icon in the launcher and taskbar, and its own sign-in. One-tap ideas: YouTube, WhatsApp, Gmail, ChatGPT, Discord, Spotify, Netflix, Outlook.
+- **Windows apps** (QOS Settings › Apps › Windows apps): double-click any .exe or .msi. Runs with Wine if you have it, otherwise QOS offers to install Bottles in one click.
+- **Phone** (new in the sidebar): link your Android phone with KDE Connect — notifications, texts, files both ways, shared clipboard, remote.
+- **Fonts** (QOS Settings › Appearance › Fonts): interface, document and monospace fonts, text size, hinting and smoothing.
+- Flathub is ready for more apps in Software.
+
 ## 1.33 — 25 new features
 **Automatic** (QOS Settings › Appearance / Power / Notifications)
 1. **Photo of the day** — a new wallpaper every morning (kept for two weeks in Pictures › Wallpapers of the day).

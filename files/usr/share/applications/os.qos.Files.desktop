@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Files
+Name=QOS Files
+GenericName=Files
 Comment=Recents, folders, apps and drives
 Exec=qos-files %U
 Icon=qos-files

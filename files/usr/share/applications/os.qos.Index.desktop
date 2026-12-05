@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Index
+Name=QOS Search
+GenericName=Search
 Comment=Find any file on your drive
 Exec=qos-index
 Icon=qos-index

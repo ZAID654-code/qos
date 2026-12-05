@@ -1,4 +1,4 @@
-# QOS Beta 1.33 — 140 features
+# QOS Beta 1.34 — 146 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -163,3 +163,11 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 138. Notes tickable checklists
 139. Weather saved cities
 140. Launcher right-click app menu
+
+## New in 1.34
+141. Every app named QOS
+142. Desktop layouts: QOS, Windows 11, Classic, Dock, Top bar
+143. Web apps from any website
+144. Windows apps (.exe/.msi) via Wine or Bottles
+145. Phone link (KDE Connect)
+146. Fonts settings

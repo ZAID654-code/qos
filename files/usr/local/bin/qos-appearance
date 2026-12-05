@@ -2,7 +2,7 @@
 """QOS Appearance (c) 2026 Zaid. System mode, taskbar, lock screen designer, accent colour, wallpaper."""
 import gi, json, os, re, shutil, subprocess, sys, threading, time
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('Gdk', '4.0')
-from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf, Pango
 
 HOME = os.path.expanduser('~')
 CONF = os.path.join(HOME, '.config/qos/lockscreen.json')
@@ -101,6 +101,7 @@ navigation-split-view > .sidebar-pane, navigation-split-view > .content-pane { b
 .qs-pane preferencespage > scrolledwindow > viewport > clamp > box { margin-top: 6px; }
 .qs-pane toolbarview > .top-bar headerbar, .qs-pane headerbar { background: none; box-shadow: none; }
 .st-bar { border-radius: 999px; background: alpha(currentColor, 0.08); }
+.lay-dot { background: rgba(255,255,255,0.85); border-radius: 2px; }
 .keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
 .hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
 .hero-name { color: white; font-size: 26pt; font-weight: 800; text-shadow: 0 2px 12px alpha(black, 0.45); }
@@ -299,6 +300,41 @@ def human(n):
     return f'{n:.1f} PB'
 
 
+# ---- desktop layouts (like Zorin's Appearance › Layout): one click changes the taskbar's place, size and alignment
+LAYOUTS_DESK = [
+    ('qos', 'QOS', 'Floating bar, apps on the left', {'pos': 'BOTTOM', 'size': 50, 'float': True, 'center': False}),
+    ('win11', 'Windows 11', 'Full-width bar, apps in the middle', {'pos': 'BOTTOM', 'size': 48, 'float': False, 'center': True}),
+    ('classic', 'Classic', 'Slim full-width bar, apps on the left', {'pos': 'BOTTOM', 'size': 40, 'float': False, 'center': False}),
+    ('mac', 'Dock', 'Floating bar, apps in the middle', {'pos': 'BOTTOM', 'size': 56, 'float': True, 'center': True}),
+    ('top', 'Top bar', 'Slim bar along the top', {'pos': 'TOP', 'size': 36, 'float': False, 'center': True}),
+]
+
+
+def apply_desktop_layout(key):
+    L = next(x[3] for x in LAYOUTS_DESK if x[0] == key)
+    dwrite(DTP + 'panel-position', f"'{L['pos']}'")
+    raw = dread(DTP + 'panel-positions')
+    try: mons = list(json.loads(raw.strip("'")).keys()) if raw else []
+    except Exception: mons = []
+    mons = mons or ['0']
+    dwrite(DTP + 'panel-positions', "'" + json.dumps({m: L['pos'] for m in mons}) + "'")
+    dwrite(DTP + 'panel-size', str(L['size'])); dwrite(DTP + 'panel-sizes', "'" + json.dumps({m: L['size'] for m in mons}) + "'")
+    dwrite(DTP + 'panel-side-margins', '8' if L['float'] else '0'); dwrite(DTP + 'panel-top-bottom-margins', '6' if L['float'] else '0')
+    tb = 'centerMonitor' if L['center'] else 'stackedTL'
+    els = [{'element': 'showAppsButton', 'visible': True, 'position': tb if L['center'] else 'stackedTL'},
+           {'element': 'activitiesButton', 'visible': False, 'position': 'stackedTL'},
+           {'element': 'leftBox', 'visible': True, 'position': 'stackedTL'},
+           {'element': 'taskbar', 'visible': True, 'position': tb},
+           {'element': 'centerBox', 'visible': True, 'position': 'stackedBR'},
+           {'element': 'rightBox', 'visible': True, 'position': 'stackedBR'},
+           {'element': 'dateMenu', 'visible': True, 'position': 'stackedBR'},
+           {'element': 'systemMenu', 'visible': True, 'position': 'stackedBR'},
+           {'element': 'desktopButton', 'visible': not L['float'], 'position': 'stackedBR'}]
+    dwrite(DTP + 'panel-element-positions', "'" + json.dumps({m: els for m in mons}) + "'")
+    os.makedirs(os.path.dirname(THEME_FILE), exist_ok=True)
+    open(os.path.join(os.path.dirname(THEME_FILE), 'layout'), 'w').write(key)
+
+
 def load_lock():
     d = dict(LOCK_DEFAULT)
     try: d.update(json.load(open(CONF)))
@@ -351,7 +387,7 @@ def apply_theme_core(t):
     open(THEME_FILE, 'w').write(t['id'])
 
 
-TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'accounts': 'blue', 'privacy': 'slate', 'mouse': 'slate', 'printers': 'slate', 'access': 'blue', 'lang': 'slate', 'datetime': 'slate', 'bluetooth': 'blue',
+TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'accounts': 'blue', 'privacy': 'slate', 'mouse': 'slate', 'printers': 'slate', 'access': 'blue', 'phone': 'green', 'lang': 'slate', 'datetime': 'slate', 'bluetooth': 'blue',
         'display': 'teal', 'sound': 'red', 'power': 'green', 'notifications': 'red', 'apps': 'slate', 'keys': 'slate', 'index': 'blue', 'updates': 'green', 'about': 'slate'}
 KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'appearance': 'dark light mode accent background wallpaper',
             'taskbar': 'bar dock panel position compact floating auto hide', 'lock': 'lock screen clock font layout password login',
@@ -362,7 +398,7 @@ KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'app
             'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer about update', 'accounts': 'user users account name picture avatar password',
             'privacy': 'privacy security screen lock location camera microphone history', 'mouse': 'mouse touchpad trackpad scroll speed tap',
             'printers': 'printer print scanner', 'access': 'accessibility large text contrast zoom animations screen reader',
-            'lang': 'language region formats input keyboard layout', 'datetime': 'date time clock timezone 24 hour seconds',
+            'lang': 'language region formats input keyboard layout', 'datetime': 'date time clock timezone 24 hour seconds', 'phone': 'phone android connect kde gsconnect sms',
             'appearance': 'dark light mode accent background wallpaper themes taskbar lock screen effects blur',
             'network': 'wifi internet ip qr', 'display': 'displays brightness night light screen text size scale', 'keys': 'keyboard shortcuts hotkeys'}
 
@@ -403,9 +439,9 @@ class Win(Adw.ApplicationWindow):
                 ('privacy', 'Privacy & Security', 'security-high-symbolic'), ('keys', 'Keyboard', 'input-keyboard-symbolic'),
                 ('mouse', 'Mouse & Touchpad', 'input-mouse-symbolic'), ('printers', 'Printers', 'printer-symbolic'),
                 ('access', 'Accessibility', 'preferences-desktop-accessibility-symbolic'), ('lang', 'Language & Region', 'preferences-desktop-locale-symbolic'),
-                ('datetime', 'Date & Time', 'preferences-system-time-symbolic'), ('about', 'System', 'computer-symbolic')]
+                ('datetime', 'Date & Time', 'preferences-system-time-symbolic'), ('phone', 'Phone', 'phone-symbolic'), ('about', 'System', 'computer-symbolic')]
     INNER = {'themes': 'appearance', 'taskbar': 'appearance', 'lock': 'appearance', 'effects': 'appearance', 'updates': 'about',
-             'storage': 'about', 'backup': 'about', 'startup': 'apps'}
+             'storage': 'about', 'backup': 'about', 'startup': 'apps', 'webapps': 'apps', 'winapps': 'apps', 'fonts': 'appearance'}
 
     def __init__(self, app):
         super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
@@ -431,7 +467,7 @@ class Win(Adw.ApplicationWindow):
         self.side.connect('row-selected', lambda _l, row: row and row.key and self.INNER.get(getattr(self, '_current', '')) != row.key and self.open_section(row.key))
         self.side.connect('row-activated', lambda _l, row: row.key and self.open_section(row.key))
         sv = Adw.ToolbarView(css_classes=['qs-pane'], margin_end=4); sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
-        sh.set_title_widget(Gtk.Label(label='Settings', css_classes=['qs-title'])); sv.add_top_bar(sh)
+        sh.set_title_widget(Gtk.Label(label='QOS Settings', css_classes=['qs-title'])); sv.add_top_bar(sh)
         sfind = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search settings')
         sfind.connect('clicked', lambda *_: (self.search.set_visible(not self.search.get_visible()), self.search.grab_focus())); sh.pack_start(sfind)
         smenu = Gtk.Button(icon_name='open-menu-symbolic', css_classes=['flat', 'circular'], tooltip_text='Updates')
@@ -480,7 +516,8 @@ class Win(Adw.ApplicationWindow):
                  'apps': self.apps_page, 'keys': self.keys_page, 'index': self.index_page, 'updates': self.updates_page,
                  'accounts': self.accounts_page, 'privacy': self.privacy_page, 'mouse': self.mouse_page, 'printers': self.printers_page,
                  'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page,
-                 'storage': self.storage_page, 'backup': self.backup_page, 'startup': self.startup_page}[key]
+                 'storage': self.storage_page, 'backup': self.backup_page, 'startup': self.startup_page,
+                 'webapps': self.webapps_page, 'winapps': self.winapps_page, 'phone': self.phone_page, 'fonts': self.fonts_page}[key]
         if getattr(self, '_inner', None): return
         self._current = key
         self.nav.replace([build()])
@@ -765,6 +802,115 @@ class Win(Adw.ApplicationWindow):
             dlg.open(self, None, done)
         b.connect('activated', backup); r.connect('activated', restore); g.add(b); g.add(r); page.add(g)
         return self.page_wrap('Back up and restore', page, None)
+
+    # ---- web apps
+    def webapps_page(self):
+        page = Adw.PreferencesPage()
+        g = Adw.PreferencesGroup(title='Make a web app', description='It gets its own window, icon in the launcher and taskbar, and stays signed in.')
+        name = Adw.EntryRow(title='Name (e.g. YouTube)'); url = Adw.EntryRow(title='Website (e.g. youtube.com)')
+        add = Gtk.Button(label='Create', css_classes=['suggested-action', 'pill'], halign=Gtk.Align.END, margin_top=8)
+        g.add(name); g.add(url)
+        ideas = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, margin_top=8, column_spacing=6, row_spacing=6)
+        for n, u in (('YouTube', 'youtube.com'), ('WhatsApp', 'web.whatsapp.com'), ('Gmail', 'mail.google.com'), ('ChatGPT', 'chatgpt.com'),
+                     ('Discord', 'discord.com/app'), ('Spotify', 'open.spotify.com'), ('Netflix', 'netflix.com'), ('Outlook', 'outlook.live.com')):
+            b = Gtk.Button(label=n, css_classes=['pill']); b.connect('clicked', lambda _b, n=n, u=u: (name.set_text(n), url.set_text(u))); ideas.append(b)
+        g.add(ideas); g.add(add); page.add(g)
+        lst = Adw.PreferencesGroup(title='Your web apps'); page.add(lst)
+        rows = []
+        def fill():
+            for r in rows: lst.remove(r)
+            rows.clear()
+            d = os.path.join(GLib.get_user_data_dir(), 'qos-webapps')
+            apps = [json.load(open(os.path.join(d, f))) for f in sorted(os.listdir(d)) if f.endswith('.json')] if os.path.isdir(d) else []
+            if not apps: r = Adw.ActionRow(title='None yet'); lst.add(r); rows.append(r)
+            for a in apps:
+                r = Adw.ActionRow(title=a['name'], subtitle=a['url'], activatable=True)
+                ic = os.path.join(d, a['id'] + '.png')
+                r.add_prefix(Gtk.Image.new_from_file(ic) if os.path.exists(ic) else Gtk.Image(icon_name='web-browser-symbolic'))
+                op = Gtk.Button(icon_name='media-playback-start-symbolic', valign=Gtk.Align.CENTER, css_classes=['flat', 'circular'], tooltip_text='Open')
+                op.connect('clicked', lambda _b, i=a['id']: run_bg('qos-webapp', '--run', i))
+                rm = Gtk.Button(icon_name='user-trash-symbolic', valign=Gtk.Align.CENTER, css_classes=['flat', 'circular'], tooltip_text='Remove')
+                rm.connect('clicked', lambda _b, i=a['id']: (subprocess.run(['qos-webapp', '--remove', i]), fill()))
+                r.add_suffix(op); r.add_suffix(rm); lst.add(r); rows.append(r)
+        def create(*_):
+            n, u = name.get_text().strip(), url.get_text().strip()
+            if not n or not u: self.toast_msg('Type a name and a website'); return
+            add.set_sensitive(False)
+            def work():
+                subprocess.run(['qos-webapp', '--add', n, u], capture_output=True, timeout=30)
+                GLib.idle_add(lambda: (add.set_sensitive(True), name.set_text(''), url.set_text(''), fill(), self.toast_msg(f'{n} is in your launcher'), False)[-1])
+            threading.Thread(target=work, daemon=True).start()
+        add.connect('clicked', create); fill()
+        return self.page_wrap('Web apps', page, None)
+
+    # ---- windows apps
+    def winapps_page(self):
+        page = Adw.PreferencesPage()
+        wine = bool(shutil.which('wine')); bottles = subprocess.run(['flatpak', 'info', 'com.usebottles.bottles'], capture_output=True).returncode == 0 if shutil.which('flatpak') else False
+        g = Adw.PreferencesGroup(description='Double-click any .exe or .msi and QOS runs it. Many Windows programs and games work; some (anti-cheat games, Adobe) may not.')
+        st = Adw.ActionRow(title='Windows app support', subtitle='Ready (Bottles)' if bottles else 'Ready (Wine)' if wine else 'Not installed yet')
+        st.add_prefix(Gtk.Image(icon_name='emblem-ok-symbolic' if (wine or bottles) else 'dialog-information-symbolic'))
+        if not (wine or bottles):
+            b = Gtk.Button(label='Install', valign=Gtk.Align.CENTER, css_classes=['suggested-action', 'pill'])
+            b.connect('clicked', lambda *_: run_bg('sh', '-c', 'for t in ptyxis gnome-terminal; do command -v $t >/dev/null && exec $t -- sh -c "flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo; flatpak install -y flathub com.usebottles.bottles; echo Done; sleep 3"; done'))
+            st.add_suffix(b)
+        g.add(st)
+        if bottles:
+            o = Adw.ActionRow(title='Open Bottles', subtitle='Manage your Windows programs', activatable=True); o.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            o.connect('activated', lambda *_: run_bg('flatpak', 'run', 'com.usebottles.bottles')); g.add(o)
+        r = Adw.ActionRow(title='Run a Windows program…', activatable=True); r.add_suffix(Gtk.Image(icon_name='document-open-symbolic'))
+        def pick(*_):
+            dlg = Gtk.FileDialog(title='Pick a .exe or .msi')
+            def done(d, res):
+                try: f = d.open_finish(res)
+                except GLib.Error: return
+                run_bg('qos-exe', f.get_path())
+            dlg.open(self, None, done)
+        r.connect('activated', pick); g.add(r); page.add(g)
+        return self.page_wrap('Windows apps', page, None)
+
+    # ---- phone (KDE Connect protocol via GSConnect)
+    def phone_page(self):
+        page = Adw.PreferencesPage()
+        has = os.path.isdir('/usr/share/gnome-shell/extensions/gsconnect@andyholmes.github.io') or os.path.isdir(os.path.join(HOME, '.local/share/gnome-shell/extensions/gsconnect@andyholmes.github.io'))
+        g = Adw.PreferencesGroup(description='Link your Android phone: see its notifications and battery, reply to texts, send files both ways, share the clipboard, use it as a remote.')
+        steps = Gtk.Label(label='1. Install <b>KDE Connect</b> on your phone (Play Store or F-Droid).\n2. Phone and PC on the same Wi-Fi.\n3. Open the app — your PC shows up. Tap <b>Pair</b>.',
+                          use_markup=True, xalign=0, wrap=True, margin_top=6, margin_bottom=6, margin_start=6)
+        g.add(steps)
+        if has:
+            r = Adw.ActionRow(title='Phone settings', subtitle='Pair, choose what your phone can do', activatable=True); r.add_prefix(Gtk.Image(icon_name='phone-symbolic'))
+            r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            r.connect('activated', lambda *_: run_bg('gnome-extensions', 'prefs', 'gsconnect@andyholmes.github.io')); g.add(r)
+        else:
+            r = Adw.ActionRow(title='Phone link is not installed', subtitle='sudo apt install gnome-shell-extension-gsconnect'); g.add(r)
+        page.add(g)
+        return self.page_wrap('Phone', page, None)
+
+    # ---- fonts
+    def fonts_page(self):
+        page = Adw.PreferencesPage(); iface = Gio.Settings.new('org.gnome.desktop.interface')
+        g = Adw.PreferencesGroup(title='Fonts')
+        for title, key in (('Interface', 'font-name'), ('Documents', 'document-font-name'), ('Monospace (code, terminal)', 'monospace-font-name')):
+            if not has_key('org.gnome.desktop.interface', key): continue
+            r = Adw.ActionRow(title=title)
+            fb = Gtk.FontDialogButton(dialog=Gtk.FontDialog(), valign=Gtk.Align.CENTER, use_font=True, use_size=True)
+            fb.set_font_desc(Pango.FontDescription.from_string(iface.get_string(key)))
+            fb.connect('notify::font-desc', lambda b, _p, k=key: iface.set_string(k, b.get_font_desc().to_string()))
+            r.add_suffix(fb); g.add(r)
+        page.add(g)
+        g2 = Adw.PreferencesGroup(title='Size and smoothing')
+        sz = Adw.SpinRow.new_with_range(0.8, 1.6, 0.05); sz.set_title('Text size'); sz.set_subtitle('Everything, everywhere'); sz.set_digits(2)
+        sz.set_value(iface.get_double('text-scaling-factor')); sz.connect('notify::value', lambda r, _p: iface.set_double('text-scaling-factor', r.get_value())); g2.add(sz)
+        if has_key('org.gnome.desktop.interface', 'font-hinting'):
+            hv = ['none', 'slight', 'medium', 'full']; hc = Adw.ComboRow(title='Hinting', subtitle='Sharper (full) or truer to the font (none)', model=Gtk.StringList.new(['None', 'Slight', 'Medium', 'Full']))
+            hc.set_selected(hv.index(iface.get_string('font-hinting')) if iface.get_string('font-hinting') in hv else 1)
+            hc.connect('notify::selected', lambda c, _p: iface.set_string('font-hinting', hv[c.get_selected()])); g2.add(hc)
+        if has_key('org.gnome.desktop.interface', 'font-antialiasing'):
+            av = ['grayscale', 'rgba', 'none']; ac = Adw.ComboRow(title='Smoothing', subtitle='Subpixel is crisper on most laptop screens', model=Gtk.StringList.new(['Standard', 'Subpixel', 'None']))
+            ac.set_selected(av.index(iface.get_string('font-antialiasing')) if iface.get_string('font-antialiasing') in av else 0)
+            ac.connect('notify::selected', lambda c, _p: iface.set_string('font-antialiasing', av[c.get_selected()])); g2.add(ac)
+        page.add(g2)
+        return self.page_wrap('Fonts', page, None)
 
     def accounts_page(self):
         page = Adw.PreferencesPage(); g = Adw.PreferencesGroup()
@@ -1092,7 +1238,12 @@ class Win(Adw.ApplicationWindow):
         page.add(gs)
         gst = Adw.PreferencesGroup(); r = Adw.ActionRow(title='Startup apps', subtitle='Apps that open by themselves when you log in', activatable=True)
         r.add_prefix(Gtk.Image(icon_name='system-run-symbolic')); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
-        r.connect('activated', lambda *_: self.goto('startup')); gst.add(r); page.add(gst)
+        r.connect('activated', lambda *_: self.goto('startup')); gst.add(r)
+        for key, t, sub, icon in (('webapps', 'Web apps', 'Turn any website into an app with its own icon', 'web-browser-symbolic'),
+                                  ('winapps', 'Windows apps', 'Run .exe and .msi programs', 'application-x-executable-symbolic')):
+            r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon)); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            r.connect('activated', lambda *_a, k=key: self.goto(k)); gst.add(r)
+        page.add(gst)
         return self.page_wrap('Apps', page, 'applications')
 
     # ---- shortcuts
@@ -1319,8 +1470,33 @@ class Win(Adw.ApplicationWindow):
         g.add(row); page.add(g)
         self.sync_mode()
 
+        gl = Adw.PreferencesGroup(title='Desktop layout', description='Pick how your taskbar looks. You can still change everything in Taskbar.')
+        try: curl = open(os.path.join(os.path.dirname(THEME_FILE), 'layout')).read().strip()
+        except OSError: curl = 'qos'
+        lrow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=5, min_children_per_line=3, column_spacing=10, row_spacing=10, homogeneous=True)
+        self.lay_cards = {}
+        for key, name, sub, L in LAYOUTS_DESK:
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            b = Gtk.Button(css_classes=['pos-card', 'flat'] + (['selected'] if key == curl else []), tooltip_text=sub)
+            ov = Gtk.Overlay(overflow=Gtk.Overflow.HIDDEN, css_classes=['pos-clip']); ov.set_child(Gtk.Box(css_classes=['pos-screen'], width_request=120, height_request=78))
+            bar = Gtk.Box(spacing=3, css_classes=['pos-bar'], halign=Gtk.Align.FILL if not L['float'] else Gtk.Align.CENTER,
+                          valign=Gtk.Align.START if L['pos'] == 'TOP' else Gtk.Align.END, height_request=max(8, L['size'] // 5),
+                          width_request=-1 if not L['float'] else 96, margin_start=0 if not L['float'] else 6, margin_end=0 if not L['float'] else 6,
+                          margin_bottom=0 if not L['float'] else 5, margin_top=0 if not L['float'] else 5)
+            dots = Gtk.Box(spacing=3, halign=Gtk.Align.CENTER if L['center'] else Gtk.Align.START, hexpand=True, margin_start=4, valign=Gtk.Align.CENTER)
+            for _i in range(4): d = Gtk.Box(width_request=5, height_request=5, css_classes=['lay-dot']); dots.append(d)
+            bar.append(dots); ov.add_overlay(bar); b.set_child(ov)
+            def pick(_b, key=key, name=name):
+                apply_desktop_layout(key)
+                for k2, c in self.lay_cards.items(): (c.add_css_class if k2 == key else c.remove_css_class)('selected')
+                self.toast_msg(f'Layout: {name}')
+            b.connect('clicked', pick); self.lay_cards[key] = b
+            v.append(b); v.append(Gtk.Label(label=name, css_classes=['caption'])); lrow.append(v)
+        gl.add(lrow); page.add(gl)
+
         g2 = Adw.PreferencesGroup(title='Customization')
         for title, icon, fn in (('Themes', 'applications-graphics-symbolic', lambda *_: self.goto('themes')),
+                                ('Fonts', 'font-x-generic-symbolic', lambda *_: self.goto('fonts')),
                                 ('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.goto('taskbar')),
                                 ('Lock Screen', 'system-lock-screen-symbolic', lambda *_: self.goto('lock'))):
             r = Adw.ActionRow(title=title, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon))

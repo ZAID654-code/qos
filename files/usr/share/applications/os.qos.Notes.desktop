@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Notes
+Name=QOS Notes
+GenericName=Notes
 Comment=Quick notes with emoji, covers and rich text
 Exec=qos-notes
 Icon=qos-notes

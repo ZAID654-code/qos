@@ -1,6 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=Gallery
+Name=QOS Gallery
+GenericName=Gallery
 Comment=All your photos, favourites, duplicates and albums
 Exec=qos-photos
 Icon=qos-photos
