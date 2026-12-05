@@ -1,5 +1,8 @@
 # QOS changelog
 
+## 1.19
+- **Taskbar like the reference**: floating rounded bar; slim song pill with art + title (controls slide in when you hover); red "Do not disturb" pill; status pill; clock as "Sat 21 22:57"; no keyboard-layout label, no bell and no notification counter.
+
 ## 1.18
 - **Quick settings like the reference**: round pill tiles, the arrow is its own half-pill next to them, bigger tiles and text, thick blue sliders, round buttons. In light mode the panel turns light grey with grey pills and dark text (GNOME keeps it dark otherwise); in dark mode it is deep navy.
 - Themes no longer tint the quick settings or the launcher, so both keep the reference colours.

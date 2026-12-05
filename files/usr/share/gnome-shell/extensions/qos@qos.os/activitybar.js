@@ -26,9 +26,16 @@ export class ActivityBar {
         });
         this.actor.add_child(this._art);
         this.actor.add_child(this._label);
-        this.actor.add_child(btn('media-skip-backward-symbolic', () => this._call('Previous')));
-        this.actor.add_child(this._play);
-        this.actor.add_child(btn('media-skip-forward-symbolic', () => this._call('Next')));
+        // compact like the reference (art + title); the controls slide in while you hover
+        this._ctl = [btn('media-skip-backward-symbolic', () => this._call('Previous')), this._play, btn('media-skip-forward-symbolic', () => this._call('Next'))];
+        for (const b of this._ctl) { b.visible = false; this.actor.add_child(b); }
+        this.actor.connect('notify::hover', () => {
+            for (const b of this._ctl) {
+                b.remove_all_transitions();
+                if (this.actor.hover) { b.visible = true; b.opacity = 0; b.ease({opacity: 255, duration: 180, mode: Clutter.AnimationMode.EASE_OUT_QUAD}); }
+                else b.ease({opacity: 0, duration: 140, mode: Clutter.AnimationMode.EASE_OUT_QUAD, onComplete: () => { b.visible = false; }});
+            }
+        });
         this._players = new Map();
         this._bus = Gio.DBus.session;
         this._sub = this._bus.signal_subscribe('org.freedesktop.DBus', 'org.freedesktop.DBus', 'NameOwnerChanged', '/org/freedesktop/DBus', null, Gio.DBusSignalFlags.NONE,
@@ -81,7 +88,7 @@ export class ActivityBar {
         const art = get('mpris:artUrl');
         this._art.gicon = art ? Gio.icon_new_for_string(art) : null;
         if (!art) this._art.icon_name = 'audio-x-generic-symbolic';
-        const txt = artist ? `${title} · ${artist}` : (title || 'Playing');
+        const txt = title || artist || 'Playing';   // title only, like the reference
         if (this._label.text !== txt) {   // new song: the capsule gives a little bump and the title slides in
             const had = !!this._label.text;
             this._label.text = txt;

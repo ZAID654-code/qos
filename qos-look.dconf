@@ -3,8 +3,8 @@
 [org/gnome/shell/extensions/dash-to-panel]
 panel-size=50
 panel-sizes='{"0":50}'
-panel-top-bottom-margins=10
-panel-side-margins=12
+panel-top-bottom-margins=6
+panel-side-margins=8
 trans-use-custom-bg=true
 trans-bg-color='#282f3b'
 trans-use-custom-gradient=true

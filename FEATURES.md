@@ -1,4 +1,4 @@
-# QOS Beta 1.18 — 109 features
+# QOS Beta 1.19 — 109 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 

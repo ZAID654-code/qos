@@ -21,18 +21,18 @@ WALL_CONF = os.path.join(HOME, '.config/qos/wallpaper.json')
 THUMBS = '/usr/share/qos/themes'
 # one click = the whole look: mode, accent, wallpapers, lock layout, glass, corners, taskbar
 THEMES = [
-    {'id': 'halo-night', 'name': 'Halo', 'pal': ('#4f8bff', (18, 26, 52), '#121a33', '#0c1226'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-night.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'halo-violet', 'name': 'Halo Violet', 'pal': ('#a57bff', (28, 18, 62), '#1a1238', '#120c28'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-violet.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'halo-dawn', 'name': 'Halo Light', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-night.jpg', 'lock': 'classic', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'halo-ember', 'name': 'Halo Ember', 'pal': ('#ff8a4d', (48, 20, 16), '#26120f', '#1a0c0a'), 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-halo-ember.jpg', 'dark': 'qos-halo-ember.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'halo-mint', 'name': 'Halo Mint', 'pal': ('#34e0b4', (12, 40, 40), '#0e2626', '#0a1c1c'), 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-halo-mint.jpg', 'dark': 'qos-halo-mint.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'silk-violet', 'name': 'Silk Violet', 'pal': ('#7b6cff', (34, 28, 82), '#1d1946', '#141133'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-violet.jpg', 'lock': 'centered', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'silk-blue', 'name': 'Silk Blue', 'pal': ('#3d8bff', (22, 34, 66), '#16223a', '#101a2d'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
-    {'id': 'silk-dawn', 'name': 'Daylight', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
-    {'id': 'silk-ember', 'name': 'Ember', 'pal': ('#ff7a3d', (54, 26, 22), '#2b1714', '#1f100e'), 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-silk-ember.jpg', 'dark': 'qos-silk-ember.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True},
+    {'id': 'halo-night', 'name': 'Halo', 'pal': ('#4f8bff', (18, 26, 52), '#121a33', '#0c1226'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-night.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'halo-violet', 'name': 'Halo Violet', 'pal': ('#a57bff', (28, 18, 62), '#1a1238', '#120c28'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-violet.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'halo-dawn', 'name': 'Halo Light', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-halo-dawn.jpg', 'dark': 'qos-halo-night.jpg', 'lock': 'classic', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'halo-ember', 'name': 'Halo Ember', 'pal': ('#ff8a4d', (48, 20, 16), '#26120f', '#1a0c0a'), 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-halo-ember.jpg', 'dark': 'qos-halo-ember.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'halo-mint', 'name': 'Halo Mint', 'pal': ('#34e0b4', (12, 40, 40), '#0e2626', '#0a1c1c'), 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-halo-mint.jpg', 'dark': 'qos-halo-mint.jpg', 'lock': 'classic', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'silk-violet', 'name': 'Silk Violet', 'pal': ('#7b6cff', (34, 28, 82), '#1d1946', '#141133'), 'scheme': 'prefer-dark', 'accent': 'purple', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-violet.jpg', 'lock': 'centered', 'blur': 7, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'silk-blue', 'name': 'Silk Blue', 'pal': ('#3d8bff', (22, 34, 66), '#16223a', '#101a2d'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
+    {'id': 'silk-dawn', 'name': 'Daylight', 'pal': ('#2f7cf6', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'default', 'accent': 'blue', 'light': 'qos-silk-dawn.jpg', 'dark': 'qos-silk-blue.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': False},
+    {'id': 'silk-ember', 'name': 'Ember', 'pal': ('#ff7a3d', (54, 26, 22), '#2b1714', '#1f100e'), 'scheme': 'prefer-dark', 'accent': 'orange', 'light': 'qos-silk-ember.jpg', 'dark': 'qos-silk-ember.jpg', 'lock': 'centered', 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': False},
     {'id': 'silk-mint', 'name': 'Mint', 'pal': ('#2fd3b0', (16, 46, 46), '#10292a', '#0b1f20'), 'scheme': 'prefer-dark', 'accent': 'teal', 'light': 'qos-silk-mint.jpg', 'dark': 'qos-silk-mint.jpg', 'lock': 'stacked', 'blur': 6, 'corners': True, 'radius': 22, 'compact': True, 'snap': False},
-    {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': True},
-    {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': True},
+    {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': False},
+    {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': False},
 ]
 LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'qos', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': True}
 LAYOUTS = [('qos', 'QOS'), ('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
@@ -307,7 +307,7 @@ def apply_theme_core(t):
     json.dump(e, open(EFFECTS, 'w'), indent=1)
     v = 36 if t['compact'] else 50
     dwrite(DTP + 'panel-size', str(v)); dwrite(DTP + 'panel-sizes', "'" + json.dumps({'0': v}) + "'")
-    dwrite(DTP + 'panel-side-margins', '0' if t['snap'] else '10'); dwrite(DTP + 'panel-top-bottom-margins', '0' if t['snap'] else '8')
+    dwrite(DTP + 'panel-side-margins', '0' if t['snap'] else '8'); dwrite(DTP + 'panel-top-bottom-margins', '0' if t['snap'] else '6')
     pal = t.get('pal')
     if pal:
         open(THEME_CSS, 'w').write(theme_css(pal))
@@ -511,7 +511,7 @@ class Win(Adw.ApplicationWindow):
         try: pal, hue = wallpaper_palette(path)
         except Exception as e: self.toast_msg(f'Could not read that picture ({e})'); return
         t = {'id': 'dynamic', 'name': 'Your wallpaper', 'pal': pal, 'scheme': 'prefer-dark', 'accent': nearest_accent(hue),
-             'light': path, 'dark': path, 'lock': load_lock().get('layout', 'centered'), 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': True}
+             'light': path, 'dark': path, 'lock': load_lock().get('layout', 'centered'), 'blur': 6, 'corners': True, 'radius': 22, 'compact': False, 'snap': False}
         self.apply_theme(t)
 
 

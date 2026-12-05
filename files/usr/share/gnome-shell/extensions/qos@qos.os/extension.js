@@ -30,6 +30,10 @@ export default class QosExtension extends Extension {
         try { this._activity = new ActivityBar(); } catch (e) { logError(e, 'QOS activity bar'); }
         this._userCss();
         try { this._dndPill(); } catch (e) { logError(e, 'QOS focus pill'); }
+        try { this._shortClock(); } catch (e) { logError(e, 'QOS clock'); }
+        // the reference bar shows no keyboard-layout label and no bell next to the clock
+        for (const a of [Main.panel.statusArea.keyboard?.container, Main.panel.statusArea.dateMenu?._indicator])
+            if (a) { a.hide(); (this._hidden ??= []).push(a); }
         Main.panel.statusArea.quickSettings?.add_style_class_name('qos-status-pill'); // wifi · volume · battery in one LunariaOS pill
         // Bar is solid slate now: the per-frame glass lens is off (lighter on GPU and battery).
         this._glass = [];
@@ -56,8 +60,8 @@ export default class QosExtension extends Extension {
     _dndPill() {
         const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         const box = new St.BoxLayout({style: 'spacing: 6px;'});
-        box.add_child(new St.Icon({icon_name: 'notifications-disabled-symbolic', icon_size: 14, y_align: Clutter.ActorAlign.CENTER}));
-        box.add_child(new St.Label({text: 'Do not Disturb', y_align: Clutter.ActorAlign.CENTER}));
+        box.add_child(new St.Icon({icon_name: 'action-unavailable-symbolic', icon_size: 14, y_align: Clutter.ActorAlign.CENTER}));
+        box.add_child(new St.Label({text: 'Do not disturb', y_align: Clutter.ActorAlign.CENTER}));
         const pill = this._dnd = new St.Button({style_class: 'qos-dnd-pill', child: box, can_focus: true, y_align: Clutter.ActorAlign.CENTER});
         pill.connect('clicked', () => settings.set_boolean('show-banners', true));
         const sync = (animate) => {
@@ -76,6 +80,20 @@ export default class QosExtension extends Extension {
         const right = Main.panel._rightBox;
         right.insert_child_at_index(pill, 0);
         sync(false);
+    }
+
+    // bar clock like the reference: "Sat 21 22:57" (weekday, day, time; no month)
+    _shortClock() {
+        const dm = Main.panel.statusArea.dateMenu;
+        const lbl = dm?._clockDisplay, wc = dm?._clock;
+        if (!lbl || !wc) return;
+        const set = () => {
+            const now = GLib.DateTime.new_now_local();
+            const use24 = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_string('clock-format') !== '12h';
+            lbl.text = now.format(use24 ? '%a %-d %H:%M' : '%a %-d %-I:%M %p');
+        };
+        this._clockId = wc.connect('notify::clock', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { set(); return GLib.SOURCE_REMOVE; }));
+        this._clockWc = wc; set();
     }
 
     // Your own styles from Appearance (lock screen designer): ~/.config/qos/shell.css, live-reloaded.
@@ -191,6 +209,8 @@ export default class QosExtension extends Extension {
         if (this._poll) GLib.source_remove(this._poll);
         if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId);
         this._activity?.destroy(); this._activity = null;
+        for (const a of this._hidden ?? []) a.show(); this._hidden = null;
+        if (this._clockId) { this._clockWc.disconnect(this._clockId); this._clockId = 0; Main.panel.statusArea.dateMenu?._clockDisplay && (Main.panel.statusArea.dateMenu._clockDisplay.text = this._clockWc.clock); }
         if (this._dndId) { this._dndSettings.disconnect(this._dndId); this._dndId = 0; }
         this._dnd?.destroy(); this._dnd = null; this._dndSettings = null;
         Main.panel.statusArea.quickSettings?.remove_style_class_name('qos-status-pill');

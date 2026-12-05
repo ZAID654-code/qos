@@ -455,3 +455,8 @@
 .quick-slider .slider { -barlevel-background-color: rgba(255,255,255,0.12); color: #ffffff; }
 .qos-light .quick-toggle:checked, .qos-light .quick-toggle:checked:hover { background-color: #2f7cf6; color: #ffffff; }
 .qos-light .quick-toggle-has-menu .quick-toggle-menu-button:checked { background-color: #2463d6; color: #ffffff; }
+/* 1.19 bar pills like the reference: red "Do not disturb", slim song and status pills */
+.qos-dnd-pill { background-gradient-direction: horizontal; background-gradient-start: rgba(120,20,28,0.55); background-gradient-end: rgba(200,30,40,0.80);
+  border: 1px solid rgba(255,255,255,0.22); font-weight: 500; font-size: 10pt; min-height: 26px; }
+.panel-button.qos-status-pill, .qos-activity-bar { border-color: rgba(255,255,255,0.22); background-color: rgba(255,255,255,0.04); }
+#panel .clock-display .clock { font-weight: 500; }

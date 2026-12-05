@@ -556,7 +556,7 @@ class NotifCount {
 
 export default class QosLauncher extends Extension {
     enable() {
-        try { this._count = new NotifCount(); } catch (e) { console.error('QOS count', e); }
+        // notification counter removed: the reference bar has none (notifications live in the calendar)
         this._launcher = new Launcher(this.path + '/corners.glsl');
         this._hooked = [];
         this._tries = 0;
