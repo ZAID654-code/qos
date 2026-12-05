@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.30
+- **QOS Settings now has the reference's full sidebar, in the same order**: Network, Bluetooth, Displays, Sound, Power, Appearance, Apps, Notifications, Index, Accounts, Privacy & Security, Keyboard, Mouse & Touchpad, Printers, Accessibility, Language & Region, Date & Time, System. Themes, Taskbar, Lock Screen and Effects live inside Appearance (the sidebar keeps Appearance lit); Software update lives inside System.
+- New pages: **Accounts** (your picture — change it in one click —, name, password and online accounts), **Privacy & Security** (auto lock, notifications on the lock screen, location, recent files, auto-empty Trash, camera, microphone), **Mouse & Touchpad** (speed, tap to click, natural scrolling, disable while typing), **Printers**, **Accessibility** (text size, high contrast, reduce animations, scrollbars, screen reader, zoom, screen keyboard, sticky keys), **Language & Region**, **Date & Time** (24-hour/AM-PM, automatic time zone, seconds, date and week day in the bar, week numbers).
+- System (About PC) has a Software update row.
+
 ## 1.29
 - **Terminal in QOS colours**: deep navy background with soft bright colours in dark mode, soft white in light mode, blue cursor (Ptyxis).
 

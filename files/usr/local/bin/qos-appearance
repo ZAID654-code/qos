@@ -2,7 +2,7 @@
 """QOS Appearance (c) 2026 Zaid. System mode, taskbar, lock screen designer, accent colour, wallpaper."""
 import gi, json, os, re, subprocess, sys
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('Gdk', '4.0')
-from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf
 
 HOME = os.path.expanduser('~')
 CONF = os.path.join(HOME, '.config/qos/lockscreen.json')
@@ -317,7 +317,7 @@ def apply_theme_core(t):
     open(THEME_FILE, 'w').write(t['id'])
 
 
-TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'bluetooth': 'blue',
+TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'accounts': 'blue', 'privacy': 'slate', 'mouse': 'slate', 'printers': 'slate', 'access': 'blue', 'lang': 'slate', 'datetime': 'slate', 'bluetooth': 'blue',
         'display': 'teal', 'sound': 'red', 'power': 'green', 'notifications': 'red', 'apps': 'slate', 'keys': 'slate', 'index': 'blue', 'updates': 'green', 'about': 'slate'}
 KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'appearance': 'dark light mode accent background wallpaper',
             'taskbar': 'bar dock panel position compact floating auto hide', 'lock': 'lock screen clock font layout password login',
@@ -325,7 +325,12 @@ KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'app
             'bluetooth': 'headphones devices pair', 'display': 'brightness night light screen text size scale',
             'sound': 'volume speaker microphone audio', 'power': 'battery charge limit sleep performance saver',
             'notifications': 'do not disturb dnd banners', 'apps': 'default browser music office pdf startup',
-            'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer'}
+            'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer about update', 'accounts': 'user users account name picture avatar password',
+            'privacy': 'privacy security screen lock location camera microphone history', 'mouse': 'mouse touchpad trackpad scroll speed tap',
+            'printers': 'printer print scanner', 'access': 'accessibility large text contrast zoom animations screen reader',
+            'lang': 'language region formats input keyboard layout', 'datetime': 'date time clock timezone 24 hour seconds',
+            'appearance': 'dark light mode accent background wallpaper themes taskbar lock screen effects blur',
+            'network': 'wifi internet ip qr', 'display': 'displays brightness night light screen text size scale', 'keys': 'keyboard shortcuts hotkeys'}
 
 
 def qos_winbuttons(win):
@@ -355,14 +360,17 @@ def qos_split_style(display):
 
 
 class Win(Adw.ApplicationWindow):
-    SECTIONS = [('themes', 'Themes', 'applications-graphics-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
-                ('taskbar', 'Taskbar', 'preferences-desktop-display-symbolic'), ('lock', 'Lock Screen', 'system-lock-screen-symbolic'),
-                ('effects', 'Effects', 'starred-symbolic'), None,
-                ('network', 'Wi-Fi & Network', 'network-wireless-symbolic'), ('bluetooth', 'Bluetooth', 'bluetooth-active-symbolic'),
-                ('display', 'Display', 'video-display-symbolic'), ('sound', 'Sound', 'audio-speakers-symbolic'),
-                ('power', 'Power & Battery', 'battery-good-symbolic'), ('notifications', 'Notifications', 'preferences-system-notifications-symbolic'),
-                ('apps', 'Default Apps', 'view-app-grid-symbolic'), ('keys', 'Shortcuts', 'input-keyboard-symbolic'), ('index', 'Search & Index', 'system-search-symbolic'),
-                ('updates', 'Updates', 'software-update-available-symbolic'), None, ('about', 'About QOS', 'help-about-symbolic')]
+    # sidebar in the reference order; Themes / Taskbar / Lock Screen / Effects / Updates open from inside Appearance and System
+    SECTIONS = [('network', 'Network', 'network-wireless-symbolic'), ('bluetooth', 'Bluetooth', 'bluetooth-active-symbolic'),
+                ('display', 'Displays', 'video-display-symbolic'), ('sound', 'Sound', 'audio-speakers-symbolic'),
+                ('power', 'Power', 'battery-good-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
+                ('apps', 'Apps', 'view-app-grid-symbolic'), ('notifications', 'Notifications', 'preferences-system-notifications-symbolic'),
+                ('index', 'Index', 'system-search-symbolic'), ('accounts', 'Accounts', 'system-users-symbolic'),
+                ('privacy', 'Privacy & Security', 'security-high-symbolic'), ('keys', 'Keyboard', 'input-keyboard-symbolic'),
+                ('mouse', 'Mouse & Touchpad', 'input-mouse-symbolic'), ('printers', 'Printers', 'printer-symbolic'),
+                ('access', 'Accessibility', 'preferences-desktop-accessibility-symbolic'), ('lang', 'Language & Region', 'preferences-desktop-locale-symbolic'),
+                ('datetime', 'Date & Time', 'preferences-system-time-symbolic'), ('about', 'System', 'computer-symbolic')]
+    INNER = {'themes': 'appearance', 'taskbar': 'appearance', 'lock': 'appearance', 'effects': 'appearance', 'updates': 'about'}
 
     def __init__(self, app):
         super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
@@ -385,7 +393,8 @@ class Win(Adw.ApplicationWindow):
             bx = Gtk.Box(spacing=12, margin_top=3, margin_bottom=3, margin_start=2)
             bx.append(Gtk.Image(icon_name=icon, pixel_size=16, valign=Gtk.Align.CENTER)); bx.append(Gtk.Label(label=name, xalign=0))
             row.set_child(bx); self.side.append(row)
-        self.side.connect('row-selected', lambda _l, row: row and row.key and self.open_section(row.key))
+        self.side.connect('row-selected', lambda _l, row: row and row.key and self.INNER.get(getattr(self, '_current', '')) != row.key and self.open_section(row.key))
+        self.side.connect('row-activated', lambda _l, row: row.key and self.open_section(row.key))
         sv = Adw.ToolbarView(css_classes=['qs-pane'], margin_end=4); sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         sh.set_title_widget(Gtk.Label(label='Settings', css_classes=['qs-title'])); sv.add_top_bar(sh)
         sfind = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search settings')
@@ -397,9 +406,7 @@ class Win(Adw.ApplicationWindow):
         self.search.connect('stop-search', lambda e: (e.set_text(''), e.set_visible(False)))
         self.side.set_filter_func(lambda row: self.search.get_text().lower() in row.words)
         def header(row, before):
-            if row.key in ('network', 'about') and not self.search.get_text():
-                row.set_header(Gtk.Separator(margin_top=6, margin_bottom=6, margin_start=12, margin_end=12))
-            else: row.set_header(None)
+            row.set_header(None)
         self.side.set_header_func(header)
         def on_search(e):
             self.side.invalidate_filter(); self.side.invalidate_headers()
@@ -418,20 +425,28 @@ class Win(Adw.ApplicationWindow):
         self.split.set_content(Adw.NavigationPage(title='QOS Customization', child=self.toasts))
         self.split.add_css_class('qs-root'); self.set_content(self.split)
         start = 'lock' if '--lock' in sys.argv else 'taskbar' if '--taskbar' in sys.argv else 'effects' if '--effects' in sys.argv \
-            else 'appearance' if '--appearance' in sys.argv else next((a[2:] for a in sys.argv[1:] if a.startswith('--') and a[2:] in self.keys), 'themes')
+            else 'appearance' if '--appearance' in sys.argv else next((a[2:] for a in sys.argv[1:] if a.startswith('--') and (a[2:] in self.keys or a[2:] in self.INNER)), 'appearance')
         self.goto(start)
 
     def _hb(self):
         hb = Adw.HeaderBar(show_end_title_buttons=False); hb.pack_end(qos_winbuttons(self)); return hb
 
     def goto(self, key):
+        if key in self.INNER:   # a page inside Appearance / System: keep its parent lit in the sidebar
+            parent = self.INNER[key]
+            self._inner = key; self.side.select_row(self.side.get_row_at_index(self.keys.index(parent)))
+            self._inner = None; self.open_section(key); return
         self.side.select_row(self.side.get_row_at_index(self.keys.index(key)))
 
     def open_section(self, key):
         build = {'themes': self.themes_page, 'appearance': self.main_page, 'taskbar': self.taskbar_page, 'lock': self.lock_page,
                  'effects': self.effects_page, 'about': self.about_page, 'network': self.network_page, 'bluetooth': self.bt_page,
                  'display': self.display_page, 'sound': self.sound_page, 'power': self.power_page, 'notifications': self.notif_page,
-                 'apps': self.apps_page, 'keys': self.keys_page, 'index': self.index_page, 'updates': self.updates_page}[key]
+                 'apps': self.apps_page, 'keys': self.keys_page, 'index': self.index_page, 'updates': self.updates_page,
+                 'accounts': self.accounts_page, 'privacy': self.privacy_page, 'mouse': self.mouse_page, 'printers': self.printers_page,
+                 'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page}[key]
+        if getattr(self, '_inner', None): return
+        self._current = key
         self.nav.replace([build()])
         self.split.set_show_content(True)
 
@@ -532,6 +547,129 @@ class Win(Adw.ApplicationWindow):
         st = Gio.Settings.new(schema)
         row = Adw.SwitchRow(title=title, subtitle=subtitle or '', active=st.get_boolean(key) != invert)
         row.connect('notify::active', lambda r, _p: st.set_boolean(key, r.get_active() != invert)); group.add(row); return row
+
+    # ---- pages that follow the reference list (simple switches here, everything else one click away in GNOME Settings)
+    def _simple(self, title, groups, panel):
+        page = Adw.PreferencesPage()
+        for gt, rows in groups:
+            g = Adw.PreferencesGroup(title=gt)
+            for r in rows:
+                if r[0] == 'sw': self.gsw(g, r[1], r[2], r[3], r[4], *(r[5:] or []))
+                elif r[0] == 'link':
+                    a = Adw.ActionRow(title=r[1], subtitle=r[2], activatable=True); a.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+                    a.connect('activated', lambda *_x, c=r[3]: run_bg(*c)); g.add(a)
+                elif r[0] == 'combo' and has_key(r[3], r[4]):
+                    st = Gio.Settings.new(r[3]); vals = r[5]; labels = r[6]
+                    cr = Adw.ComboRow(title=r[1], subtitle=r[2], model=Gtk.StringList.new(labels))
+                    cur = st.get_value(r[4]).unpack()
+                    cr.set_selected(next((i for i, v in enumerate(vals) if v == cur), 0))
+                    cr.connect('notify::selected', lambda c, _p, st=st, k=r[4], vals=vals: st.set_value(k, GLib.Variant(st.get_value(k).get_type_string(), vals[c.get_selected()])))
+                    g.add(cr)
+                elif r[0] == 'scale' and has_key(r[3], r[4]):
+                    st = Gio.Settings.new(r[3]); a = Adw.ActionRow(title=r[1], subtitle=r[2])
+                    sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, r[5], r[6], (r[6] - r[5]) / 20); sc.set_size_request(200, -1)
+                    sc.set_draw_value(False); sc.set_value(st.get_double(r[4])); sc.connect('value-changed', lambda w, st=st, k=r[4]: st.set_double(k, w.get_value()))
+                    a.add_suffix(sc); g.add(a)
+            page.add(g)
+        return self.page_wrap(title, page, panel)
+
+    def accounts_page(self):
+        page = Adw.PreferencesPage(); g = Adw.PreferencesGroup()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, halign=Gtk.Align.CENTER, margin_top=10, margin_bottom=10)
+        face = os.path.expanduser('~/.face'); av = Adw.Avatar(size=96, text=GLib.get_real_name() or GLib.get_user_name(), show_initials=True)
+        if os.path.exists(face):
+            try: av.set_custom_image(Gdk.Texture.new_from_filename(face))
+            except Exception: pass
+        box.append(av); box.append(Gtk.Label(label=GLib.get_real_name() or GLib.get_user_name(), css_classes=['title-2']))
+        box.append(Gtk.Label(label=GLib.get_user_name(), css_classes=['dim-label'])); g.add(box); page.add(g)
+        g2 = Adw.PreferencesGroup()
+        pic = Adw.ActionRow(title='Change picture', activatable=True); pic.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        def choose(*_):
+            f = Gtk.FileFilter(name='Images'); f.add_mime_type('image/*'); fl = Gio.ListStore.new(Gtk.FileFilter); fl.append(f)
+            dlg = Gtk.FileDialog(title='Choose a picture', filters=fl)
+            def done(d, res):
+                try: fi = d.open_finish(res)
+                except GLib.Error: return
+                try:
+                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(fi.get_path(), 256, 256, True); pb.savev(face, 'png', [], [])
+                    av.set_custom_image(Gdk.Texture.new_from_filename(face)); self.toast_msg('Picture changed')
+                except Exception as e: self.toast_msg(str(e))
+            dlg.open(self, None, done)
+        pic.connect('activated', choose); g2.add(pic)
+        for t, sub, cmd in (('Password and login', 'Change your password, automatic login', ('gnome-control-center', 'system', 'users')),
+                            ('Online accounts', 'Google, Microsoft and more', ('gnome-control-center', 'online-accounts'))):
+            r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+            r.connect('activated', lambda *_x, c=cmd: run_bg(*c)); g2.add(r)
+        page.add(g2)
+        return self.page_wrap('Accounts', page, None)
+
+    def privacy_page(self):
+        return self._simple('Privacy & Security', [
+            ('Screen lock', [('sw', 'Lock the screen automatically', 'When the screen turns off', 'org.gnome.desktop.screensaver', 'lock-enabled'),
+                             ('sw', 'Notifications on the lock screen', '', 'org.gnome.desktop.notifications', 'show-in-lock-screen')]),
+            ('Privacy', [('sw', 'Location services', 'Apps can ask where you are (weather, maps)', 'org.gnome.system.location', 'enabled'),
+                         ('sw', 'Remember recent files', 'Shown in Files › Recents and the launcher', 'org.gnome.desktop.privacy', 'remember-recent-files'),
+                         ('sw', 'Empty the Trash automatically', 'After 30 days', 'org.gnome.desktop.privacy', 'remove-old-trash-files'),
+                         ('sw', 'Delete temporary files automatically', '', 'org.gnome.desktop.privacy', 'remove-old-temp-files'),
+                         ('sw', 'Camera', 'Let apps use the camera', 'org.gnome.desktop.privacy', 'disable-camera', True),
+                         ('sw', 'Microphone', 'Let apps use the microphone', 'org.gnome.desktop.privacy', 'disable-microphone', True)])],
+            'privacy')
+
+    def mouse_page(self):
+        return self._simple('Mouse & Touchpad', [
+            ('Mouse', [('scale', 'Speed', '', 'org.gnome.desktop.peripherals.mouse', 'speed', -1, 1),
+                       ('sw', 'Natural scrolling', 'Content moves with your fingers', 'org.gnome.desktop.peripherals.mouse', 'natural-scroll')]),
+            ('Touchpad', [('sw', 'Touchpad', '', 'org.gnome.desktop.peripherals.touchpad', 'send-events-enabled') if False else
+                          ('scale', 'Speed', '', 'org.gnome.desktop.peripherals.touchpad', 'speed', -1, 1),
+                          ('sw', 'Tap to click', '', 'org.gnome.desktop.peripherals.touchpad', 'tap-to-click'),
+                          ('sw', 'Natural scrolling', '', 'org.gnome.desktop.peripherals.touchpad', 'natural-scroll'),
+                          ('sw', 'Disable while typing', '', 'org.gnome.desktop.peripherals.touchpad', 'disable-while-typing'),
+                          ('sw', 'Two-finger scrolling', '', 'org.gnome.desktop.peripherals.touchpad', 'two-finger-scrolling-enabled')])],
+            'mouse')
+
+    def printers_page(self):
+        page = Adw.PreferencesPage(); g = Adw.PreferencesGroup(title='Printers')
+        out = sh('lpstat', '-p') if True else ''
+        rows = [l.split()[1] for l in out.splitlines() if l.startswith('printer ')]
+        if not rows: g.add(Adw.ActionRow(title='No printers yet', subtitle='Plug one in or add one on your network'))
+        for p in rows:
+            r = Adw.ActionRow(title=p.replace('_', ' ')); r.add_prefix(Gtk.Image(icon_name='printer-symbolic')); g.add(r)
+        page.add(g)
+        g2 = Adw.PreferencesGroup(); a = Adw.ActionRow(title='Add a printer', activatable=True); a.add_suffix(Gtk.Image(icon_name='list-add-symbolic'))
+        a.connect('activated', lambda *_: run_bg('gnome-control-center', 'printers')); g2.add(a); page.add(g2)
+        return self.page_wrap('Printers', page, None)
+
+    def access_page(self):
+        return self._simple('Accessibility', [
+            ('Seeing', [('sw', 'Large text', '', 'org.gnome.desktop.a11y.interface', 'large-text') if has_key('org.gnome.desktop.a11y.interface', 'large-text')
+                        else ('scale', 'Text size', '', 'org.gnome.desktop.interface', 'text-scaling-factor', 0.8, 1.6),
+                        ('sw', 'High contrast', '', 'org.gnome.desktop.a11y.interface', 'high-contrast'),
+                        ('sw', 'Reduce animations', 'Turns off motion effects', 'org.gnome.desktop.interface', 'enable-animations', True),
+                        ('sw', 'Always show scrollbars', '', 'org.gnome.desktop.interface', 'overlay-scrolling', True),
+                        ('sw', 'Screen reader', '', 'org.gnome.desktop.a11y.applications', 'screen-reader-enabled'),
+                        ('sw', 'Zoom', '', 'org.gnome.desktop.a11y.applications', 'screen-magnifier-enabled')]),
+            ('Typing', [('sw', 'Screen keyboard', '', 'org.gnome.desktop.a11y.applications', 'screen-keyboard-enabled'),
+                        ('sw', 'Sticky keys', 'Press shortcut keys one at a time', 'org.gnome.desktop.a11y.keyboard', 'stickykeys-enable')])],
+            'universal-access')
+
+    def lang_page(self):
+        cur = os.environ.get('LANG', '').split('.')[0] or 'en_US'
+        return self._simple('Language & Region', [
+            ('Language', [('link', 'Language', cur.replace('_', ' (') + ')' if '_' in cur else cur, ('gnome-control-center', 'system', 'region')),
+                          ('link', 'Formats', 'Dates, numbers and money', ('gnome-control-center', 'system', 'region'))]),
+            ('Typing', [('link', 'Keyboard layouts', 'Add or switch input languages (Super+Space)', ('gnome-control-center', 'keyboard'))])],
+            None)
+
+    def datetime_page(self):
+        return self._simple('Date & Time', [
+            ('Time', [('sw', 'Set the time automatically', '', 'org.gnome.desktop.datetime', 'automatic-timezone') if False else
+                      ('combo', 'Time format', '', 'org.gnome.desktop.interface', 'clock-format', ['24h', '12h'], ['24-hour', 'AM / PM']),
+                      ('sw', 'Automatic time zone', 'Uses your location', 'org.gnome.desktop.datetime', 'automatic-timezone'),
+                      ('sw', 'Show seconds in the bar', '', 'org.gnome.desktop.interface', 'clock-show-seconds'),
+                      ('sw', 'Show the date in the bar', '', 'org.gnome.desktop.interface', 'clock-show-date'),
+                      ('sw', 'Show the week day in the bar', '', 'org.gnome.desktop.interface', 'clock-show-weekday')]),
+            ('Calendar', [('sw', 'Week numbers in the calendar', '', 'org.gnome.desktop.calendar', 'show-weekdate')])],
+            'system')
 
     # ---- network
     def network_page(self):
@@ -860,6 +998,9 @@ class Win(Adw.ApplicationWindow):
         st = os.statvfs('/'); tot = st.f_blocks * st.f_frsize / 1e9
         bar_row('Disk', tot - st.f_bavail * st.f_frsize / 1e9, tot)
         page.add(use)
+        upd = Adw.PreferencesGroup(); ur = Adw.ActionRow(title='Software update', subtitle=f'QOS Beta {qos_version()}', activatable=True)
+        ur.add_prefix(Gtk.Image(icon_name='software-update-available-symbolic')); ur.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        ur.connect('activated', lambda *_: self.goto('updates')); upd.add(ur); page.add(upd)
         more = Adw.PreferencesGroup()
         for t, sub, uri in (('QOS on GitHub', 'github.com/ZAID654-code/qos', 'https://github.com/ZAID654-code/qos'),):
             r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_suffix(Gtk.Image(icon_name='adw-external-link-symbolic'))
@@ -867,7 +1008,7 @@ class Win(Adw.ApplicationWindow):
         page.add(more)
         foot = Adw.PreferencesGroup(); foot.add(Gtk.Label(label='Made by Zaid', css_classes=['dim-label', 'caption'], margin_top=6)); page.add(foot)
         tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
-        return Adw.NavigationPage(title='About QOS', child=tv)
+        return Adw.NavigationPage(title='About PC', child=tv)
 
     # ---------- search & index (launcher + QOS Search read ~/.config/qos/index.json)
     def index_page(self):
@@ -955,7 +1096,8 @@ class Win(Adw.ApplicationWindow):
         self.sync_mode()
 
         g2 = Adw.PreferencesGroup(title='Customization')
-        for title, icon, fn in (('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.goto('taskbar')),
+        for title, icon, fn in (('Themes', 'applications-graphics-symbolic', lambda *_: self.goto('themes')),
+                                ('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.goto('taskbar')),
                                 ('Lock Screen', 'system-lock-screen-symbolic', lambda *_: self.goto('lock'))):
             r = Adw.ActionRow(title=title, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon))
             r.add_suffix(Gtk.Image(icon_name='go-next-symbolic')); r.connect('activated', fn); g2.add(r)
