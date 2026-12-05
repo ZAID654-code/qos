@@ -19,20 +19,16 @@ EXT = ('.mp3', '.flac', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.wav', '.wma',
 MUSIC = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_MUSIC) or os.path.expanduser('~/Music')
 
 CSS = '''
-.qm { background: linear-gradient(160deg, alpha(@accent_bg_color,0.10), transparent 45%), @window_bg_color; }
-.qm-side { background: alpha(@window_fg_color, 0.035); border-right: 1px solid alpha(@window_fg_color, 0.06); }
-.qm-nav { background: transparent; }
-.qm-nav row { border-radius: 12px; margin: 1px 8px; padding: 7px 10px; transition: background 160ms ease; }
-.qm-nav row:selected { background: @accent_bg_color; color: @accent_fg_color; }
-.qm-navsep { margin: 8px 18px 2px; font-size: 0.78em; font-weight: 800; opacity: 0.45; letter-spacing: 0.6px; }
-.qm-mini { margin: 8px; padding: 8px; border-radius: 16px; background: alpha(@window_fg_color, 0.06); }
-.qm-mini:hover { background: alpha(@window_fg_color, 0.10); }
+.qm-mini { margin: 10px; padding: 8px; border-radius: 16px; background: @qs_card; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 0 0 1px @qs_line; }
+.qm-mini:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.12), 0 0 0 1px @qs_line; }
 .qm-h { font-size: 26px; font-weight: 800; }
 .qm-sub { opacity: 0.55; }
 .qm-pill { border-radius: 999px; padding: 6px 16px; font-weight: 700; }
 .qm-list { background: transparent; }
 .qm-list row { border-radius: 12px; padding: 6px 10px; margin: 1px 12px; transition: background 140ms ease; }
 .qm-list row:hover { background: alpha(@window_fg_color, 0.05); }
+.qm-list row { border-bottom: 1px solid @qs_line; border-radius: 0; margin: 0 18px; }
+.qm-list row:hover, .qm-list row.playing { border-radius: 12px; }
 .qm-list row.playing { background: alpha(@accent_bg_color, 0.16); }
 .qm-list row.playing .qm-t { color: @accent_color; }
 .qm-t { font-weight: 650; }
@@ -42,7 +38,7 @@ CSS = '''
 .qm-ph { border-radius: 10px; background: linear-gradient(135deg, alpha(@accent_bg_color,0.85), #ff6fa8); color: white; }
 .qm-card { border-radius: 18px; padding: 8px; transition: background 160ms ease, transform 160ms ease; }
 .qm-card:hover { background: alpha(@window_fg_color, 0.06); }
-.qm-bar { background: alpha(@window_bg_color, 0.82); border-top: 1px solid alpha(@window_fg_color, 0.07); padding: 8px 14px; }
+.qm-bar { background: @qs_card; border-radius: 18px; margin: 0 10px 10px; padding: 8px 14px; box-shadow: 0 6px 20px rgba(0,0,0,0.10), 0 0 0 1px @qs_line; }
 .qm-bar button { border-radius: 999px; min-width: 34px; min-height: 34px; }
 .qm-play { min-width: 44px; min-height: 44px; background: @accent_bg_color; color: @accent_fg_color; box-shadow: 0 6px 18px alpha(@accent_bg_color, 0.45); }
 .qm-bar button:checked { color: @accent_color; background: alpha(@accent_bg_color, 0.14); }
@@ -55,7 +51,7 @@ CSS = '''
 .qm-lyr row:hover { background: alpha(@window_fg_color, 0.04); }
 .qm-line { font-size: 22px; font-weight: 750; opacity: 0.32; transition: opacity 300ms ease; }
 .qm-line.past { opacity: 0.5; }
-.qm-line.cur { opacity: 1; font-size: 30px; color: @accent_color; }
+.qm-line.cur { opacity: 1; font-size: 30px; color: #3a6cf4; }
 .qm-static { font-size: 19px; font-weight: 600; opacity: 0.85; }
 '''
 
@@ -296,7 +292,7 @@ NAV = [('songs', 'Songs', 'audio-x-generic-symbolic'), ('albums', 'Albums', 'med
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='Music', default_width=1180, default_height=760)
-        self.add_css_class('qm')
+        self.add_css_class('qos-split'); self.add_css_class('qm')
         Gst.init(None)
         self.lib = Library()
         st = self._load_state()
@@ -314,13 +310,13 @@ class Win(Adw.ApplicationWindow):
         # sidebar
         self.search = Gtk.SearchEntry(placeholder_text='Search', margin_start=10, margin_end=10, margin_bottom=8)
         self.search.connect('search-changed', lambda *_: self.show(self.page if self.page in ('songs', 'favs', 'recent') else 'songs'))
-        self.nav = Gtk.ListBox(css_classes=['qm-nav'])
+        self.nav = Gtk.ListBox(css_classes=['qs-nav'])
         self.nav.set_header_func(None)
         for key, label, icon in NAV:
             r = Gtk.ListBoxRow(); r.key = key
             if key is None:
                 r.set_selectable(False); r.set_activatable(False)
-                r.set_child(Gtk.Label(label=label, xalign=0, css_classes=['qm-navsep']))
+                r.set_child(Gtk.Label(label=label.title(), xalign=0, css_classes=['qs-sec']))
             else:
                 b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0))
                 r.set_child(b)
@@ -335,10 +331,16 @@ class Win(Adw.ApplicationWindow):
         self.mini_a = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim'])
         mv.append(self.mini_t); mv.append(self.mini_a); mb.append(mv); self.mini.set_child(mb)
 
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qm-side'], width_request=236)
-        sh = Adw.HeaderBar(show_end_title_buttons=False); sh.set_title_widget(Adw.WindowTitle(title='Music'))
-        rescan = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Look for new songs')
-        rescan.connect('clicked', lambda *_: self.rescan(True)); sh.pack_end(rescan)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=240, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label(label='Music', css_classes=['qs-title']))
+        logo = Gtk.Button(icon_name='media-playback-start-symbolic', css_classes=['flat', 'circular'], tooltip_text='Now Playing')
+        logo.connect('clicked', lambda *_: self.show('now'))
+        sbtn = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search (Ctrl+F)')
+        sbtn.connect('clicked', lambda *_: (self.search.set_visible(True), self.search.grab_focus()))
+        sh.pack_start(logo); sh.pack_end(sbtn)
+        self.search.set_visible(False)
+        self.search.connect('stop-search', lambda *_: (self.search.set_text(''), self.search.set_visible(False)))
         side.append(sh); side.append(self.search)
         side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
         side.append(self.mini)
@@ -352,13 +354,15 @@ class Win(Adw.ApplicationWindow):
         self.stream_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); self.stack.add_named(self.stream_box, 'stream')
 
         mh = Adw.HeaderBar(show_start_title_buttons=False); self.mtitle = Adw.WindowTitle(title='Songs'); mh.set_title_widget(self.mtitle)
-        self.back = Gtk.Button(icon_name='go-previous-symbolic', visible=False); self.back.connect('clicked', lambda *_: self._go_back())
-        mh.pack_start(self.back)
-        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        self.back = Gtk.Button(icon_name='go-previous-symbolic', visible=False, css_classes=['flat', 'circular']); self.back.connect('clicked', lambda *_: self._go_back())
+        rescan = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Look for new songs', css_classes=['flat', 'circular'])
+        rescan.connect('clicked', lambda *_: self.rescan(True))
+        mh.pack_start(self.back); mh.pack_start(rescan)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, css_classes=['qs-pane'])
         self.toast = Adw.ToastOverlay(child=self.stack, vexpand=True)
         main.append(mh); main.append(self.toast); main.append(self._build_bar())
 
-        root = Gtk.Box(); root.append(side); root.append(main)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
         self.set_content(root)
 
         kc = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
@@ -845,8 +849,12 @@ class App(Adw.Application):
 
     def do_startup(self):
         Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default()
+        if os.path.exists('/usr/share/qos/split.css'):
+            sp = Gtk.CssProvider(); sp.load_from_path('/usr/share/qos/split.css')
+            Gtk.StyleContext.add_provider_for_display(d, sp, 790)
         p = Gtk.CssProvider(); p.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
+        Gtk.StyleContext.add_provider_for_display(d, p, 800)
         self.hold()  # keep playing with the window closed
 
     def do_activate(self):

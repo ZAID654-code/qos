@@ -91,6 +91,11 @@ CSS = b'''
 .about-ver { font-weight: 700; opacity: 0.6; padding: 2px 12px; border-radius: 999px; background: alpha(currentColor, 0.08); }
 .index-hero { padding: 18px; border-radius: 22px; background: linear-gradient(135deg, alpha(@accent_bg_color, 0.18), alpha(@accent_bg_color, 0.04)); border: 1px solid alpha(@accent_bg_color, 0.25); }
 .index-demo { padding: 10px 14px; border-radius: 999px; background: alpha(@window_bg_color, 0.75); box-shadow: 0 6px 18px alpha(black, 0.10); }
+navigation-split-view > .sidebar-pane, navigation-split-view > .content-pane { background: none; box-shadow: none; border: none; }
+.qs-pane .boxed-list { background: none; box-shadow: none; border: none; }
+.qs-pane .boxed-list > row { background: @qs_card; border-radius: 14px; margin-bottom: 6px; box-shadow: 0 1px 3px rgba(0,0,0,0.07), 0 0 0 1px @qs_line; border: none; }
+.qs-pane preferencespage > scrolledwindow > viewport > clamp > box { margin-top: 6px; }
+.qs-pane toolbarview > .top-bar headerbar, .qs-pane headerbar { background: none; box-shadow: none; }
 .keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
 .hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
 .hero-name { color: white; font-size: 26pt; font-weight: 800; text-shadow: 0 2px 12px alpha(black, 0.45); }
@@ -333,11 +338,15 @@ class Win(Adw.ApplicationWindow):
         super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
         p = Gtk.CssProvider(); p.load_from_data(CSS, -1) if Gtk.get_minor_version() < 12 else p.load_from_string(CSS.decode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        if os.path.exists('/usr/share/qos/split.css'):
+            sp = Gtk.CssProvider(); sp.load_from_path('/usr/share/qos/split.css')
+            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), sp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION - 1)
+        self.add_css_class('qos-split')
         self.iface = Gio.Settings.new('org.gnome.desktop.interface')
         self.toasts = Adw.ToastOverlay()
         self.nav = Adw.NavigationView()
         # sidebar (LunariaOS settings style: icon + name, selected = accent pill)
-        self.side = Gtk.ListBox(css_classes=['navigation-sidebar'], selection_mode=Gtk.SelectionMode.SINGLE)
+        self.side = Gtk.ListBox(css_classes=['qs-nav'], selection_mode=Gtk.SelectionMode.SINGLE)
         self.keys = []
         for sec in self.SECTIONS:
             if sec is None:
@@ -346,14 +355,18 @@ class Win(Adw.ApplicationWindow):
             self.keys.append(key)
             row = Gtk.ListBoxRow(); row.key = key; row.words = (name + ' ' + KEYWORDS.get(key, '')).lower()
             bx = Gtk.Box(spacing=12, margin_top=3, margin_bottom=3, margin_start=2)
-            tile = Gtk.Box(css_classes=['side-tile', 'tile-' + TILE.get(key, 'blue')], valign=Gtk.Align.CENTER, halign=Gtk.Align.START, hexpand=False)
-            tile.set_size_request(26, 26)
-            tile.append(Gtk.Image(icon_name=icon, pixel_size=14, hexpand=True, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER))
-            bx.append(tile); bx.append(Gtk.Label(label=name, xalign=0))
+            bx.append(Gtk.Image(icon_name=icon, pixel_size=16, valign=Gtk.Align.CENTER)); bx.append(Gtk.Label(label=name, xalign=0))
             row.set_child(bx); self.side.append(row)
         self.side.connect('row-selected', lambda _l, row: row and row.key and self.open_section(row.key))
-        sv = Adw.ToolbarView(); sh = Adw.HeaderBar(); sh.set_title_widget(Gtk.Label(label='QOS', css_classes=['heading'])); sv.add_top_bar(sh)
+        sv = Adw.ToolbarView(css_classes=['qs-pane'], margin_end=4); sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label(label='Settings', css_classes=['qs-title'])); sv.add_top_bar(sh)
+        sfind = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search settings')
+        sfind.connect('clicked', lambda *_: (self.search.set_visible(not self.search.get_visible()), self.search.grab_focus())); sh.pack_start(sfind)
+        smenu = Gtk.Button(icon_name='open-menu-symbolic', css_classes=['flat', 'circular'], tooltip_text='Updates')
+        smenu.connect('clicked', lambda *_: self.goto('updates')); sh.pack_end(smenu)
         self.search = Gtk.SearchEntry(placeholder_text='Search settings', margin_start=10, margin_end=10, margin_top=4, margin_bottom=6)
+        self.search.set_visible(False)
+        self.search.connect('stop-search', lambda e: (e.set_text(''), e.set_visible(False)))
         self.side.set_filter_func(lambda row: self.search.get_text().lower() in row.words)
         def header(row, before):
             if row.key in ('network', 'about') and not self.search.get_text():
@@ -373,9 +386,9 @@ class Win(Adw.ApplicationWindow):
         foot = Gtk.Label(label=f'QOS Beta {qos_version()}', css_classes=['dim-label', 'caption'], margin_bottom=10); sv.add_bottom_bar(foot)
         self.split = Adw.NavigationSplitView(min_sidebar_width=200, max_sidebar_width=230)
         self.split.set_sidebar(Adw.NavigationPage(title='QOS', child=sv))
-        self.toasts.set_child(self.nav)
+        self.toasts.set_child(self.nav); self.toasts.add_css_class('qs-pane'); self.toasts.set_margin_start(4)
         self.split.set_content(Adw.NavigationPage(title='QOS Customization', child=self.toasts))
-        self.set_content(self.split)
+        self.split.add_css_class('qs-root'); self.set_content(self.split)
         start = 'lock' if '--lock' in sys.argv else 'taskbar' if '--taskbar' in sys.argv else 'effects' if '--effects' in sys.argv \
             else 'appearance' if '--appearance' in sys.argv else next((a[2:] for a in sys.argv[1:] if a.startswith('--') and a[2:] in self.keys), 'themes')
         self.goto(start)

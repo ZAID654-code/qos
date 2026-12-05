@@ -1,4 +1,4 @@
-# QOS Beta 1.07 — 106 features
+# QOS Beta 1.08 — 107 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -127,3 +127,4 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 104. QOS Settings › Search & Index: file search on/off and which folders search looks in
 105. QOS Settings › About: rename device, model, processor, graphics, memory and disk bars
 106. Launcher footer: your picture and name, Files, QOS Settings, Power
+107. Split glass windows: Notes, Music and Settings as two floating rounded cards with the desktop between them

@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.08
+- **New look for QOS apps: split glass windows.** Notes, Music and QOS Settings are now two floating rounded cards (sidebar + content) with your desktop showing between them, blue accent, window buttons in one soft pill. Light and dark.
+- **Notes**: note cards in the sidebar (selected note gets a blue outline), Trash Bin card with count, tool pill at the top (write, history, cover, pin, search, export, delete), emoji next to the title, "Words and Characters - Edited" line, cover pictures with round corners, grouped formatting dock at the bottom.
+- **Music**: same split style, big "Music" sidebar with blue selection, floating player card, mini player card, blue synced lyrics.
+- **QOS Settings**: "Settings" sidebar with plain icons and big rows, every setting as its own card, search hidden behind the search button.
+
 ## 1.07
 - **New app: Notes.** Every note gets an emoji and a cover. Bold, italic, underline, strike, H1/H2, bigger text, code, highlight, bullets, checklists, date; undo/redo; word and character count with "Edited 5 min ago"; search; pin to top; Trash Bin with restore; export to Markdown. Saves as you type.
 - **Music, rebuilt.** Plays the songs in your Music folder: Songs, Albums, Artists, Folders, Favourites, Recent and Queue, with Play, Shuffle and Sort. Big Now Playing view, **live synced lyrics** that follow the song (click a line to jump there; lyrics come from a .lrc next to the song or are found online for you), mini player in the sidebar, shuffle and repeat, and it shows on the lock screen and the bar. "Stream anything" is still there for every song free online.

@@ -1,0 +1,61 @@
+/* QOS split windows: every QOS app is two floating glass cards (sidebar + content) with the desktop showing between them. */
+@define-color accent_bg_color #2b7cff;
+@define-color accent_color #1f6fef;
+@define-color accent_fg_color #ffffff;
+@define-color qs_pane rgba(246, 248, 252, 0.94);
+@define-color qs_card #ffffff;
+@define-color qs_line rgba(20, 30, 60, 0.07);
+
+window.qos-split, window.qos-split.csd, window.qos-split.maximized { background: none; box-shadow: none; border-radius: 0; outline: none; }
+window.qos-split.dark-pane { }
+.qs-root { padding: 6px; }
+.qs-pane { background: @qs_pane; border-radius: 22px; box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.10); }
+.qs-pane > headerbar, .qs-pane headerbar { background: none; box-shadow: none; border: none; min-height: 52px; }
+.qs-title { font-size: 19px; font-weight: 700; }
+
+/* window buttons: plain icons in one soft pill */
+.qs-pane windowcontrols { background: rgba(0, 0, 0, 0.05); border-radius: 999px; padding: 2px 4px; border-spacing: 2px; }
+.qs-pane windowcontrols button { background: none; min-width: 30px; min-height: 30px; padding: 0; box-shadow: none; }
+.qs-pane windowcontrols button image { background: none; color: @window_fg_color; -gtk-icon-size: 16px; padding: 0; }
+.qs-pane windowcontrols button:hover image { color: @accent_color; }
+
+/* little tool pill (edit, history, search, delete …) */
+.qs-tools { background: rgba(0, 0, 0, 0.05); border-radius: 999px; padding: 2px; }
+.qs-tools button { border-radius: 999px; min-width: 30px; min-height: 30px; padding: 0 4px; background: none; }
+.qs-tools button:hover { background: rgba(0, 0, 0, 0.06); }
+.qs-tools button.on, .qs-tools button:checked { background: @accent_bg_color; color: white; }
+
+/* sidebar navigation: big rows, selected = blue pill */
+.qs-nav { background: none; }
+.qs-nav row { border-radius: 14px; margin: 1px 10px; padding: 9px 12px; font-size: 15px; transition: background 160ms ease; }
+.qs-nav row:hover { background: rgba(0, 0, 0, 0.04); }
+.qs-nav row:selected { background: @accent_bg_color; color: white; }
+.qs-nav row:selected image { color: white; }
+.qs-sec { font-size: 13px; opacity: 0.6; margin: 10px 22px 2px; }
+
+/* cards (list items, settings rows) */
+.qs-card { background: @qs_card; border-radius: 14px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px @qs_line; }
+.qs-cards { background: none; }
+.qs-cards > row { background: @qs_card; border-radius: 14px; margin: 4px 12px; padding: 9px 12px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px @qs_line; transition: box-shadow 160ms ease; }
+.qs-cards > row:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.10), 0 0 0 1px @qs_line; }
+.qs-cards > row:selected { background: @qs_card; color: @window_fg_color; box-shadow: 0 0 0 2px @accent_bg_color, 0 3px 10px rgba(43, 124, 255, 0.18); }
+
+/* bottom tool bar: grouped pills */
+.qs-dock { padding: 6px; border-radius: 999px; background: @qs_card; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.16), 0 0 0 1px @qs_line; }
+.qs-group { background: rgba(0, 0, 0, 0.035); border-radius: 999px; padding: 2px; }
+.qs-dock button { border-radius: 999px; min-width: 30px; min-height: 32px; padding: 0 2px; background: none; font-weight: 700; }
+.qs-dock button:hover { background: rgba(0, 0, 0, 0.06); }
+.qs-dock button:checked { background: @accent_bg_color; color: white; }
+
+/* switches and buttons in blue */
+switch:checked { background: @accent_bg_color; }
+.suggested-action { background: @accent_bg_color; color: white; }
+
+@media (prefers-color-scheme: dark) {
+  @define-color qs_pane rgba(16, 26, 46, 0.93);
+  @define-color qs_card rgba(32, 46, 74, 0.92);
+  @define-color qs_line rgba(255, 255, 255, 0.06);
+  .qs-pane { box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.07); }
+  .qs-pane windowcontrols, .qs-tools, .qs-group { background: rgba(255, 255, 255, 0.07); }
+  .qs-nav row:hover, .qs-tools button:hover, .qs-dock button:hover { background: rgba(255, 255, 255, 0.07); }
+}
