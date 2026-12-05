@@ -68,6 +68,7 @@ export default class QosMotion extends Extension {
         guard('startup intro', () => this._intro());
         guard('effects', () => this._effects());
         guard('mode reveal', () => this._modeReveal());
+        guard('settings button', () => this._settingsButton());
     }
 
     // ---- speed: Calm / Normal / Snappy for every GNOME animation
@@ -675,8 +676,34 @@ export default class QosMotion extends Extension {
         this._ids.push([this._bgs, this._bgs.connect('changed::picture-uri-dark', play)]);
     }
 
+    // ---- the gear in quick settings opens QOS Settings (GNOME Settings stays one click away inside it)
+    _settingsButton(tries = 0) {
+        const qs = Main.panel.statusArea.quickSettings;
+        const app = Shell.AppSystem.get_default().lookup_app('os.qos.Appearance.desktop');
+        if (!qs || !app) return;
+        const find = a => {
+            if (!a) return null;
+            if (a.constructor?.name === 'SettingsItem' || a.constructor?.name?.endsWith('SettingsItem')) return a;
+            for (const c of a.get_children?.() ?? []) { const r = find(c); if (r) return r; }
+            return null;
+        };
+        const item = find(qs.menu?.box ?? qs.menu?.actor);
+        if (!item) {
+            if (tries < 10) GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 2, () => { this._settingsButton(tries + 1); return GLib.SOURCE_REMOVE; });
+            return;
+        }
+        if (item._qosOrig === undefined) item._qosOrig = item._settingsApp ?? null;
+        item._settingsApp = app;
+        try { item.child.gicon = app.get_icon(); item.accessible_name = app.get_name(); } catch (_e) {}
+        this._settingsItem = item;
+        console.log('QOS: quick settings gear opens QOS Settings');
+    }
+
     disable() {
         this._chargeCapsule?.destroy(); this._chargeCapsule = null;
+        const si = this._settingsItem;
+        if (si && si._qosOrig !== undefined) { si._settingsApp = si._qosOrig; try { si.child.gicon = si._qosOrig?.get_icon() ?? null; } catch (_e) {} delete si._qosOrig; }
+        this._settingsItem = null;
         for (const a of this._cornerActors ?? []) a.destroy();
         this._cornerActors = [];
         if (this._cornerMonId) { Main.layoutManager.disconnect(this._cornerMonId); this._cornerMonId = 0; }

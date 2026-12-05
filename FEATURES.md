@@ -7,6 +7,7 @@
 - **Menus** shrink softly when they close; **quick-settings icons pop** when you switch something on.
 - **Unread badge** pops when a notification arrives; the **music capsule** bumps and the title slides in on a new song.
 - Taskbar: app icons animate on launch and when switching apps.
+- The gear button in quick settings now opens **QOS Settings**.
 
 ## New in Beta 1: real animations
 - **Unlock**: after your password, a glowing halo ring bursts out of the sign-in card, the lock screen flies past you and the desktop settles in.
