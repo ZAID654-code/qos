@@ -33,28 +33,48 @@ function pillPath(cr, L, Wd, cx, cy) {
 }
 
 export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget {
-    _init(params = {}) {
+    _init(params = {}, kind = 'rain') {
         super._init({reactive: false, clip_to_allocation: true, layout_manager: new Clutter.FixedLayout(), ...params});
         const W = params.width, H = params.height, U = Math.min(W, H) / 1000, r = rnd(7);
-        this._W = W; this._H = H;
+        this._W = W; this._H = H; this._kind = kind;
+        const SKY = {rain: [[0.11, 0.24, 0.40], [0.07, 0.15, 0.28]], storm: [[0.09, 0.15, 0.27], [0.15, 0.22, 0.34]],
+            snow: [[0.40, 0.48, 0.62], [0.64, 0.70, 0.80]], 'clear-night': [[0.17, 0.29, 0.74], [0.40, 0.56, 0.90]],
+            'clear-day': [[0.30, 0.55, 0.93], [0.62, 0.79, 0.98]], cloud: [[0.40, 0.52, 0.72], [0.68, 0.76, 0.87]],
+            'cloud-night': [[0.17, 0.24, 0.45], [0.35, 0.43, 0.63]], fog: [[0.60, 0.63, 0.68], [0.80, 0.82, 0.85]]}[kind] ?? [[0.11, 0.24, 0.40], [0.07, 0.15, 0.28]];
+        const night = kind === 'clear-night' || kind === 'cloud-night' || kind === 'rain' || kind === 'storm';
 
         // 1. the night sky + stars: one static picture
         this.add_child(painted(W, H, (cr, w, h) => {
             const g = new Cairo.LinearGradient(0, 0, w * 0.3, h);
-            g.addColorStopRGB(0, 0.11, 0.24, 0.40); g.addColorStopRGB(1, 0.07, 0.15, 0.28);
+            g.addColorStopRGB(0, ...SKY[0]); g.addColorStopRGB(1, ...SKY[1]);
             cr.setSource(g); cr.paint();
             const rs = rnd(3);
-            for (let i = 0; i < 110; i++) {
-                cr.setSourceRGBA(0.85, 0.92, 1, 0.12 + rs() * 0.4);
-                cr.arc(rs() * w, rs() * h, 0.6 + rs() * 1.2, 0, 2 * Math.PI); cr.fill();
+            if (night) for (let i = 0; i < 130; i++) {
+                cr.setSourceRGBA(0.85, 0.92, 1, 0.12 + rs() * 0.45);
+                cr.arc(rs() * w, rs() * h * (kind.startsWith('clear') ? 0.85 : 1), 0.6 + rs() * 1.2, 0, 2 * Math.PI); cr.fill();
+            }
+            if (kind === 'clear-night') {   // glowing crescent moon
+                const mx = w * 0.82, my = h * 0.2, rr = 26 * U;
+                const glow = new Cairo.RadialGradient(mx, my, 0, mx, my, rr * 5);
+                glow.addColorStopRGBA(0, 1, 1, 1, 0.40); glow.addColorStopRGBA(1, 1, 1, 1, 0);
+                cr.setSource(glow); cr.arc(mx, my, rr * 5, 0, 2 * Math.PI); cr.fill();
+                cr.setSourceRGBA(0.97, 0.97, 1, 0.97); cr.arc(mx, my, rr, 0, 2 * Math.PI); cr.fill();
+                cr.setSourceRGBA(...SKY[0], 0.92); cr.arc(mx + rr * 0.45, my - rr * 0.25, rr * 0.88, 0, 2 * Math.PI); cr.fill();
+            }
+            if (kind === 'clear-day') {      // warm sun glow
+                const sx = w * 0.82, sy = h * 0.18;
+                const glow = new Cairo.RadialGradient(sx, sy, 0, sx, sy, w * 0.4);
+                glow.addColorStopRGBA(0, 1, 0.97, 0.86, 0.6); glow.addColorStopRGBA(1, 1, 1, 1, 0);
+                cr.setSource(glow); cr.paint();
             }
         }));
 
         this._movers = [];
         const add = (actor, x0, y0, vx, vy) => { this.add_child(actor); this._movers.push({actor, x0, y0, vx, vy}); };
 
+        const wet = kind === 'rain' || kind === 'storm';
         // 2. thin streaks
-        for (let i = 0; i < 26; i++) {
+        for (let i = 0; i < (wet ? 26 : 0); i++) {
             const L = 160 * U * (0.5 + r()), w = Math.abs(Math.cos(ANG)) * L + 4, h = Math.abs(Math.sin(ANG)) * L + 4;
             const s = painted(w, h, (cr, pw, ph) => {
                 cr.setLineWidth(Math.max(1, 1.2 * U)); cr.setLineCap(1); cr.setSourceRGBA(0.75, 0.86, 1, 0.18);
@@ -96,8 +116,8 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
                 add(a, ((i + 0.15 + r() * 0.7) / n) * 1.5 * W - box / 2, ((((i * 0.618) % 1) + r() * 0.2) % 1) * 1.35 * H - box, VX * sp, VY * sp);
             }
         };
-        layer(20, 0.45, 0.30, 0.05, true);
-        for (let i = 0; i < 5; i++) {
+        if (wet) layer(20, 0.45, 0.30, 0.05, true);
+        for (let i = 0; i < (wet ? 5 : 0); i++) {
             const s = 95 * U * (0.5 + r() * 0.45), w = s * 2.9, h = s * 1.9;
             const c = painted(w, h, (cr, pw, ph) => {
                 const ox = s * 0.95, oy = ph * 0.55;
@@ -111,8 +131,56 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
             });
             add(c, ((i + r() * 0.6) / 5) * 1.3 * W, (0.1 + ((i * 0.37) % 1) * 0.75) * H, -(0.004 + r() * 0.006) * W, 0);
         }
-        layer(15, 0.72, 0.55, 0.08, false);
-        layer(11, 1.0, 0.92, 0.12, false);
+        if (wet) { layer(15, 0.72, 0.55, 0.08, false); layer(11, 1.0, 0.92, 0.12, false); }
+
+        // soft painted clouds for clear / cloudy / snow skies (like QOS Weather)
+        if (!wet) {
+            const n = {cloud: 7, 'cloud-night': 7, fog: 8, snow: 5}[kind] ?? 4;
+            const dark = kind === 'cloud-night';
+            for (let i = 0; i < n; i++) {
+                const w = W * (0.35 + r() * 0.35), h = w * 0.36;
+                const c = painted(w, h, (cr, pw, ph) => {
+                    const rs = rnd(i * 13 + 5);
+                    for (let j = 0; j < 24; j++) {
+                        const rr = ph * (0.14 + rs() * 0.16), x = 1.7 * rr + rs() * Math.max(1, pw - 3.4 * rr);
+                        const y = Math.min(ph - rr - 1, Math.max(rr + 1, ph * (0.45 + rs() * 0.25 - 0.18 * Math.sin(Math.PI * x / pw))));
+                        const g = new Cairo.RadialGradient(x, y - rr * 0.2, 0, x, y, rr);
+                        const base = dark ? [0.45, 0.52, 0.70] : [0.88, 0.92, 0.99];
+                        g.addColorStopRGBA(0, base[0] + 0.05, base[1] + 0.05, Math.min(1, base[2] + 0.02), 0.5);
+                        g.addColorStopRGBA(0.7, ...base, 0.32); g.addColorStopRGBA(1, ...base, 0);
+                        cr.save(); cr.translate(x, y); cr.scale(1.6, 1); cr.translate(-x, -y);
+                        cr.setSource(g); cr.arc(x, y, rr, 0, 2 * Math.PI); cr.fill(); cr.restore();
+                    }
+                });
+                const y = (kind.startsWith('clear') ? (i % 2 ? 0.62 : 0.08) + r() * 0.12 : r() * 0.6) * H;
+                add(c, r() * (W + w) - w, y, (0.006 + r() * 0.01) * W, 0);   // drift right, slowly
+            }
+        }
+        // snow: soft round flakes swaying down
+        this._flakes = [];
+        if (kind === 'snow') for (let i = 0; i < 160; i++) {
+            const sz = (2 + r() * 5) * Math.max(1, U), f = painted(sz * 2 + 2, sz * 2 + 2, (cr, pw, ph) => {
+                const g = new Cairo.RadialGradient(pw / 2, ph / 2, 0, pw / 2, ph / 2, sz);
+                g.addColorStopRGBA(0, 1, 1, 1, 0.95); g.addColorStopRGBA(1, 1, 1, 1, 0);
+                cr.setSource(g); cr.arc(pw / 2, ph / 2, sz, 0, 2 * Math.PI); cr.fill();
+            });
+            this.add_child(f);
+            this._flakes.push({actor: f, x: r() * W, y: r() * H, sp: (0.03 + r() * 0.06) * H * (0.6 + sz / 8), sw: 8 + r() * 22, ph: r() * 6, fr: 0.4 + r()});
+        }
+        // storm: a jagged bolt and a flash every few seconds
+        if (kind === 'storm') {
+            this._flash = new St.Widget({style: 'background-color: rgba(255,255,255,0.55);', width: W, height: H, opacity: 0});
+            this._bolt = painted(W, H, (cr, pw, ph) => {
+                if (!this._boltPts) return;
+                for (const [lw, a] of [[10, 0.15], [4.5, 0.4], [2, 1]]) {
+                    cr.setLineWidth(lw); cr.setSourceRGBA(1, 1, 1, a); cr.moveTo(...this._boltPts[0]);
+                    for (const p of this._boltPts.slice(1)) cr.lineTo(...p);
+                    cr.stroke();
+                }
+            });
+            this._bolt.opacity = 0; this.add_child(this._bolt); this.add_child(this._flash);
+            this._nextBolt = 2.5;
+        }
 
         // 4. motion on the display's frame clock: only translation changes, nothing is redrawn
         this._t0 = 0;
@@ -127,6 +195,20 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
         const now = GLib.get_monotonic_time() / 1e6;
         if (!this._t0) this._t0 = now;
         const t = now - this._t0, W = this._W, H = this._H;
+        for (const f of this._flakes) {
+            f.actor.translation_x = (f.x + Math.sin(t * f.fr + f.ph) * f.sw + W) % W;
+            f.actor.translation_y = (f.y + f.sp * t) % (H + 20) - 10;
+        }
+        if (this._bolt && t > this._nextBolt) {
+            this._nextBolt = t + 3 + Math.random() * 6;
+            const pts = []; let x = W * (0.2 + Math.random() * 0.6), y = 0; pts.push([x, y]);
+            while (y < H * (0.5 + Math.random() * 0.3)) { y += H * (0.03 + Math.random() * 0.05); x += (Math.random() - 0.5) * W * 0.06; pts.push([x, y]); }
+            this._boltPts = pts; this._bolt.queue_repaint();
+            this._bolt.remove_all_transitions(); this._bolt.opacity = 255;
+            this._bolt.ease({opacity: 0, delay: 120, duration: 260, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            this._flash.remove_all_transitions(); this._flash.opacity = 200;
+            this._flash.ease({opacity: 0, duration: 520, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+        }
         for (const m of this._movers) {
             const a = m.actor, w = a.width, h = a.height;
             const spanX = W + w * 2 + W * 0.5, spanY = H + h * 2;

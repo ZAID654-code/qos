@@ -356,7 +356,9 @@ sudo install -D -m 644 "$HERE/CHANGELOG.md" /usr/share/qos/CHANGELOG.md
 U="$HOME/.config/systemd/user"; mkdir -p "$U"
 printf '[Unit]\nDescription=QOS update check\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos-switch-update --check-quiet\n' > "$U/qos-update-check.service"
 printf '[Unit]\nDescription=QOS update check\n[Timer]\nOnStartupSec=10min\nOnUnitActiveSec=1d\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > "$U/qos-update-check.timer"
-systemctl --user daemon-reload 2>/dev/null; systemctl --user enable --now qos-update-check.timer >/dev/null 2>&1 || true
+printf '[Unit]\nDescription=QOS weather refresh (lock screen sky, bar, Weather)\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos-weather --refresh\n' > "$U/qos-weather-refresh.service"
+printf '[Unit]\nDescription=QOS weather refresh\n[Timer]\nOnStartupSec=1min\nOnUnitActiveSec=30min\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > "$U/qos-weather-refresh.timer"
+systemctl --user daemon-reload 2>/dev/null; systemctl --user enable --now qos-update-check.timer qos-weather-refresh.timer >/dev/null 2>&1 || true
 [ "$UPDATE" = 1 ] || qos_boot
 [ "$UPDATE" = 1 ] || qos_gtk
 ok "QOS files in place"

@@ -214,9 +214,22 @@ export default class QosMotion extends Extension {
             });
 
             // 1b. the QOS rain scene behind everything (QOS Settings › Lock Screen › Background: Rain / Wallpaper)
-            if ((cfg.background ?? 'rain') === 'rain') guard('lock rain', () => {
+            // Weather (default): the scene follows the real weather — rain, storm, snow, clear night/day, clouds. Rain: always rain.
+            const bgMode = cfg.background ?? 'weather';
+            if (bgMode === 'rain' || bgMode === 'weather') guard('lock rain', () => {
                 const m = mon();
-                const rain = new RainSky({x: m.x, y: m.y, width: m.width, height: m.height});
+                let kind = 'rain';
+                if (bgMode === 'weather') {
+                    try {
+                        const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
+                        const c = +(w.current_condition?.[0]?.weatherCode ?? 113), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
+                        kind = [200, 386, 389, 392, 395].includes(c) ? 'storm'
+                            : [179, 227, 230, 323, 326, 329, 332, 335, 338, 350, 368, 371, 374, 377].includes(c) ? 'snow'
+                            : [176, 182, 185, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308, 311, 314, 317, 320, 353, 356, 359, 362, 365].includes(c) ? 'rain'
+                            : [143, 248, 260].includes(c) ? 'fog' : [116, 119, 122].includes(c) ? (night ? 'cloud-night' : 'cloud') : (night ? 'clear-night' : 'clear-day');
+                    } catch (_e) { kind = 'rain'; }
+                }
+                const rain = new RainSky({x: m.x, y: m.y, width: m.width, height: m.height}, GLib.getenv('QOS_LOCK_SKY') || kind);
                 if (d._backgroundGroup) d.insert_child_above(rain, d._backgroundGroup); else d.insert_child_at_index(rain, 0);
                 rain.opacity = 0; rain.ease({opacity: 255, duration: 700, mode: SETTLE});
             });

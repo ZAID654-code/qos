@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.27
+- **The lock screen sky follows the real weather**: 3D capsule rain when it rains; rain with jagged lightning and flashes in a storm; soft swaying snowflakes in snow; a glowing crescent moon, stars and drifting painted clouds on a clear night; a warm sun glow and clouds on a clear day; more clouds when cloudy. All drawn once and only moved each frame, so it stays smooth.
+- QOS Settings › Lock Screen › Background: **Live weather** (default), **Rain** (always) or **Your wallpaper**.
+- Weather now refreshes by itself every 30 minutes in the background (for the lock screen and the bar), even with the Weather app closed.
+
 ## 1.26
 - **Weather rebuilt to match the new reference video.** The whole window is the sky: soft painted clouds drifting, stars and a glowing crescent moon at night, the sun's glow by day; **fast rain streaks in three depths**, **thunderstorms with jagged lightning and a flash**, **dense falling snow** that sways. Big temperature top-left ("Feels like" above, condition below), time top-right with today's high/low, and frosted cards along the bottom you can scroll sideways: Hourly chart, Next days, Feels Like, Sunset, Sunrise, Wind with a compass, Humidity with dew point, Pressure, UV index, Visibility. F11 for full screen.
 - Smooth: the still sky is painted once; each frame only moves clouds, drops and flakes (about 4–10 ms a frame at 1080p).

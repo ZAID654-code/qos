@@ -349,4 +349,15 @@ class App(Adw.Application):
 
 
 if __name__ == '__main__':
+    if '--refresh' in sys.argv:   # background refresh (timer): update the shared weather file, no window
+        city = ''
+        try: city = open(CONF).read().strip()
+        except OSError: pass
+        try:
+            out = subprocess.run(['curl', '-fsSL', '--max-time', '20', f'https://wttr.in/{city.replace(" ", "+")}?format=j1'], capture_output=True, text=True).stdout
+            json.loads(out); os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+            with open(CACHE + '.tmp', 'w') as f: f.write(out)
+            os.replace(CACHE + '.tmp', CACHE)
+        except Exception: sys.exit(1)
+        sys.exit(0)
     sys.exit(App().run(sys.argv[:1]))
