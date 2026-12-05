@@ -1,4 +1,4 @@
-# QOS Beta 1.20 — 109 features
+# QOS Beta 1.21 — 110 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -130,3 +130,4 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 107. Split glass windows: Notes, Music and Settings as two floating rounded cards with the desktop between them
 108. Clock app: World Clock, Alarms, Stopwatch, Timer
 109. Calculator app with keyboard support
+110. Files app: Recents, Quick Access, Applications grid, Drives, Trash Bin, copy/paste

@@ -1,0 +1,401 @@
+#!/usr/bin/python3
+"""QOS Files (c) 2026 Zaid. Recents with Quick Access folders and last used files, Favorites, Applications, Drives, Trash Bin.
+Grid or list, search, back/forward, new folder, rename, move to Trash, open with."""
+import gi, os, sys, subprocess, shutil
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Files'
+CLIP = []
+ATTRS = 'standard::name,standard::display-name,standard::icon,standard::type,standard::is-hidden,standard::size,time::modified,thumbnail::path,standard::content-type'
+
+CSS = '''
+.qf-item { border-radius: 14px; padding: 8px 4px; transition: background 140ms ease; }
+.qf-item:hover { background: alpha(@window_fg_color, 0.06); }
+.qf-item:selected, flowboxchild:selected .qf-item { background: alpha(@accent_bg_color, 0.18); }
+flowboxchild { border-radius: 14px; padding: 0; }
+flowboxchild:selected { background: alpha(@accent_bg_color, 0.18); }
+.qf-name { font-size: 13px; }
+.qf-sec { font-size: 15px; opacity: 0.55; margin: 14px 22px 4px; }
+.qf-app { border-radius: 18px; padding: 12px 6px; background: alpha(@accent_bg_color, 0.06); box-shadow: 0 1px 3px alpha(black, 0.06); }
+.qf-app:hover { background: alpha(@accent_bg_color, 0.12); }
+.qf-path { font-size: 15px; font-weight: 500; }
+.qf-side-title { font-size: 22px; font-weight: 700; }
+'''
+
+
+def human(n):
+    for u in ('B', 'KB', 'MB', 'GB', 'TB'):
+        if n < 1024: return f'{n:.0f} {u}' if u == 'B' else f'{n:.1f} {u}'
+        n /= 1024
+    return f'{n:.1f} PB'
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app, start=None):
+        super().__init__(application=app, title='Files', default_width=1040, default_height=680)
+        self.add_css_class('qos-split')
+        self.hist, self.hi = [], -1; self.cur = None; self.show_hidden = False; self.view_list = False
+
+        U = GLib.UserDirectory
+        def sd(d): return GLib.get_user_special_dir(d)
+        self.places = [('recent', 'Recents', 'document-open-recent-symbolic', None), (None, 'Favorites', None, None),
+                       ('home', 'Home', 'user-home-symbolic', GLib.get_home_dir())]
+        for name, d, icon in (('Desktop', U.DIRECTORY_DESKTOP, 'user-desktop-symbolic'), ('Downloads', U.DIRECTORY_DOWNLOAD, 'folder-download-symbolic'),
+                              ('Photos', U.DIRECTORY_PICTURES, 'folder-pictures-symbolic'), ('Videos', U.DIRECTORY_VIDEOS, 'folder-videos-symbolic'),
+                              ('Documents', U.DIRECTORY_DOCUMENTS, 'folder-documents-symbolic'), ('Music', U.DIRECTORY_MUSIC, 'folder-music-symbolic')):
+            p = sd(d)
+            if p and os.path.isdir(p) and p != GLib.get_home_dir(): self.places.append((p, name, icon, p))
+        self.places.append(('apps', 'Applications', 'view-app-grid-symbolic', None))
+        self.places += [(None, 'Drives', None, None), ('/', 'Computer', 'drive-harddisk-symbolic', '/')]
+        for m in Gio.VolumeMonitor.get().get_mounts():
+            r = m.get_root()
+            if r and r.get_path(): self.places.append((r.get_path(), m.get_name(), 'drive-removable-media-symbolic', r.get_path()))
+        self.places.append(('trash', 'Trash Bin', 'user-trash-symbolic', None))
+
+        self.nav = Gtk.ListBox(css_classes=['qs-nav'])
+        for key, label, icon, _p in self.places:
+            r = Gtk.ListBoxRow(); r.key = key
+            if key is None:
+                r.set_selectable(False); r.set_activatable(False); r.set_child(Gtk.Label(label=label, xalign=0, css_classes=['qs-sec']))
+            else:
+                b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0, ellipsize=Pango.EllipsizeMode.END)); r.set_child(b)
+            self.nav.append(r)
+        self.nav.connect('row-activated', lambda _l, r: r.key and self.go(r.key))
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='Files', css_classes=['qf-side-title'], margin_start=8))
+        side.append(sh); side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        nv = Gtk.Box(css_classes=['qs-tools'])
+        self.bk = Gtk.Button(icon_name='go-previous-symbolic', tooltip_text='Back (Alt+Left)'); self.bk.connect('clicked', lambda *_: self.step(-1))
+        self.fw = Gtk.Button(icon_name='go-next-symbolic', tooltip_text='Forward (Alt+Right)'); self.fw.connect('clicked', lambda *_: self.step(1))
+        nv.append(self.bk); nv.append(self.fw); hb.pack_start(nv)
+        self.ptitle = Gtk.Label(css_classes=['qf-path'], ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=40); hb.set_title_widget(self.ptitle)
+        tools = Gtk.Box(css_classes=['qs-tools'])
+        sb = Gtk.Button(icon_name='system-search-symbolic', tooltip_text='Search (Ctrl+F)'); sb.connect('clicked', lambda *_: self._search_toggle())
+        self.vb = Gtk.Button(icon_name='view-list-symbolic', tooltip_text='List / grid'); self.vb.connect('clicked', lambda *_: self._toggle_view())
+        nf = Gtk.Button(icon_name='folder-new-symbolic', tooltip_text='New folder (Ctrl+Shift+N)'); nf.connect('clicked', lambda *_: self.new_folder())
+        more = Gtk.MenuButton(icon_name='view-more-horizontal-symbolic', tooltip_text='More')
+        pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
+        for lab, fn in (('Show hidden files', self._toggle_hidden), ('Open in Terminal', self._terminal), ('Empty Trash', self._empty_trash)):
+            it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
+            it.connect('clicked', lambda _b, fn=fn: (pop.popdown(), fn())); pv.append(it)
+        pop.set_child(pv); more.set_popover(pop)
+        for w in (sb, self.vb, nf, more): tools.append(w)
+        hb.pack_end(qos_winbuttons(self)); hb.pack_end(tools)
+        self.search = Gtk.SearchEntry(placeholder_text='Search this folder', margin_start=16, margin_end=16, margin_bottom=6, visible=False)
+        self.search.connect('search-changed', lambda *_: self._filter())
+        self.search.connect('stop-search', lambda *_: (self.search.set_text(''), self.search.set_visible(False)))
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        self.sc = Gtk.ScrolledWindow(child=self.body, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.toast = Adw.ToastOverlay(child=self.sc)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
+        main.append(hb); main.append(self.search); main.append(self.toast)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
+        self.set_content(root)
+        kc = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
+        for acc, fn in (('<Alt>Left', lambda: self.step(-1)), ('<Alt>Right', lambda: self.step(1)), ('<Alt>Up', self.up), ('BackSpace', self.up),
+                        ('<Ctrl>f', self._search_toggle), ('<Ctrl>h', self._toggle_hidden), ('<Ctrl><Shift>n', self.new_folder),
+                        ('<Ctrl>c', lambda: self._clip(self._selected(), False)), ('<Ctrl>x', lambda: self._clip(self._selected(), True)),
+                        ('<Ctrl>v', self.paste), ('Delete', lambda: [self._trash(f) for f in self._selected()]), ('F5', lambda: self.go(self.cur, push=False))):
+            kc.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(acc), action=Gtk.CallbackAction.new(lambda *_a, f=fn: (f(), True)[1])))
+        self.add_controller(kc)
+        self.go(start or 'recent')
+
+    # ---------- navigation
+    def go(self, key, push=True):
+        if push:
+            self.hist = self.hist[:self.hi + 1] + [key]; self.hi = len(self.hist) - 1
+        self.cur = key; self.bk.set_sensitive(self.hi > 0); self.fw.set_sensitive(self.hi < len(self.hist) - 1)
+        self.search.set_text(''); self._clear()
+        i = 0
+        while (r := self.nav.get_row_at_index(i)) is not None:
+            if r.key == key: self.nav.select_row(r); break
+            i += 1
+        else: self.nav.unselect_all()
+        if key == 'recent': self._recents()
+        elif key == 'apps': self._apps()
+        elif key == 'trash': self._folder(Gio.File.new_for_uri('trash:///'), 'Trash Bin')
+        else: self._folder(Gio.File.new_for_path(key), None)
+        self.sc.get_vadjustment().set_value(0)
+
+    def step(self, d):
+        j = self.hi + d
+        if 0 <= j < len(self.hist): self.hi = j; self.go(self.hist[j], push=False)
+
+    def up(self):
+        if self.cur and self.cur.startswith('/') and self.cur != '/': self.go(os.path.dirname(self.cur.rstrip('/')) or '/')
+
+    def _clear(self):
+        while (c := self.body.get_first_child()) is not None: self.body.remove(c)
+        self.items = []
+
+    # ---------- views
+    def _grid(self):
+        if self.view_list:
+            lb = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.MULTIPLE, margin_bottom=12)
+            lb.connect('row-activated', lambda _l, r: self.open(r.f, r.info))
+            return lb
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.MULTIPLE, homogeneous=True, max_children_per_line=12, min_children_per_line=3,
+                         column_spacing=4, row_spacing=4, margin_start=14, margin_end=14, margin_bottom=14, valign=Gtk.Align.START, activate_on_single_click=False)
+        fb.connect('child-activated', lambda _f, c: self.open(c.f, c.info))
+        return fb
+
+    def _tile(self, f, info, container):
+        name = info.get_display_name()
+        thumb = info.get_attribute_byte_string('thumbnail::path') if info.has_attribute('thumbnail::path') else None
+        if self.view_list:
+            r = Gtk.ListBoxRow(); r.f, r.info = f, info
+            b = Gtk.Box(spacing=12)
+            b.append(Gtk.Image(gicon=info.get_icon(), pixel_size=28))
+            b.append(Gtk.Label(label=name, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE))
+            dt = info.get_modification_date_time()
+            b.append(Gtk.Label(label=dt.to_local().format('%d %b %Y %H:%M') if dt else '', css_classes=['dim-label']))
+            b.append(Gtk.Label(label='' if info.get_file_type() == Gio.FileType.DIRECTORY else human(info.get_size()), css_classes=['dim-label'], width_chars=9, xalign=1))
+            r.set_child(b); container.append(r); w = r
+        else:
+            c = Gtk.FlowBoxChild(); c.f, c.info = f, info
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['qf-item'], width_request=104)
+            if thumb and os.path.exists(thumb):
+                pic = Gtk.Picture.new_for_filename(thumb); pic.set_content_fit(Gtk.ContentFit.COVER); pic.set_size_request(72, 64); pic.set_can_shrink(True)
+                pic.set_halign(Gtk.Align.CENTER); v.append(pic)
+            else:
+                v.append(Gtk.Image(gicon=info.get_icon(), pixel_size=64))
+            l = Gtk.Label(label=name, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, lines=2, ellipsize=Pango.EllipsizeMode.END,
+                          justify=Gtk.Justification.CENTER, max_width_chars=14, css_classes=['qf-name'])
+            v.append(l); c.set_child(v); container.append(c); w = c
+        gc = Gtk.GestureClick(button=3); gc.connect('pressed', lambda _g, _n, x, y, f=f, info=info, w=w: self._menu(w, f, info)); w.add_controller(gc)
+        self.items.append((name.lower(), w))
+
+    def _folder(self, gf, title):
+        self.ptitle.set_label(title or (gf.get_path() or '').replace(GLib.get_home_dir(), '~', 1) or '/')
+        self.set_title(f'{title or gf.get_basename()} — Files')
+        cont = self._grid(); self.body.append(cont)
+        def done(src, res):
+            try: en = src.enumerate_children_finish(res)
+            except GLib.Error as e:
+                self.body.append(Adw.StatusPage(icon_name='dialog-error-symbolic', title="Can't open this folder", description=e.message)); return
+            infos = []
+            while (i := en.next_file(None)) is not None:
+                if i.get_is_hidden() and not self.show_hidden: continue
+                infos.append(i)
+            infos.sort(key=lambda i: (i.get_file_type() != Gio.FileType.DIRECTORY, i.get_display_name().lower()))
+            if not infos:
+                self.body.append(Adw.StatusPage(icon_name='folder-symbolic', title='Empty folder', vexpand=True)); return
+            for i in infos[:3000]: self._tile(gf.get_child(i.get_name()), i, cont)
+        gf.enumerate_children_async(ATTRS, Gio.FileQueryInfoFlags.NONE, GLib.PRIORITY_DEFAULT, None, done)
+
+    def _recents(self):
+        self.ptitle.set_label('Recents'); self.set_title('Files')
+        self.body.append(Gtk.Label(label='Quick Access', xalign=0, css_classes=['qf-sec']))
+        cont = self._grid(); self.body.append(cont)
+        for key, label, icon, p in self.places:
+            if p and p != '/' and os.path.isdir(p):
+                gf = Gio.File.new_for_path(p)
+                try: info = gf.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None)
+                except GLib.Error: continue
+                info.set_display_name(label); self._tile(gf, info, cont)
+        tg = Gio.File.new_for_uri('trash:///')
+        try:
+            ti = tg.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None); ti.set_display_name('Trash Bin'); self._tile(tg, ti, cont)
+        except GLib.Error: pass
+        self.body.append(Gtk.Label(label='Last used files', xalign=0, css_classes=['qf-sec']))
+        cont2 = self._grid(); self.body.append(cont2)
+        items = sorted(Gtk.RecentManager.get_default().get_items(), key=lambda x: -x.get_modified().to_unix())
+        n = 0
+        for it in items:
+            uri = it.get_uri()
+            if not uri.startswith('file://'): continue
+            gf = Gio.File.new_for_uri(uri)
+            try: info = gf.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None)
+            except GLib.Error: continue
+            self._tile(gf, info, cont2); n += 1
+            if n >= 24: break
+        if not n: self.body.append(Gtk.Label(label='Files you open show up here', css_classes=['dim-label'], margin_top=10))
+
+    def _apps(self):
+        self.ptitle.set_label('Applications'); self.set_title('Applications — Files')
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=10, min_children_per_line=3,
+                         column_spacing=12, row_spacing=12, margin_start=16, margin_end=16, margin_top=8, margin_bottom=16, valign=Gtk.Align.START)
+        apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show()), key=lambda a: a.get_display_name().lower())
+        for a in apps:
+            b = Gtk.Button(css_classes=['flat', 'qf-app'], width_request=104, tooltip_text=a.get_description() or '')
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+            v.append(Gtk.Image(gicon=a.get_icon() or Gio.ThemedIcon.new('application-x-executable'), pixel_size=56))
+            v.append(Gtk.Label(label=a.get_display_name(), ellipsize=Pango.EllipsizeMode.END, max_width_chars=12, css_classes=['qf-name']))
+            b.set_child(v); b.connect('clicked', lambda _b, a=a: a.launch([], self.get_display().get_app_launch_context()))
+            fb.append(b); self.items.append((a.get_display_name().lower(), b))
+        self.body.append(fb)
+
+    def _filter(self):
+        q = self.search.get_text().lower().strip()
+        for name, w in self.items:
+            (w.get_parent() if isinstance(w.get_parent(), Gtk.FlowBoxChild) else w).set_visible(not q or q in name)
+
+    # ---------- actions
+    def open(self, f, info):
+        if info.get_file_type() in (Gio.FileType.DIRECTORY, Gio.FileType.MOUNTABLE) or f.get_uri() == 'trash:///':
+            if f.get_uri() == 'trash:///': return self.go('trash')
+            if f.get_path(): return self.go(f.get_path())
+        Gtk.FileLauncher.new(f).launch(self, None, None)
+
+    def _menu(self, w, f, info):
+        pop = Gtk.Popover(); pop.set_parent(w); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
+        acts = [('Open', lambda: self.open(f, info))]
+        if f.get_path():
+            acts += [('Open with…', lambda: Gtk.FileLauncher(file=f, always_ask=True).launch(self, None, None)),
+                     ('Show in folder', lambda: self.go(os.path.dirname(f.get_path()))),
+                     ('Copy', lambda: self._clip([f], False)), ('Cut', lambda: self._clip([f], True)),
+                     ('Copy path', lambda: self.get_clipboard().set(f.get_path())),
+                     ('Rename…', lambda: self._rename(f)), ('Move to Trash', lambda: self._trash(f))]
+        elif (f.get_uri() or '').startswith('trash:///') and f.get_uri() != 'trash:///':
+            acts += [('Delete forever', lambda: self._delete(f))]
+        for lab, fn in acts:
+            b = Gtk.Button(label=lab, css_classes=['flat']); b.get_child().set_xalign(0)
+            b.connect('clicked', lambda _b, fn=fn: (pop.popdown(), fn())); pv.append(b)
+        pop.set_child(pv); pop.connect('closed', lambda p: GLib.idle_add(lambda: (p.unparent(), False)[1])); pop.popup()
+
+    def _rename(self, f):
+        d = Adw.AlertDialog(heading='Rename'); e = Gtk.Entry(text=f.get_basename(), activates_default=True); d.set_extra_child(e)
+        d.add_response('cancel', 'Cancel'); d.add_response('ok', 'Rename'); d.set_default_response('ok'); d.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED)
+        def resp(_d, r):
+            if r == 'ok' and e.get_text().strip() and e.get_text() != f.get_basename():
+                try: f.set_display_name(e.get_text().strip(), None); self.go(self.cur, push=False)
+                except GLib.Error as err: self.toast.add_toast(Adw.Toast(title=err.message))
+        d.connect('response', resp); d.present(self)
+
+    def _trash(self, f):
+        try: f.trash(None); self.toast.add_toast(Adw.Toast(title=f'Moved “{f.get_basename()}” to Trash', timeout=3)); self.go(self.cur, push=False)
+        except GLib.Error as err: self.toast.add_toast(Adw.Toast(title=err.message))
+
+    def _delete(self, f):
+        d = Adw.AlertDialog(heading='Delete forever?', body='This can’t be undone.')
+        d.add_response('cancel', 'Cancel'); d.add_response('del', 'Delete'); d.set_response_appearance('del', Adw.ResponseAppearance.DESTRUCTIVE)
+        def resp(_d, r):
+            if r != 'del': return
+            try: f.delete(None); self.go(self.cur, push=False)
+            except GLib.Error as err: self.toast.add_toast(Adw.Toast(title=err.message))
+        d.connect('response', resp); d.present(self)
+
+    def _empty_trash(self):
+        d = Adw.AlertDialog(heading='Empty Trash?', body='Everything in the Trash Bin is deleted for good.')
+        d.add_response('cancel', 'Cancel'); d.add_response('del', 'Empty'); d.set_response_appearance('del', Adw.ResponseAppearance.DESTRUCTIVE)
+        def resp(_d, r):
+            if r != 'del': return
+            t = Gio.File.new_for_uri('trash:///')
+            try:
+                en = t.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NONE, None)
+                while (i := en.next_file(None)) is not None: t.get_child(i.get_name()).delete(None)
+            except GLib.Error as err: self.toast.add_toast(Adw.Toast(title=err.message))
+            if self.cur in ('trash', 'recent'): self.go(self.cur, push=False)
+        d.connect('response', resp); d.present(self)
+
+    def new_folder(self):
+        if not (self.cur and self.cur.startswith('/')): return
+        d = Adw.AlertDialog(heading='New folder'); e = Gtk.Entry(text='New Folder', activates_default=True); d.set_extra_child(e)
+        d.add_response('cancel', 'Cancel'); d.add_response('ok', 'Create'); d.set_default_response('ok'); d.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED)
+        def resp(_d, r):
+            if r == 'ok' and e.get_text().strip():
+                try: Gio.File.new_for_path(os.path.join(self.cur, e.get_text().strip())).make_directory(None); self.go(self.cur, push=False)
+                except GLib.Error as err: self.toast.add_toast(Adw.Toast(title=err.message))
+        d.connect('response', resp); d.present(self)
+
+    def _selected(self):
+        out = []
+        for c in self.body:
+            if isinstance(c, Gtk.FlowBox): out += [x.f for x in c.get_selected_children()]
+            elif isinstance(c, Gtk.ListBox): out += [x.f for x in c.get_selected_rows()]
+        return out
+
+    def _clip(self, files, cut):
+        if not files: return
+        CLIP[:] = [files, cut]
+        self.toast.add_toast(Adw.Toast(title=f'{len(files)} item{"s" if len(files) > 1 else ""} {"cut" if cut else "copied"} — Ctrl+V to paste', timeout=2))
+
+    def paste(self):
+        if not CLIP or not (self.cur and self.cur.startswith('/')): return
+        files, cut = CLIP
+        dest_dir = Gio.File.new_for_path(self.cur); left = [len(files)]
+        def done(src, res, cut=cut):
+            try: (src.move_finish if cut else src.copy_finish)(res)
+            except GLib.Error as err: self.toast.add_toast(Adw.Toast(title=err.message))
+            left[0] -= 1
+            if left[0] == 0: self.go(self.cur, push=False)
+        for f in files:
+            name = f.get_basename(); dest = dest_dir.get_child(name); n = 2
+            while dest.query_exists(None):
+                base, ext = os.path.splitext(name); dest = dest_dir.get_child(f'{base} ({n}){ext}'); n += 1
+            if f.query_file_type(Gio.FileQueryInfoFlags.NONE, None) == Gio.FileType.DIRECTORY and not cut:
+                try: shutil.copytree(f.get_path(), dest.get_path())
+                except OSError as e: self.toast.add_toast(Adw.Toast(title=str(e)))
+                left[0] -= 1
+                if left[0] == 0: self.go(self.cur, push=False)
+                continue
+            (f.move_async if cut else f.copy_async)(dest, Gio.FileCopyFlags.NONE, GLib.PRIORITY_DEFAULT, None, None, None, done)
+        if cut: CLIP.clear()
+
+    def _toggle_hidden(self): self.show_hidden = not self.show_hidden; self.go(self.cur, push=False)
+
+    def _toggle_view(self):
+        self.view_list = not self.view_list; self.vb.set_icon_name('view-grid-symbolic' if self.view_list else 'view-list-symbolic')
+        self.go(self.cur, push=False)
+
+    def _search_toggle(self):
+        self.search.set_visible(not self.search.get_visible())
+        if self.search.get_visible(): self.search.grab_focus()
+        else: self.search.set_text('')
+
+    def _terminal(self):
+        d = self.cur if self.cur and self.cur.startswith('/') else GLib.get_home_dir()
+        for cmd in (['ptyxis', '--new-window', '-d', d], ['gnome-terminal', f'--working-directory={d}'], ['x-terminal-emulator']):
+            try: subprocess.Popen(cmd, cwd=d); return
+            except OSError: continue
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_OPEN)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_activate(self): Win(self).present()
+
+    def do_open(self, files, n, hint):
+        for f in files:
+            Win(self, f.get_path() if f.get_path() and os.path.isdir(f.get_path()) else None).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

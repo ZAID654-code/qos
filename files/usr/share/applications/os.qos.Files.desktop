@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Files
+Comment=Recents, folders, apps and drives
+Exec=qos-files %U
+Icon=qos-files
+Terminal=false
+Categories=Utility;Core;FileManager;
+Keywords=files;folders;explorer;finder;documents;
+MimeType=inode/directory;
+StartupWMClass=os.qos.Files

@@ -1,5 +1,8 @@
 # QOS changelog
 
+## 1.21
+- **New app: Files** in the reference style: "Files" sidebar with Recents, Favorites (Home, Desktop, Downloads, Photos, Videos, Documents, Music), Applications, Drives (Computer and plugged-in disks) and Trash Bin. Recents shows Quick Access folders and your last used files; Applications is a grid of app tiles. Big blue folder grid or a list, thumbnails for pictures, back/forward, search, new folder, rename, copy/cut/paste, Move to Trash, Open with, Empty Trash, open in Terminal. It replaces GNOME Files on the taskbar (GNOME Files stays installed).
+
 ## 1.20
 - **Bar colours like the reference**: navy-black floating bar with a brighter edge on every theme (themes no longer turn it grey or tinted).
 - **"Do not Disturb" pill** has the white round minus badge and a dark-to-red glow, exactly like the reference; clock reads "Sat 5  19:12".
