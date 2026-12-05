@@ -398,3 +398,15 @@
 
 .unlock-dialog .qos-signin-card { background-color: transparent; background-gradient-direction: none; border: none; box-shadow: none; padding: 0; }
 .unlock-dialog .user-icon { border-radius: 999px; }
+
+/* 1.16 default lock (reference): date + clock top-left, small avatar + name and a slim password pill at the bottom, nothing else */
+.qos-lock-layout-classic .unlock-dialog-clock-time, .qos-lock-layout-classic .qos-lock-classic { font-size: 66pt; font-weight: 600; color: rgba(255,255,255,0.92); letter-spacing: -1px; text-shadow: 0 2px 12px rgba(0,0,0,0.18); }
+.qos-lock-layout-classic .unlock-dialog-clock-date { font-size: 15pt; font-weight: 500; color: rgba(255,255,255,0.75); }
+.qos-lock-layout-classic .login-dialog-prompt-entry { width: 230px; min-height: 34px; padding: 2px 14px; font-size: 12pt;
+  background-color: rgba(10, 30, 50, 0.45); border: 1px solid rgba(255,255,255,0.16); box-shadow: none; }
+.qos-lock-layout-classic .login-dialog-prompt-entry StLabel.hint-text { font-size: 9.5pt; }
+.qos-lock-layout-classic .user-widget-label, .qos-lock-layout-classic .qos-lock-user .user-widget-label { font-size: 12pt; font-weight: 700; }
+.qos-lock-layout-classic .qos-lock-user .user-icon { icon-size: 22px; border-width: 1px; }
+.qos-lock-corner { spacing: 0; }
+.qos-lock-corner-date { font-size: 15pt; font-weight: 500; color: rgba(255,255,255,0.78); text-shadow: 0 1px 8px rgba(0,0,0,0.18); }
+.qos-lock-corner-time { font-size: 62pt; font-weight: 600; color: rgba(255,255,255,0.94); letter-spacing: -1px; text-shadow: 0 2px 14px rgba(0,0,0,0.20); }

@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.16
+- **Lock screen now matches the reference by default**: date and a big clock in the top-left corner, small avatar + name and a slim password pill with the eye at the bottom centre, settings bottom-left, power bottom-right, wallpaper shown clean. Every Halo/Silk/Tide theme uses it.
+- **Fixed: the clock disappeared** on the top-left lock layouts (Classic, Inverted, Stacked, Text, One). It now always shows, with the minute rolling in.
+
 ## 1.15
 - **Launcher like the reference**: slate glass panel, "Search anything" field, categories All Apps · Productivity · Developing · Multimedia · Games, the selected one white with dark text.
 - **Desktop like the reference**: Trash and your files on the desktop, the clock/weather/PC widgets off (turn them back on in QOS Settings › Effects › Desktop widgets).

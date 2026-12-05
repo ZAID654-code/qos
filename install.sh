@@ -154,6 +154,7 @@ subprocess.run(['gsettings','set','org.gnome.shell','enabled-extensions',str(en)
 PY
   dconf write /org/gnome/shell/extensions/ding/show-trash true; dconf write /org/gnome/shell/extensions/ding/show-home false
   dconf write /org/gnome/shell/extensions/ding/show-volumes false; dconf write /org/gnome/shell/extensions/ding/icon-size "'small'"
+  python3 -c "import json,os;p=os.path.expanduser('~/.config/qos/lockscreen.json');d=json.load(open(p)) if os.path.exists(p) else {};d['layout']='classic';os.makedirs(os.path.dirname(p),exist_ok=True);json.dump(d,open(p,'w'))" 2>/dev/null
   ok "Desktop: Trash and your files on the desktop, widgets off"
 }
 qos_apps2(){ # QOS Clock and Calculator replace the GNOME ones; duplicates hidden from the launcher

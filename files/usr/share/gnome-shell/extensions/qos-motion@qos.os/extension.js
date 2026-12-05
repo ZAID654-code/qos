@@ -180,7 +180,7 @@ export default class QosMotion extends Extension {
             // Lunaria-style layouts from Appearance › Lock Screen: centered, classic, inverted, stacked, text, one
             let cfg = {};
             try { cfg = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'lockscreen.json']))[1])); } catch (_e) {}
-            const layout = cfg.layout || 'qos';
+            const layout = cfg.layout || 'classic'; // default = reference layout: date + clock top-left, small sign-in at the bottom
             const qosl = layout === 'qos';
             const centered = layout === 'centered' || qosl;   // both sit in the middle of the screen
             d.add_style_class_name(`qos-lock-layout-${layout}`);
@@ -322,8 +322,28 @@ export default class QosMotion extends Extension {
                 nb._qosTy = nb.translation_y + (cy + clock.height + 20 + (chips ? chips.height + 18 : 0) + (media ? media.height + 14 : 0)) - ny;
                 nb.translation_x = nb._qosTx; nb.translation_y = nb._qosTy;
             };
+            // top-left layouts: our own date + time (GNOME's clock is clipped by its box when moved to the corner)
+            let corner = null;
+            if (!centered && clock) guard('lock corner clock', () => {
+                corner = new St.BoxLayout({vertical: true, style_class: 'qos-lock-corner', reactive: false});
+                const dl = new St.Label({style_class: 'qos-lock-corner-date'}), tl = new St.Label({style_class: 'qos-lock-corner-time'});
+                corner.add_child(dl); corner.add_child(tl); d.add_child(corner);
+                const W = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
+                const upd = () => {
+                    const now = GLib.DateTime.new_now_local(), h = now.get_hour(), m = now.get_minute(), p2 = n => String(n).padStart(2, '0');
+                    dl.text = now.format('%A, %B %-d');
+                    tl.text = layout === 'stacked' ? `${p2(h)}\n${p2(m)}` : layout === 'text' ? `${W[h % 12]}\n${p2(m)}` : `${h}:${p2(m)}`;
+                    dl.visible = layout !== 'one';
+                    if (layout === 'inverted') corner.set_child_above_sibling(dl, tl); else corner.set_child_below_sibling(dl, tl);
+                    const mm = mon(); if (mm) corner.set_position(mm.x + 56, mm.y + 44);
+                };
+                upd(); clock._wallClock?.connect('notify::clock', () => guard('lock corner clock', upd));
+                corner.opacity = 0; corner.translation_y = 10;
+                corner.ease({opacity: 255, translation_y: 0, delay: 80, duration: 600, mode: SETTLE});
+            });
             const fix = () => {
-                if (clock) {
+                if (clock && corner) { clock.visible = false; }
+                else if (clock) {
                     clock.visible = true;   // always shown (GNOME hides it when the password box opens)
                     clock.set({opacity: 255, scale_x: 1, scale_y: 1});
                     if (Number.isFinite(clock._qosTx) && Number.isFinite(clock._qosTy)) clock.set({translation_x: clock._qosTx, translation_y: clock._qosTy});
@@ -428,7 +448,7 @@ export default class QosMotion extends Extension {
             });
             GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
                 guard('lock place', () => { placeClock(); placePrompt(); fix(); placeChips(); placeMedia(); placeNotes(); });
-                if (clock) { clock.opacity = 0; clock.ease({opacity: 255, delay: 80, duration: 600, mode: SETTLE}); }
+                if (clock && !corner) { clock.opacity = 0; clock.ease({opacity: 255, delay: 80, duration: 600, mode: SETTLE}); }
                 if (chips) {   // chips float up one by one
                     chips.opacity = 255;
                     chips.get_children().forEach((c, i) => { c.opacity = 0; c.translation_y = 14; c.ease({opacity: 255, translation_y: 0, delay: 260 + i * 90, duration: 520, mode: SETTLE}); });
