@@ -87,8 +87,11 @@ CSS = b'''
 .navigation-sidebar > row:selected .side-tile { box-shadow: 0 0 0 2px alpha(white, 0.55); }
 .navigation-sidebar > row.qos-sep, .navigation-sidebar > row.qos-sep:hover { background: none; min-height: 0; padding: 0; margin: 2px 8px; }
 .about-logo { -gtk-icon-shadow: 0 14px 30px alpha(black, 0.30); }
-.about-name { font-size: 34px; font-weight: 900; letter-spacing: 1px; }
+.about-name { font-size: 44px; font-weight: 800; letter-spacing: -0.5px; }
 .about-ver { font-weight: 700; opacity: 0.6; padding: 2px 12px; border-radius: 999px; background: alpha(currentColor, 0.08); }
+.index-prev { border-radius: 20px; background: linear-gradient(160deg, #6fd3ff, #1aa3f0 55%, #0b84e0); box-shadow: 0 8px 22px rgba(11,132,224,0.28); }
+.index-mock { background: rgba(20,32,56,0.88); border-radius: 12px; padding: 8px; color: white; min-width: 190px; font-size: 12px; box-shadow: 0 8px 20px rgba(0,0,0,0.3); }
+.index-mock-field { background: rgba(255,255,255,0.14); border-radius: 8px; padding: 6px 8px; }
 .index-hero { padding: 18px; border-radius: 22px; background: linear-gradient(135deg, alpha(@accent_bg_color, 0.18), alpha(@accent_bg_color, 0.04)); border: 1px solid alpha(@accent_bg_color, 0.25); }
 .index-demo { padding: 10px 14px; border-radius: 999px; background: alpha(@window_bg_color, 0.75); box-shadow: 0 6px 18px alpha(black, 0.10); }
 navigation-split-view > .sidebar-pane, navigation-split-view > .content-pane { background: none; box-shadow: none; border: none; }
@@ -324,6 +327,22 @@ KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'app
             'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer'}
 
 
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
 class Win(Adw.ApplicationWindow):
     SECTIONS = [('themes', 'Themes', 'applications-graphics-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
                 ('taskbar', 'Taskbar', 'preferences-desktop-display-symbolic'), ('lock', 'Lock Screen', 'system-lock-screen-symbolic'),
@@ -338,9 +357,7 @@ class Win(Adw.ApplicationWindow):
         super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
         p = Gtk.CssProvider(); p.load_from_data(CSS, -1) if Gtk.get_minor_version() < 12 else p.load_from_string(CSS.decode())
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
-        if os.path.exists('/usr/share/qos/split.css'):
-            sp = Gtk.CssProvider(); sp.load_from_path('/usr/share/qos/split.css')
-            Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), sp, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION - 1)
+        qos_split_style(Gdk.Display.get_default())
         self.add_css_class('qos-split')
         self.iface = Gio.Settings.new('org.gnome.desktop.interface')
         self.toasts = Adw.ToastOverlay()
@@ -777,10 +794,12 @@ class Win(Adw.ApplicationWindow):
             try: return open(p).read().strip()
             except OSError: return ''
         g = Adw.PreferencesGroup()
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, margin_top=22, margin_bottom=14)
-        logo = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); logo.set_pixel_size(132); logo.add_css_class('about-logo'); box.append(logo)
-        box.append(Gtk.Label(label='QOS', css_classes=['about-name']))
-        box.append(Gtk.Label(label=f'Beta {qos_version()}', css_classes=['about-ver']))
+        box = Gtk.Box(spacing=16, halign=Gtk.Align.CENTER, margin_top=26, margin_bottom=22)
+        logo = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); logo.set_pixel_size(76); logo.add_css_class('about-logo'); box.append(logo)
+        nb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        nb.append(Gtk.Label(label='QOS', css_classes=['about-name'], xalign=0))
+        nb.append(Gtk.Label(label=f'Beta {qos_version()}', css_classes=['about-ver'], xalign=0, halign=Gtk.Align.START))
+        box.append(nb)
         g.add(box); page.add(g)
         osr = {}
         try:
@@ -847,39 +866,35 @@ class Win(Adw.ApplicationWindow):
             os.makedirs(os.path.dirname(path), exist_ok=True)
             with open(path, 'w') as f: json.dump(cfg, f, indent=1)
         hero = Adw.PreferencesGroup()
-        hb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['index-hero'])
-        top = Gtk.Box(spacing=12)
-        tile = Gtk.Box(css_classes=['side-tile', 'tile-blue'], valign=Gtk.Align.CENTER, halign=Gtk.Align.START, hexpand=False); tile.set_size_request(44, 44)
-        tile.append(Gtk.Image(icon_name='system-search-symbolic', pixel_size=22, hexpand=True, halign=Gtk.Align.CENTER))
-        top.append(tile)
-        tv_ = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
-        tv_.append(Gtk.Label(label='Search & Index', xalign=0, css_classes=['title-2']))
-        tv_.append(Gtk.Label(label='Find apps, files, answers and settings from one box.', xalign=0, css_classes=['dim-label'], wrap=True))
-        top.append(tv_); hb.append(top)
-        demo = Gtk.Box(spacing=8, css_classes=['index-demo'], margin_top=10)
-        demo.append(Gtk.Image(icon_name='system-search-symbolic', opacity=0.6))
-        demo.append(Gtk.Label(label='12*8, 5 km to mi, :fire, timer 5, report.pdf …', xalign=0, css_classes=['dim-label'], hexpand=True))
-        hb.append(demo); hero.add(hb); page.add(hero)
+        hb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14)
+        hb.append(Gtk.Label(label='Index searches your whole home folder so you can find the files you are looking for. Choose here what it looks through when you type in the launcher.',
+                            wrap=True, xalign=0, css_classes=['qs-desc']))
+        prev = Gtk.Box(css_classes=['index-prev'], halign=Gtk.Align.CENTER, width_request=300, height_request=170)
+        mock = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['index-mock'], halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, hexpand=True)
+        sr = Gtk.Box(spacing=8, css_classes=['index-mock-field']); sr.append(Gtk.Image(icon_name='system-search-symbolic', pixel_size=12)); sr.append(Gtk.Label(label='Search'))
+        ar = Gtk.Box(spacing=8, margin_start=6); ar.append(Gtk.Image(icon_name='view-app-grid-symbolic', pixel_size=12)); ar.append(Gtk.Label(label='All apps'))
+        mock.append(sr); mock.append(ar); prev.append(mock); hb.append(prev)
+        hero.add(hb); page.add(hero)
 
-        kb = Adw.PreferencesGroup(title='Open search')
-        for t, k, cmd in (('Launcher', 'Super', None), ('QOS Search window', 'Alt + Space', 'qos-index'), ('All shortcuts', 'Super + /', None)):
-            r = Adw.ActionRow(title=t, activatable=bool(cmd))
+        kb = Adw.PreferencesGroup()
+        for t, k, cmd in (('Keybind Launch', 'Alt + Space', 'qos-index'), ('Launcher', 'Super', None), ('All shortcuts', 'Super + /', None)):
+            r = Adw.ActionRow(title=t, activatable=bool(cmd)); r.add_prefix(Gtk.Image(icon_name='input-keyboard-symbolic'))
             r.add_suffix(Gtk.Label(label=k, css_classes=['keycap']))
             if cmd: r.connect('activated', lambda *_a, c=cmd: run_bg(c))
             elif k == 'Super + /': r.set_activatable(True); r.connect('activated', lambda *_: self.goto('keys'))
             kb.add(r)
         page.add(kb)
 
-        fg = Adw.PreferencesGroup(title='File search', description='Turn off to keep files out of the launcher and QOS Search.')
-        fs = Adw.SwitchRow(title='Show files in search results', active=cfg['files']); fg.add(fs)
-        page.add(fg)
-        loc = Adw.PreferencesGroup(title='Search locations')
+        loc = Adw.PreferencesGroup(title='Search Locations')
+        fs = Adw.SwitchRow(title='File Indexing', subtitle='Keeps a list of your files so search finds them instantly', active=cfg['files'])
+        fs.add_prefix(Gtk.Image(icon_name='system-search-symbolic')); loc.add(fs)
         U = GLib.UserDirectory; rows = []
         for key, d, icon in (('Desktop', U.DIRECTORY_DESKTOP, 'user-desktop-symbolic'), ('Documents', U.DIRECTORY_DOCUMENTS, 'folder-documents-symbolic'),
                              ('Downloads', U.DIRECTORY_DOWNLOAD, 'folder-download-symbolic'), ('Music', U.DIRECTORY_MUSIC, 'folder-music-symbolic'),
                              ('Pictures', U.DIRECTORY_PICTURES, 'folder-pictures-symbolic'), ('Videos', U.DIRECTORY_VIDEOS, 'folder-videos-symbolic'),
                              ('Other', None, 'folder-symbolic')):
             p = GLib.get_user_special_dir(d) if d is not None else None
+            if d is not None and not p: continue
             sub = p.replace(GLib.get_home_dir(), '~', 1) if p else 'Everything else in your home folder'
             r = Adw.SwitchRow(title=os.path.basename(p) if p else 'Other folders', subtitle=sub, active=cfg['places'].get(key, True))
             r.add_prefix(Gtk.Image(icon_name=icon))

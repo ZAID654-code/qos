@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 1.09
+- **Closer to the screenshots, everywhere.**
+- Notes: the tool pill and window buttons float over the cover picture; formatting dock is separate white pills (B I U S · redo undo · H1 H2 Aa · f · list · pen · +); blue circle on the active tool.
+- Window buttons sit in a white pill with bold dark icons in every QOS app.
+- Music: no big heading — "Songs" in the title with song count and total time under it; blue Play, white Shuffle and Sort pills; every song has a favourite and a ⋯ menu (Play next, Add to queue, Show in folder).
+- Settings: big "Settings" title with search and menu buttons; Search & Index has the description, the blue preview card, "Keybind Launch Alt + Space" and "Search Locations" with File Indexing on top; About shows the logo next to a big QOS name.
+- Dark mode for the split windows now follows the system switch exactly.
+
 ## 1.08
 - **New look for QOS apps: split glass windows.** Notes, Music and QOS Settings are now two floating rounded cards (sidebar + content) with your desktop showing between them, blue accent, window buttons in one soft pill. Light and dark.
 - **Notes**: note cards in the sidebar (selected note gets a blue outline), Trash Bin card with count, tool pill at the top (write, history, cover, pin, search, export, delete), emoji next to the title, "Words and Characters - Edited" line, cover pictures with round corners, grouped formatting dock at the bottom.

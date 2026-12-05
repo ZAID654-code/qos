@@ -64,6 +64,22 @@ def h(s): return hashlib.md5(s.encode('utf-8', 'ignore')).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- library
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
 class Library:
     def __init__(self):
         for d in (DATA, CACHE, ART, LYR): os.makedirs(d, exist_ok=True)
@@ -481,27 +497,33 @@ class Win(Adw.ApplicationWindow):
                 e = empty or ('system-search-symbolic', 'No songs found', 'Try another search')
                 box.append(self._empty(*e))
             self.stack.set_visible_child_name('list'); return
-        head = Gtk.Box(spacing=16, margin_start=24, margin_end=24, margin_top=18, margin_bottom=12)
-        if header_art: head.append(art_widget(header_art, 120))
-        hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.END, hexpand=True)
-        hv.append(Gtk.Label(label=title, xalign=0, css_classes=['qm-h'], ellipsize=Pango.EllipsizeMode.END))
+        head = Gtk.Box(spacing=16, margin_start=20, margin_end=20, margin_top=4, margin_bottom=10)
+        hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, valign=Gtk.Align.END, hexpand=True)
         tot = sum(s.get('dur', 0) for s in songs)
-        hv.append(Gtk.Label(label=f'{len(songs)} songs · {int(tot // 3600)} h {int(tot % 3600 // 60)} min' if tot >= 3600 else f'{len(songs)} songs · {int(tot // 60)} min',
-                            xalign=0, css_classes=['qm-sub']))
-        btns = Gtk.Box(spacing=8, margin_top=8)
-        pb = Gtk.Button(css_classes=['suggested-action', 'qm-pill']); pb.set_child(Adw.ButtonContent(icon_name='media-playback-start-symbolic', label='Play'))
+        dur = f'{int(tot // 3600)}:{int(tot % 3600 // 60):02d}:{int(tot % 60):02d}' if tot >= 3600 else fmt(tot)
+        self.mtitle.set_subtitle(f'{len(songs)} songs · {dur}')
+        if header_art:
+            head.append(art_widget(header_art, 120))
+            hv.append(Gtk.Label(label=title, xalign=0, css_classes=['qm-h'], ellipsize=Pango.EllipsizeMode.END))
+            hv.append(Gtk.Label(label=f'{songs[0]["artist"]} · {len(songs)} songs · {dur}', xalign=0, css_classes=['qm-sub']))
+        btns = Gtk.Box(spacing=8)
+        pb = Gtk.Button(css_classes=['qs-pill', 'blue']); pb.set_child(Adw.ButtonContent(icon_name='media-playback-start-symbolic', label='Play'))
         pb.connect('clicked', lambda *_: self.play_list(songs, 0, shuffle=False))
-        sb = Gtk.Button(css_classes=['qm-pill']); sb.set_child(Adw.ButtonContent(icon_name='media-playlist-shuffle-symbolic', label='Shuffle'))
+        sb = Gtk.Button(css_classes=['qs-pill']); sb.set_child(Adw.ButtonContent(icon_name='media-playlist-shuffle-symbolic', label='Shuffle'))
         sb.connect('clicked', lambda *_: self.play_list(songs, random.randrange(len(songs)), shuffle=True))
         btns.append(pb); btns.append(sb)
         if sortable:
-            dd = Gtk.DropDown.new_from_strings(['Title', 'Artist', 'Album', 'Recently added', 'Length'])
-            keys = ['title', 'artist', 'album', 'added', 'length']; dd.set_selected(keys.index(self.sort))
-            dd.set_tooltip_text('Sort')
-            dd.connect('notify::selected', lambda d, _p: (setattr(self, 'sort', keys[d.get_selected()]), self.show(self.page)))
-            btns.append(dd)
+            keys = ['title', 'artist', 'album', 'added', 'length']; names = ['Title', 'Artist', 'Album', 'Recently added', 'Length']
+            mb = Gtk.MenuButton(css_classes=['qs-pill']); mb.set_child(Adw.ButtonContent(icon_name='view-sort-descending-symbolic', label='Sort'))
+            pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, margin_top=4, margin_bottom=4)
+            for k, n in zip(keys, names):
+                it = Gtk.Button(label=('✓  ' if k == self.sort else '     ') + n, css_classes=['flat'])
+                it.get_child().set_xalign(0)
+                it.connect('clicked', lambda _b, k=k: (pop.popdown(), setattr(self, 'sort', k), self.show(self.page)))
+                pv.append(it)
+            pop.set_child(pv); mb.set_popover(pop); btns.append(mb)
         if queue:
-            cb = Gtk.Button(label='Clear', css_classes=['qm-pill']); cb.connect('clicked', lambda *_: self._clear_queue()); btns.append(cb)
+            cb = Gtk.Button(label='Clear', css_classes=['qs-pill']); cb.connect('clicked', lambda *_: self._clear_queue()); btns.append(cb)
         hv.append(btns); head.append(hv); box.append(head)
 
         lb = Gtk.ListBox(css_classes=['qm-list'], selection_mode=Gtk.SelectionMode.NONE)
@@ -510,7 +532,6 @@ class Win(Adw.ApplicationWindow):
         for i, s in enumerate(songs[:LIMIT]):
             r = Gtk.ListBoxRow(); r.song = s
             b = Gtk.Box(spacing=12)
-            b.append(Gtk.Label(label=str(i + 1), css_classes=['qm-num'], xalign=1))
             b.append(art_widget(s, 40))
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
             v.append(Gtk.Label(label=s['title'], xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-t']))
@@ -518,11 +539,18 @@ class Win(Adw.ApplicationWindow):
             b.append(v)
             al = Gtk.Label(label=s['album'], xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim'], width_chars=18, max_width_chars=24)
             b.append(al)
+            b.append(Gtk.Label(label=fmt(s.get('dur')), css_classes=['qm-time'], xalign=1))
             fav = Gtk.ToggleButton(icon_name='starred-symbolic' if s['path'] in self.favs else 'non-starred-symbolic',
                                    active=s['path'] in self.favs, css_classes=['flat', 'circular'], tooltip_text='Favourite', valign=Gtk.Align.CENTER)
             fav.connect('toggled', lambda w, s=s: self.set_fav(s, w.get_active(), w))
             b.append(fav)
-            b.append(Gtk.Label(label=fmt(s.get('dur')), css_classes=['qm-time'], xalign=1))
+            more = Gtk.MenuButton(icon_name='view-more-horizontal-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER)
+            mp = Gtk.Popover(); mv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
+            for lab, fn in (('Play next', lambda s=s: self._play_next(s)), ('Add to queue', lambda s=s: self._enqueue(s)),
+                            ('Show in folder', lambda s=s: Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(s['folder']).get_uri(), None))):
+                it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
+                it.connect('clicked', lambda _b, fn=fn, mp=mp: (mp.popdown(), fn())); mv.append(it)
+            mp.set_child(mv); more.set_popover(mp); b.append(more)
             r.set_child(b); lb.append(r); self.rows.setdefault(s['path'], []).append(r)
             if self.cur and s['path'] == self.cur['path']: r.add_css_class('playing')
         lb.connect('row-activated', lambda _l, r: self.play_list(songs, songs.index(r.song)) if not queue else self.play_index(songs.index(r.song)))
@@ -784,6 +812,14 @@ class Win(Adw.ApplicationWindow):
         (self.favs.add if on else self.favs.discard)(s['path']); self._save_state()
         if btn: btn.set_icon_name('starred-symbolic' if on else 'non-starred-symbolic')
 
+    def _play_next(self, s):
+        if not self.queue: return self.play_list([s], 0)
+        self.queue.insert(self.qi + 1, s); self.toast.add_toast(Adw.Toast(title=f'Next: {s["title"]}', timeout=2))
+
+    def _enqueue(self, s):
+        if not self.queue: return self.play_list([s], 0)
+        self.queue.append(s); self.toast.add_toast(Adw.Toast(title=f'Added to queue: {s["title"]}', timeout=2))
+
     def _clear_queue(self):
         self.queue = [self.cur] if self.cur else []; self.qi = 0 if self.cur else -1; self.show('queue')
 
@@ -850,9 +886,7 @@ class App(Adw.Application):
     def do_startup(self):
         Adw.Application.do_startup(self)
         d = Gdk.Display.get_default()
-        if os.path.exists('/usr/share/qos/split.css'):
-            sp = Gtk.CssProvider(); sp.load_from_path('/usr/share/qos/split.css')
-            Gtk.StyleContext.add_provider_for_display(d, sp, 790)
+        qos_split_style(Gdk.Display.get_default())
         p = Gtk.CssProvider(); p.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(d, p, 800)
         self.hold()  # keep playing with the window closed

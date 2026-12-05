@@ -1,0 +1,11 @@
+/* QOS split windows, dark: loaded on top of split.css when the system is dark */
+@define-color qs_pane rgba(16, 26, 46, 0.93);
+@define-color qs_card rgba(32, 46, 74, 0.95);
+@define-color qs_line rgba(255, 255, 255, 0.06);
+.qs-pane { background: rgba(16, 26, 46, 0.93); box-shadow: 0 12px 34px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.07); }
+.qs-card, .qs-cards > row, .qs-cards > row:selected, .qs-group, .qs-tools, .qm-bar, .qm-mini, .qs-pill,
+.qos-split windowcontrols, .qs-pane .boxed-list > row { background-color: rgba(32, 46, 74, 0.95); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255, 255, 255, 0.06); }
+.qs-cards > row:selected { box-shadow: 0 0 0 2px #2b7cff; }
+.qs-pane windowcontrols button image, .qs-tools button image, .qs-dock button label, .qs-dock button image { color: #f2f5fb; }
+.qs-nav row:hover, .qs-tools button:hover, .qs-dock button:hover { background: rgba(255, 255, 255, 0.07); }
+.qs-pill.blue { background-color: #2b7cff; }

@@ -15,7 +15,8 @@ CSS = '''
 .qn-prev { opacity: 0.6; font-size: 0.9em; }
 .qn-trash { padding: 11px 14px; }
 .qn-trash:checked { box-shadow: 0 0 0 2px @accent_bg_color; background: @qs_card; color: @window_fg_color; }
-.qn-cover { border-radius: 18px; }
+.qn-cover { border-radius: 16px; }
+.qs-pane > overlay > headerbar, overlay.qs-pane > headerbar { background: none; }
 .qn-emoji-btn { font-size: 26px; padding: 0 4px; min-height: 40px; }
 .qn-title { font-size: 26px; font-weight: 800; background: none; border: none; box-shadow: none; outline: none; padding-left: 2px; }
 .qn-text { background: transparent; font-size: 15px; }
@@ -36,6 +37,22 @@ def ago(t):
     days = d // 86400
     if days < 7: return f'{days} day{"s" if days > 1 else ""} ago'
     return time.strftime('%d %b %Y', time.localtime(t))
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
 
 
 class Store:
@@ -101,7 +118,7 @@ class Win(Adw.ApplicationWindow):
         inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_bottom=12)
         inner.append(self.list); inner.append(self.trash_btn)
         sc = Gtk.ScrolledWindow(child=inner, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=280, hexpand=False)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=250, hexpand=False)
         sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         sh.set_title_widget(Gtk.Label(label='Notes', css_classes=['qs-title']))
         sbtn = Gtk.Button(icon_name='system-search-symbolic', css_classes=['flat', 'circular'], tooltip_text='Search (Ctrl+F)')
@@ -113,7 +130,8 @@ class Win(Adw.ApplicationWindow):
 
         # ---------- editor card
         self.cover = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True, css_classes=['qn-cover'],
-                                 overflow=Gtk.Overflow.HIDDEN, margin_start=22, margin_end=22, margin_top=4, height_request=230)
+                                 overflow=Gtk.Overflow.HIDDEN, margin_start=12, margin_end=12, margin_top=10, height_request=240)
+        self.topspace = Gtk.Box(height_request=54)
         self.cover_bg = Gtk.Box()  # kept for older notes; covers are real pictures only
         self.emoji_btn = Gtk.MenuButton(css_classes=['flat', 'qn-emoji-btn'], valign=Gtk.Align.CENTER, tooltip_text='Choose an emoji')
         self.emoji_lbl = Gtk.Label(); self.emoji_btn.set_child(self.emoji_lbl)
@@ -141,7 +159,7 @@ class Win(Adw.ApplicationWindow):
         self.pending = set()
 
         body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        body.append(self.cover); body.append(trow); body.append(self.meta); body.append(self.text)
+        body.append(self.topspace); body.append(self.cover); body.append(trow); body.append(self.meta); body.append(self.text)
         esc = Gtk.ScrolledWindow(child=body, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
 
         # floating format dock: grouped pills
@@ -161,12 +179,10 @@ class Win(Adw.ApplicationWindow):
         ibtn(g, 'edit-undo-symbolic', 'Undo (Ctrl+Z)', lambda *_: self.buf.undo())
         g = group()
         tbtn(g, 'h1', 'Heading 1 (Ctrl+1)', '<b>H1</b>'); tbtn(g, 'h2', 'Heading 2 (Ctrl+2)', '<b>H2</b>'); tbtn(g, 'big', 'Bigger text', '<b>Aa</b>')
-        g = group()
-        tbtn(g, 'mono', 'Code', '<tt>f</tt>')
-        tbtn(g, 'mark', 'Highlight', '✎')
-        ibtn(g, 'view-list-bullet-symbolic', 'Bullet list', self._bullet)
-        ibtn(g, 'object-select-symbolic', 'Checklist', self._check)
-        ibtn(g, 'list-add-symbolic', 'Insert date', self._date)
+        tbtn(group(), 'mono', 'Code', '<b><tt>f</tt></b>')
+        ibtn(group(), 'view-list-bullet-symbolic', 'Bullet list', self._bullet)
+        tbtn(group(), 'mark', 'Highlight', '✎')
+        ibtn(group(), 'list-add-symbolic', 'Checklist item', self._check)
 
         ov = Gtk.Overlay(child=esc); ov.add_overlay(self.tools)
 
@@ -175,7 +191,7 @@ class Win(Adw.ApplicationWindow):
         tools = Gtk.Box(spacing=2, css_classes=['qs-tools'])
         self.edit_btn = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Write', css_classes=['on'])
         self.edit_btn.connect('clicked', lambda *_: self.text.grab_focus())
-        hist = Gtk.Button(icon_name='document-open-recent-symbolic', tooltip_text='Undo last change')
+        hist = Gtk.Button(icon_name='document-revert-symbolic', tooltip_text='Undo last change')
         hist.connect('clicked', lambda *_: self.buf.undo())
         covb = Gtk.Button(icon_name='image-x-generic-symbolic', tooltip_text='Cover picture')
         covb.connect('clicked', self._cover_menu)
@@ -187,8 +203,10 @@ class Win(Adw.ApplicationWindow):
         exp.connect('clicked', self._export)
         self.del_btn = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text='Move to Trash (Ctrl+Delete)')
         self.del_btn.connect('clicked', lambda *_: self.delete())
-        for w in (self.edit_btn, hist, covb, self.pin_btn, find, exp, self.del_btn): tools.append(w)
-        eh.pack_start(tools)
+        for w in (self.edit_btn, hist, covb, find, self.del_btn): tools.append(w)
+        more = Gtk.Box(spacing=2, css_classes=['qs-tools'])
+        for w in (self.pin_btn, exp): more.append(w)
+        eh.pack_start(tools); eh.pack_start(more)
         self.restore_btn = Gtk.Button(label='Restore', css_classes=['suggested-action', 'pill'], visible=False)
         self.restore_btn.connect('clicked', lambda *_: self.restore())
         eh.pack_start(self.restore_btn)
@@ -196,8 +214,10 @@ class Win(Adw.ApplicationWindow):
         self.empty = Adw.StatusPage(icon_name='qos-notes', title='No note open', description='Pick a note or press Ctrl+N', css_classes=['qn-empty'])
         self.estack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=180, vexpand=True)
         self.estack.add_named(self.empty, 'empty'); self.estack.add_named(ov, 'edit')
-        ebox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
-        ebox.append(eh); ebox.append(self.estack)
+        eh.set_valign(Gtk.Align.START)
+        ebox = Gtk.Overlay(child=self.estack, css_classes=['qs-pane'], hexpand=True, overflow=Gtk.Overflow.HIDDEN)
+        ebox.add_overlay(eh)
+        self.empty.set_margin_top(54)
 
         root = Gtk.Box(spacing=8, css_classes=['qs-root'])
         root.append(side); root.append(ebox)
@@ -290,9 +310,9 @@ class Win(Adw.ApplicationWindow):
 
     def _cover(self, path):
         if path and os.path.exists(path):
-            self.cover.set_filename(path); self.cover.set_visible(True)
+            self.cover.set_filename(path); self.cover.set_visible(True); self.topspace.set_visible(False)
         else:
-            self.cover.set_paintable(None); self.cover.set_visible(False)
+            self.cover.set_paintable(None); self.cover.set_visible(False); self.topspace.set_visible(True)
 
 
     def runs(self):
@@ -458,9 +478,7 @@ class App(Adw.Application):
     def do_startup(self):
         Adw.Application.do_startup(self)
         d = Gdk.Display.get_default()
-        if os.path.exists('/usr/share/qos/split.css'):
-            sp = Gtk.CssProvider(); sp.load_from_path('/usr/share/qos/split.css')
-            Gtk.StyleContext.add_provider_for_display(d, sp, 790)
+        qos_split_style(Gdk.Display.get_default())
         p = Gtk.CssProvider(); p.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(d, p, 800)
 
