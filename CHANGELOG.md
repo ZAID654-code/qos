@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.12
+- **Weather, redesigned like the reference**: one rounded window, a big moving sky on top (sun rays, stars and moon at night in a purple sky, clouds, rain, snow, storms) with the city name, "Feels like", a huge temperature, the condition with its icon and today's high/low; a small handle, then three cards: Next days (date, day, low, high), Hourly (line chart with temperatures, icons and times, "Show more" moves ahead) and Sunrise / Sunset ("In 3 h 20 min" + the time).
+- Change city with the + pill, refresh next to it; window buttons in the white pill.
+
 ## 1.11
 - **New app: Clock** in the split-card style: World Clock (big live time, city cards with their time and hour difference, add or remove cities), Alarms (cards with time, name, repeat days and an on/off switch; they ring with the window closed), Stopwatch (Start/Stop, Lap/Reset, lap list) and Timer (1–30 min presets, progress bar, notification when done).
 - **New app: Calculator**: small white frame, green screen, dark keys, orange =. Works from the keyboard (numbers, + − * /, Enter, Backspace, Esc, Ctrl+C copies the result).

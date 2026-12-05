@@ -9,28 +9,31 @@ CACHE = os.path.join(GLib.get_user_cache_dir(), 'qos-weather.json')
 CONF = os.path.join(GLib.get_user_config_dir(), 'qos', 'weather-city')
 
 CSS = '''
-window.qos-weather { background: #0b1220; }
-.qos-weather .glass { background: rgba(255,255,255,0.10); border: 1px solid rgba(255,255,255,0.16);
-  border-top-color: rgba(255,255,255,0.30); border-radius: 22px; padding: 14px 16px; color: white; }
-.qos-weather .temp { font-size: 84pt; font-weight: 300; color: white; letter-spacing: -4px; }
-.qos-weather .cond { font-size: 15pt; font-weight: 700; color: white; }
-.qos-weather .place { font-size: 11pt; font-weight: 600; color: rgba(255,255,255,0.75); }
-.qos-weather .feels { font-size: 10pt; color: rgba(255,255,255,0.7); }
-.qos-weather .cap { font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; color: rgba(255,255,255,0.6); }
-.qos-weather .val { font-size: 15pt; font-weight: 700; color: white; }
-.qos-weather .hour { font-size: 9pt; font-weight: 700; color: rgba(255,255,255,0.75); }
-.qos-weather .htemp { font-size: 12pt; font-weight: 800; color: white; }
-.qos-weather .day { font-size: 11pt; font-weight: 700; color: white; }
-.qos-weather label { text-shadow: 0 1px 8px rgba(0,0,0,0.25); }
-.qos-weather headerbar { background: transparent; box-shadow: none; color: white; }
-.qos-weather entry { border-radius: 999px; background: rgba(255,255,255,0.14); color: white; }
+.wx-pane { background: #16233d; color: white; }
+.wx-hero { border-radius: 22px 22px 0 0; }
+.wx-city { font-size: 17px; font-weight: 500; color: white; }
+.wx-feels { font-size: 17px; color: rgba(255,255,255,0.9); }
+.wx-temp { font-size: 110px; font-weight: 500; color: white; letter-spacing: -3px; }
+.wx-cond { font-size: 17px; color: white; }
+.wx-hl { font-size: 14px; color: rgba(255,255,255,0.8); }
+.wx-handle { background: rgba(255,255,255,0.35); border-radius: 999px; }
+.wx-card { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 14px 16px; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); }
+.wx-cardt { font-size: 15px; font-weight: 500; color: white; }
+.wx-day { font-size: 14px; font-weight: 500; color: white; font-feature-settings: "tnum"; }
+.wx-sub { font-size: 13px; color: rgba(255,255,255,0.7); }
+.wx-sunt { font-size: 22px; font-weight: 500; color: white; }
+.wx-more { color: #6aa8ff; font-weight: 500; padding: 2px 6px; min-height: 0; }
+.qos-weather .wx-pill { background-color: rgba(255,255,255,0.92); }
+.qos-weather .wx-pill button image { color: #111; }
+.qos-weather label { text-shadow: none; }
+.qos-weather .wx-hero label { text-shadow: 0 1px 10px rgba(0,0,0,0.25); }
 '''
 
 SKIES = {  # top, bottom
     'clear-day': ((0.18, 0.52, 0.95), (0.55, 0.80, 1.00)),
-    'clear-night': ((0.02, 0.04, 0.12), (0.10, 0.16, 0.36)),
+    'clear-night': ((0.14, 0.17, 0.36), (0.56, 0.42, 0.62)),
     'cloud': ((0.30, 0.40, 0.55), (0.62, 0.70, 0.80)),
-    'cloud-night': ((0.06, 0.08, 0.16), (0.20, 0.24, 0.34)),
+    'cloud-night': ((0.14, 0.17, 0.32), (0.44, 0.38, 0.56)),
     'rain': ((0.12, 0.16, 0.24), (0.30, 0.36, 0.46)),
     'snow': ((0.30, 0.38, 0.50), (0.62, 0.68, 0.78)),
     'storm': ((0.06, 0.06, 0.12), (0.22, 0.20, 0.30)),
@@ -126,31 +129,131 @@ class Sky(Gtk.DrawingArea):
                 cr.set_source_rgba(1, 1, 1, 0.55 + 0.4 * s); cr.arc(xx, yy, 1.2 + s * 2.6, 0, 2 * math.pi); cr.fill()
 
 
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+class Hourly(Gtk.DrawingArea):
+    """Line chart of the next hours: dot + temperature on each point, soft fill under the line."""
+    def __init__(self):
+        super().__init__(hexpand=True, vexpand=True, height_request=110)
+        self.pts = []; self.set_draw_func(self.draw)
+
+    def set_points(self, pts): self.pts = pts; self.queue_draw()
+
+    def draw(self, _a, cr, W, H):
+        import cairo
+        if len(self.pts) < 2: return
+        ts = [p for p in self.pts]; lo, hi = min(ts), max(ts); span = max(8, hi - lo); mid = (hi + lo) / 2; hi = mid + span / 2
+        pad = 18; xs = [pad + i * (W - 2 * pad) / (len(ts) - 1) for i in range(len(ts))]
+        ys = [24 + (hi - t) / span * (H - 44) for t in ts]
+        cr.move_to(xs[0], H)
+        for x, y in zip(xs, ys): cr.line_to(x, y)
+        cr.line_to(xs[-1], H); cr.close_path()
+        g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgba(0, 0.36, 0.62, 1, 0.35); g.add_color_stop_rgba(1, 0.36, 0.62, 1, 0)
+        cr.set_source(g); cr.fill()
+        cr.set_line_width(2.2); cr.set_source_rgba(0.55, 0.75, 1, 1)
+        cr.move_to(xs[0], ys[0])
+        for x, y in zip(xs[1:], ys[1:]): cr.line_to(x, y)
+        cr.stroke()
+        cr.select_font_face('DM Sans', 0, 1); cr.set_font_size(12)
+        for x, y, t in zip(xs, ys, ts):
+            cr.set_source_rgba(0.92, 0.95, 1, 1); cr.arc(x, y, 3.6, 0, 6.3); cr.fill()
+            cr.set_source_rgba(0.36, 0.62, 1, 1); cr.arc(x, y, 2, 0, 6.3); cr.fill()
+            s = f'{t}°'; e = cr.text_extents(s); cr.set_source_rgba(1, 1, 1, 0.95); cr.move_to(x - e.width / 2, y - 9); cr.show_text(s)
+
+
+def until(hhmm_ampm):
+    try:
+        t = time.strptime(hhmm_ampm.strip(), '%I:%M %p'); now = time.localtime()
+        mins = (t.tm_hour * 60 + t.tm_min) - (now.tm_hour * 60 + now.tm_min)
+        if mins < 0: mins += 1440
+        return f'In {mins // 60} h {mins % 60} min', f'{t.tm_hour}:{t.tm_min:02d}'
+    except Exception: return '', hhmm_ampm
+
+
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Weather', default_width=980, default_height=680)
-        self.add_css_class('qos-weather')
-        ov = Gtk.Overlay(); self.sky = Sky(); ov.set_child(self.sky)
-        tv = Adw.ToolbarView(); hb = Adw.HeaderBar(); hb.set_title_widget(Gtk.Label(label=''))
-        self.entry = Gtk.SearchEntry(placeholder_text='City', width_chars=16); self.entry.connect('activate', self.on_city)
-        hb.pack_start(self.entry); tv.add_top_bar(hb)
-        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_start=36, margin_end=36, margin_bottom=28)
-        top = Gtk.Box(spacing=24)
-        left = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0, hexpand=True)
-        self.place = Gtk.Label(label='', xalign=0, css_classes=['place'])
-        self.temp = Gtk.Label(label='–°', xalign=0, css_classes=['temp'])
-        self.cond = Gtk.Label(label='Loading…', xalign=0, css_classes=['cond'])
-        self.feels = Gtk.Label(label='', xalign=0, css_classes=['feels'])
-        for w in (self.place, self.temp, self.cond, self.feels): left.append(w)
-        top.append(left)
-        self.details = Gtk.Grid(column_spacing=12, row_spacing=12, valign=Gtk.Align.END)
-        top.append(self.details)
-        body.append(top)
-        self.hours = Gtk.Box(spacing=8, css_classes=['glass'], homogeneous=True); body.append(self.hours)
-        self.days = Gtk.Box(spacing=12, homogeneous=True); body.append(self.days)
-        tv.set_content(body); ov.add_overlay(tv)
-        self.set_content(ov)
+        super().__init__(application=app, title='Weather', default_width=1000, default_height=700)
+        self.add_css_class('qos-weather'); self.add_css_class('qos-split')
+        pane = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane', 'wx-pane'], overflow=Gtk.Overflow.HIDDEN)
+        # hero: moving sky + big temperature
+        hero = Gtk.Overlay(css_classes=['wx-hero'], overflow=Gtk.Overflow.HIDDEN, vexpand=True, height_request=360)
+        self.sky = Sky(); hero.set_child(self.sky)
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False, valign=Gtk.Align.START)
+        self.place = Gtk.Label(css_classes=['wx-city']); hb.set_title_widget(self.place)
+        left = Gtk.Box(css_classes=['qs-tools', 'wx-pill'])
+        add = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text='Change city')
+        pop = Gtk.Popover(); self.entry = Gtk.SearchEntry(placeholder_text='City', width_chars=18)
+        self.entry.connect('activate', lambda e: (pop.popdown(), self.on_city(e))); pop.set_child(self.entry); add.set_popover(pop)
+        upd = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Refresh'); upd.connect('clicked', lambda *_: self.load(force=True))
+        left.append(add); left.append(upd); hb.pack_start(left)
+        wb = qos_winbuttons(self); wb.add_css_class('wx-pill'); hb.pack_end(wb)
+        hero.add_overlay(hb)
+        mid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin_top=40)
+        self.feels = Gtk.Label(css_classes=['wx-feels']); self.temp = Gtk.Label(label='–°', css_classes=['wx-temp'])
+        cr = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER); self.cond = Gtk.Label(label='Loading…', css_classes=['wx-cond'])
+        self.cicon = Gtk.Image(pixel_size=20); cr.append(self.cond); cr.append(self.cicon)
+        for w in (self.feels, self.temp, cr): mid.append(w)
+        hero.add_overlay(mid)
+        hl = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=26, margin_bottom=22)
+        self.hi = Gtk.Label(css_classes=['wx-hl']); self.lo = Gtk.Label(css_classes=['wx-hl']); hl.append(self.hi); hl.append(self.lo)
+        hero.add_overlay(hl)
+        pane.append(hero)
+        pane.append(Gtk.Box(css_classes=['wx-handle'], halign=Gtk.Align.CENTER, width_request=40, height_request=4, margin_top=8))
+        # bottom cards
+        bot = Gtk.Box(spacing=12, margin_start=14, margin_end=14, margin_top=10, margin_bottom=14, height_request=250)
+        days = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['wx-card'], hexpand=True)
+        self.days = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True); days.append(self.days)
+        days.prepend(Gtk.Label(label='Next days', css_classes=['wx-cardt'], xalign=0, margin_bottom=6))
+        hours = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['wx-card'], hexpand=True)
+        ht = Gtk.Box(); ht.append(Gtk.Label(label='Hourly', css_classes=['wx-cardt'], hexpand=True, xalign=0))
+        self.more_h = Gtk.Button(label='Show more', css_classes=['flat', 'wx-more']); self.more_h.connect('clicked', lambda *_: self._toggle_hours()); ht.append(self.more_h)
+        hours.append(ht); self.chart = Hourly(); hours.append(self.chart)
+        self.hrow = Gtk.Box(homogeneous=True, margin_start=6, margin_end=6); hours.append(self.hrow)
+        sun = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, width_request=170)
+        self.sun = []
+        for name, icon in (('Sunrise', 'daytime-sunrise-symbolic'), ('Sunset', 'daytime-sunset-symbolic')):
+            c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['wx-card'], vexpand=True)
+            t = Gtk.Box(); t.append(Gtk.Label(label=name, css_classes=['wx-cardt'], hexpand=True, xalign=0)); t.append(Gtk.Image(icon_name=icon))
+            sub = Gtk.Label(xalign=0, css_classes=['wx-sub']); val = Gtk.Label(xalign=0, css_classes=['wx-sunt'], vexpand=True, valign=Gtk.Align.END)
+            c.append(t); c.append(sub); c.append(val); sun.append(c); self.sun.append((sub, val))
+        bot.append(days); bot.append(hours); bot.append(sun)
+        bot.set_vexpand(False); pane.append(bot)
+        root = Gtk.Box(css_classes=['qs-root']); pane.set_hexpand(True); root.append(pane)
+        self.set_content(root)
+        self.d = None; self.all_days = False; self.hours_off = 0
         self.load()
+
+    def _toggle_days(self):
+        self.all_days = not self.all_days; self.more_days.set_label('Show less' if self.all_days else 'Show more')
+        if self.d: self.show(self.d)
+
+    def _toggle_hours(self):
+        self.hours_off = (self.hours_off + 5) % 15
+        if self.d: self.show(self.d)
 
     def on_city(self, e):
         city = e.get_text().strip()
@@ -181,39 +284,42 @@ class Win(Adw.ApplicationWindow):
         threading.Thread(target=work, daemon=True).start()
 
     def show(self, d):
+        self.d = d
         cur = d['current_condition'][0]
         area = (d.get('nearest_area') or [{}])[0]
-        place = ', '.join(x[0]['value'] for x in (area.get('areaName'), area.get('country')) if x)
-        hour = time.localtime().tm_hour
-        night = hour < 6 or hour >= 19
-        kind = kind_of(cur.get('weatherCode'), night)
-        self.sky.set_kind(kind)
-        self.place.set_label(place)
+        self.place.set_label((area.get('areaName') or [{'value': ''}])[0]['value'])
+        hour = time.localtime().tm_hour; night = hour < 6 or hour >= 19
+        kind = kind_of(cur.get('weatherCode'), night); self.sky.set_kind(kind)
+        self.feels.set_label(f"Feels like {cur['FeelsLikeC']}°")
         self.temp.set_label(f"{cur['temp_C']}°")
-        self.cond.set_label(cur['weatherDesc'][0]['value'])
-        self.feels.set_label(f"Feels like {cur['FeelsLikeC']}°  ·  H {d['weather'][0]['maxtempC']}°  L {d['weather'][0]['mintempC']}°")
-        for c in list(self.details): self.details.remove(c)
-        for i, (cap, val) in enumerate((('WIND', f"{cur['windspeedKmph']} km/h"), ('HUMIDITY', f"{cur['humidity']}%"),
-                                         ('UV', cur.get('uvIndex', '–')), ('PRESSURE', f"{cur['pressure']} hPa"))):
-            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['glass'], width_request=130)
-            b.append(Gtk.Label(label=cap, xalign=0, css_classes=['cap'])); b.append(Gtk.Label(label=str(val), xalign=0, css_classes=['val']))
-            self.details.attach(b, i % 2, i // 2, 1, 1)
-        for c in list(self.hours): self.hours.remove(c)
-        for h in d['weather'][0]['hourly'] + d['weather'][1]['hourly'][:2]:
+        self.cond.set_label(cur['weatherDesc'][0]['value'].strip()); self.cicon.set_from_icon_name(ICONS[kind])
+        w0 = d['weather'][0]
+        self.hi.set_label(f"↑  {w0['maxtempC']}°"); self.lo.set_label(f"↓  {w0['mintempC']}°")
+        while (c := self.days.get_first_child()) is not None: self.days.remove(c)
+        for i, w in enumerate(d['weather'][:7]):
+            tm = time.strptime(w['date'], '%Y-%m-%d')
+            r = Gtk.Box(spacing=10)
+            r.append(Gtk.Image(icon_name=ICONS[kind_of(w['hourly'][min(4, len(w['hourly']) - 1)]['weatherCode'], False)], pixel_size=18))
+            r.append(Gtk.Label(label=time.strftime('%d/%m', tm), css_classes=['wx-day']))
+            r.append(Gtk.Label(label='Today' if i == 0 else time.strftime('%a', tm), css_classes=['wx-sub'], hexpand=True, xalign=0))
+            r.append(Gtk.Label(label=f"{w['mintempC']}", css_classes=['wx-sub'], width_chars=3, xalign=1))
+            r.append(Gtk.Label(label=f"{w['maxtempC']}", css_classes=['wx-day'], width_chars=3, xalign=1))
+            self.days.append(r)
+        hrs = []
+        for w in d['weather'][:2]:
+            for h in w['hourly']: hrs.append(h)
+        now_i = hour // 3; sel = hrs[now_i + self.hours_off: now_i + self.hours_off + 5] or hrs[:5]
+        self.chart.set_points([int(h['tempC']) for h in sel])
+        while (c := self.hrow.get_first_child()) is not None: self.hrow.remove(c)
+        for j, h in enumerate(sel):
             hh = int(h['time']) // 100
-            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            col.append(Gtk.Label(label=f'{hh:02d}:00', css_classes=['hour']))
-            col.append(Gtk.Image(icon_name=ICONS[kind_of(h['weatherCode'], hh < 6 or hh >= 19)], pixel_size=22))
-            col.append(Gtk.Label(label=f"{h['tempC']}°", css_classes=['htemp']))
-            self.hours.append(col)
-        for c in list(self.days): self.days.remove(c)
-        for w in d['weather'][:3]:
-            b = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['glass'])
-            name = time.strftime('%A', time.strptime(w['date'], '%Y-%m-%d'))
-            b.append(Gtk.Label(label=name, xalign=0, css_classes=['day']))
-            row = Gtk.Box(spacing=8); row.append(Gtk.Image(icon_name=ICONS[kind_of(w['hourly'][4]['weatherCode'], False)], pixel_size=20))
-            row.append(Gtk.Label(label=f"{w['maxtempC']}° / {w['mintempC']}°", css_classes=['val'])); b.append(row)
-            self.days.append(b)
+            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
+            col.append(Gtk.Image(icon_name=ICONS[kind_of(h['weatherCode'], hh < 6 or hh >= 19)], pixel_size=18))
+            col.append(Gtk.Label(label='Now' if j == 0 and self.hours_off == 0 else f'{hh}', css_classes=['wx-sub']))
+            self.hrow.append(col)
+        ast = (w0.get('astronomy') or [{}])[0]
+        for (sub, val), key in zip(self.sun, ('sunrise', 'sunset')):
+            a, b = until(ast.get(key, '')); sub.set_label(a); val.set_label(b)
         return False
 
 
@@ -221,8 +327,9 @@ class App(Adw.Application):
     def __init__(self): super().__init__(application_id='os.qos.Weather')
     def do_startup(self):
         Adw.Application.do_startup(self)
+        qos_split_style(Gdk.Display.get_default())
         p = Gtk.CssProvider(); p.load_from_string(CSS) if hasattr(p, 'load_from_string') else p.load_from_data(CSS.encode(), -1)
-        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
         Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
     def do_activate(self):
         (self.get_active_window() or Win(self)).present()
