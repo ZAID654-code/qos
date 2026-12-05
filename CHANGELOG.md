@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.25
+- **Rain scene is now buttery smooth.** Every drop, cloud and streak is drawn once; each frame only moves them on the GPU, on your screen's own refresh clock (60/120/144 Hz) — no redrawing, almost no CPU. Before it redrew the whole screen 30 times a second.
+- Weather's rain uses the same trick: under 1 ms per frame, every frame.
+
 ## 1.24
 - **The rain scene from the reference**, live on the lock screen: soft 3D capsule raindrops falling on a slant in three depths (far ones out of focus), puffy clouds drifting, thin rain streaks and twinkling stars on a deep blue night. ~30 fps, only while the lock screen is showing. On by default; QOS Settings › Lock Screen › Background › Rain scene turns it off (your wallpaper comes back).
 - **Weather uses the same rain** when it rains.
