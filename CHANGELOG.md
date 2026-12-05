@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.28
+- **New app: Gallery.** All photos, Favourites, Duplicates (finds the same picture saved twice), Screenshots and Albums (your folders, with counts) in a fast square grid with a size slider; thumbnails load in the background. Click a photo for the big viewer: next/previous (arrows or Space), favourite (F), set as wallpaper, open with, move to Trash (Delete). On the taskbar after Files.
+- **Launcher opens like the reference's "Index Search"**: a search pill pops up first, then the launcher grows open above it and the categories, apps and footer float in one after another.
+
 ## 1.27
 - **The lock screen sky follows the real weather**: 3D capsule rain when it rains; rain with jagged lightning and flashes in a storm; soft swaying snowflakes in snow; a glowing crescent moon, stars and drifting painted clouds on a clear night; a warm sun glow and clouds on a clear day; more clouds when cloudy. All drawn once and only moved each frame, so it stays smooth.
 - QOS Settings › Lock Screen › Background: **Live weather** (default), **Rain** (always) or **Your wallpaper**.

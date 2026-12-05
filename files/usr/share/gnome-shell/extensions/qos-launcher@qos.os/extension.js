@@ -478,11 +478,17 @@ class Launcher {
         const y = Math.max(mon.y + 12 * sf, Math.min(src ? by : wa.y + wa.height, wa.y + wa.height) - h - 14 * sf);
         this.actor.set_position(Math.round(x), Math.round(y));
 
+        // "index" unfold, like the reference: a search pill pops up first, then the launcher grows open above it
         this.actor.remove_all_transitions();
-        this.actor.set({opacity: 0, scale_x: 0.94, scale_y: 0.94, translation_y: 14, visible: true});
+        const small = Math.round(86 * sf);
+        this.actor.set({opacity: 0, scale_x: 0.96, scale_y: 0.96, translation_y: 10, visible: true, height: small, y: Math.round(y + h - small)});
+        const rest = this.actor.get_children().filter(c => c !== this._entry);
+        for (const c of rest) { c.remove_all_transitions(); c.opacity = 0; c.translation_y = 12; }
         Main.layoutManager.uiGroup.set_child_above_sibling(this._backdrop, null);
         Main.layoutManager.uiGroup.set_child_above_sibling(this.actor, null);
-        this.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0, duration: 240, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+        this.actor.ease({opacity: 255, scale_x: 1, scale_y: 1, translation_y: 0, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+        this.actor.ease({height: h, y: Math.round(y), delay: 90, duration: 380, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
+        rest.forEach((c, i) => c.ease({opacity: 255, translation_y: 0, delay: 170 + i * 50, duration: 320, mode: Clutter.AnimationMode.EASE_OUT_QUINT}));
         try { this._grab = Main.pushModal(this.actor); } catch (_e) { this._grab = null; }
         global.stage.set_key_focus(this._entry.clutter_text);
     }

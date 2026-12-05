@@ -1,0 +1,308 @@
+#!/usr/bin/python3
+"""QOS Gallery (c) 2026 Zaid. All photos, Favourites, Duplicates, Screenshots and Albums (your folders) in a fast grid;
+big viewer with next/previous, favourite, set as wallpaper, open with, move to Trash. Thumbnails load in the background."""
+import gi, os, sys, json, time, hashlib, threading
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf, Pango
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Photos'
+EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tif', '.tiff', '.heic', '.avif', '.svg')
+FAV = os.path.join(GLib.get_user_data_dir(), 'qos-photos', 'favourites.json')
+THUMBS = os.path.join(GLib.get_user_cache_dir(), 'qos-photos')
+
+CSS = '''
+.qp-tile { border-radius: 12px; background: alpha(@window_fg_color, 0.06); }
+flowboxchild { padding: 0; border-radius: 14px; }
+flowboxchild:hover .qp-tile { opacity: 0.92; }
+.qp-viewer { background: #0b0f16; border-radius: 22px; }
+.qp-viewer label { color: white; }
+.qp-ov button { background: rgba(255,255,255,0.14); color: white; border-radius: 999px; min-width: 40px; min-height: 40px; }
+.qp-ov button:hover { background: rgba(255,255,255,0.24); }
+.qp-heart { color: #ff4d6d; }
+.qp-side-title { font-size: 22px; font-weight: 700; }
+.qp-date { font-size: 15px; font-weight: 600; margin: 14px 18px 6px; }
+'''
+
+
+def load_favs():
+    try: return set(json.load(open(FAV)))
+    except Exception: return set()
+
+
+def save_favs(f):
+    os.makedirs(os.path.dirname(FAV), exist_ok=True); json.dump(sorted(f), open(FAV, 'w'))
+
+
+def scan_dirs():
+    U = GLib.UserDirectory; out = []
+    for d in (U.DIRECTORY_PICTURES, U.DIRECTORY_DOWNLOAD, U.DIRECTORY_DESKTOP):
+        p = GLib.get_user_special_dir(d)
+        if p and os.path.isdir(p) and p != GLib.get_home_dir(): out.append(p)
+    pics = os.path.expanduser('~/Pictures')
+    if os.path.isdir(pics) and pics not in out: out.insert(0, pics)
+    return out
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Photos', default_width=1100, default_height=720)
+        self.add_css_class('qos-split')
+        self.favs = load_favs(); self.photos = []; self.view = 'all'; self.shown = []; self.cur_i = 0
+        self._textures = {}; self._q = []; self._loading = False
+
+        self.nav = Gtk.ListBox(css_classes=['qs-nav'])
+        for key, label, icon in (('all', 'All photos', 'image-x-generic-symbolic'), ('fav', 'Favourites', 'starred-symbolic'),
+                                 ('dup', 'Duplicates', 'edit-copy-symbolic'), ('shots', 'Screenshots', 'camera-photo-symbolic'),
+                                 (None, 'Albums', None)):
+            r = Gtk.ListBoxRow(); r.key = key
+            if key is None:
+                r.set_selectable(False); r.set_activatable(False); r.set_child(Gtk.Label(label=label, xalign=0, css_classes=['qs-sec']))
+            else:
+                b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0)); r.set_child(b)
+            self.nav.append(r)
+        self.nav.connect('row-activated', lambda _l, r: r.key and self.show(r.key))
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='Gallery', css_classes=['qp-side-title'], margin_start=8))
+        side.append(sh); side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        self.ptitle = Adw.WindowTitle(title='All photos'); hb.set_title_widget(self.ptitle)
+        self.back = Gtk.Button(icon_name='go-previous-symbolic', css_classes=['flat', 'circular'], visible=False); self.back.connect('clicked', lambda *_: self.close_viewer())
+        hb.pack_start(self.back)
+        tools = Gtk.Box(css_classes=['qs-tools'])
+        self.zoom = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 110, 280, 10); self.zoom.set_value(170); self.zoom.set_size_request(110, -1)
+        self.zoom.set_draw_value(False); self.zoom.connect('value-changed', lambda *_: self.fill())
+        rf = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Look for new photos'); rf.connect('clicked', lambda *_: self.scan())
+        tools.append(self.zoom); tools.append(rf)
+        hb.pack_end(qos_winbuttons(self)); hb.pack_end(tools)
+        self.flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, min_children_per_line=2, max_children_per_line=20,
+                                column_spacing=6, row_spacing=6, margin_start=12, margin_end=12, margin_bottom=12, valign=Gtk.Align.START)
+        self.flow.connect('child-activated', lambda _f, c: self.open_viewer(c.idx))
+        self.gsc = Gtk.ScrolledWindow(child=self.flow, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.gsc.get_vadjustment().connect('value-changed', lambda *_: self._pump())
+        self.empty = Adw.StatusPage(icon_name='image-x-generic-symbolic', title='No photos yet', description='Photos in your Pictures, Downloads and Desktop folders show up here', vexpand=True)
+
+        # viewer
+        self.pic = Gtk.Picture(content_fit=Gtk.ContentFit.CONTAIN, can_shrink=True, hexpand=True, vexpand=True)
+        vov = Gtk.Overlay(child=self.pic, css_classes=['qp-viewer'], margin_start=10, margin_end=10, margin_bottom=10, overflow=Gtk.Overflow.HIDDEN)
+        nav = Gtk.Box(css_classes=['qp-ov'], halign=Gtk.Align.FILL, valign=Gtk.Align.CENTER, margin_start=14, margin_end=14)
+        pv = Gtk.Button(icon_name='go-previous-symbolic', halign=Gtk.Align.START, hexpand=True); pv.connect('clicked', lambda *_: self.step(-1))
+        nx = Gtk.Button(icon_name='go-next-symbolic', halign=Gtk.Align.END); nx.connect('clicked', lambda *_: self.step(1))
+        nav.append(pv); nav.append(nx); vov.add_overlay(nav)
+        bar = Gtk.Box(spacing=8, css_classes=['qp-ov'], halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=16)
+        self.heart = Gtk.Button(icon_name='non-starred-symbolic', tooltip_text='Favourite (F)'); self.heart.connect('clicked', lambda *_: self.toggle_fav())
+        for icon, tip, fn in (('object-rotate-left-symbolic', 'Open with…', lambda: self._open_with()),
+                              ('preferences-desktop-wallpaper-symbolic', 'Set as wallpaper', lambda: self._wallpaper()),
+                              ('user-trash-symbolic', 'Move to Trash (Delete)', lambda: self._trash())):
+            b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda *_a, f=fn: f()); bar.append(b)
+        bar.prepend(self.heart); vov.add_overlay(bar)
+        self.info = Gtk.Label(css_classes=['dim-label'], halign=Gtk.Align.CENTER, margin_bottom=6)
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); vbox.append(vov); vbox.append(self.info)
+
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=200, vexpand=True)
+        self.stack.add_named(self.gsc, 'grid'); self.stack.add_named(self.empty, 'empty'); self.stack.add_named(vbox, 'viewer')
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
+        self.toast = Adw.ToastOverlay(child=self.stack); main.append(hb); main.append(self.toast)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
+        self.set_content(root)
+        kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
+        self.nav.select_row(self.nav.get_row_at_index(0))
+        self.scan()
+
+    # ---------- library
+    def scan(self):
+        def work():
+            out = []
+            for d in scan_dirs():
+                for root, dirs, files in os.walk(d):
+                    dirs[:] = [x for x in dirs if not x.startswith('.')]
+                    for f in files:
+                        if f.lower().endswith(EXTS):
+                            p = os.path.join(root, f)
+                            try: st = os.stat(p)
+                            except OSError: continue
+                            out.append((p, st.st_mtime, st.st_size))
+            out.sort(key=lambda x: -x[1])
+            GLib.idle_add(self._scanned, out)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _scanned(self, items):
+        self.photos = items
+        self._albums()
+        self.show(self.view)
+        return False
+
+    def _albums(self):
+        i = 5
+        while (r := self.nav.get_row_at_index(i)) is not None: self.nav.remove(r)
+        groups = {}
+        for p, *_ in self.photos: groups.setdefault(os.path.dirname(p), 0); groups[os.path.dirname(p)] += 1
+        for d, n in sorted(groups.items(), key=lambda kv: -kv[1])[:12]:
+            r = Gtk.ListBoxRow(); r.key = 'dir:' + d
+            b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name='folder-pictures-symbolic'))
+            b.append(Gtk.Label(label=os.path.basename(d) or d, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END))
+            b.append(Gtk.Label(label=str(n), css_classes=['dim-label'])); r.set_child(b); self.nav.append(r)
+
+    def show(self, key):
+        self.view = key; self.close_viewer(quiet=True)
+        P = self.photos
+        if key == 'all': sel, t = P, 'All photos'
+        elif key == 'fav': sel, t = [x for x in P if x[0] in self.favs], 'Favourites'
+        elif key == 'shots': sel, t = [x for x in P if 'screenshot' in os.path.basename(x[0]).lower() or '/Screenshots/' in x[0]], 'Screenshots'
+        elif key == 'dup': sel, t = self._dups(), 'Duplicates'
+        else: d = key[4:]; sel, t = [x for x in P if os.path.dirname(x[0]) == d], os.path.basename(d)
+        self.shown = sel; self.ptitle.set_title(t); self.ptitle.set_subtitle(f'{len(sel)} photo{"s" if len(sel) != 1 else ""}')
+        self.fill()
+
+    def _dups(self):
+        by = {}
+        for x in self.photos: by.setdefault(x[2], []).append(x)
+        out = []
+        for size, group in by.items():
+            if len(group) < 2: continue
+            hs = {}
+            for x in group:
+                try:
+                    with open(x[0], 'rb') as f: h = hashlib.md5(f.read(65536)).hexdigest()
+                except OSError: continue
+                hs.setdefault(h, []).append(x)
+            for g in hs.values():
+                if len(g) > 1: out += g
+        return out
+
+    def fill(self):
+        self.flow.remove_all(); self._q = []
+        if not self.shown: self.stack.set_visible_child_name('empty'); return
+        self.stack.set_visible_child_name('grid')
+        sz = int(self.zoom.get_value())
+        for i, (p, *_r) in enumerate(self.shown[:4000]):
+            c = Gtk.FlowBoxChild(); c.idx = i
+            pic = Gtk.Image(pixel_size=sz, icon_name='image-x-generic-symbolic')   # square tile, photo cropped to fill it
+            if p in self._textures: pic.set_from_paintable(self._textures[p])
+            else: self._q.append((p, pic))
+            clip = Gtk.Box(css_classes=['qp-tile'], overflow=Gtk.Overflow.HIDDEN, halign=Gtk.Align.CENTER); clip.append(pic)
+            ov = Gtk.Overlay(child=clip)
+            if p in self.favs: ov.add_overlay(Gtk.Image(icon_name='starred-symbolic', css_classes=['qp-heart'], halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=6, margin_end=6))
+            c.set_child(ov); self.flow.append(c)
+        self._pump()
+
+    def _pump(self):
+        if self._loading or not self._q: return
+        self._loading = True; batch = self._q[:24]; self._q = self._q[24:]
+        def work():
+            done = []
+            for p, pic in batch:
+                try:
+                    pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(p, 560, 560, True)
+                    pb = pb.apply_embedded_orientation() or pb
+                    w, h = pb.get_width(), pb.get_height(); m = min(w, h)            # centre square crop
+                    pb = pb.new_subpixbuf((w - m) // 2, (h - m) // 2, m, m).scale_simple(320, 320, GdkPixbuf.InterpType.BILINEAR)
+                    done.append((p, pic, pb))
+                except Exception: done.append((p, pic, None))
+            GLib.idle_add(apply, done)
+        def apply(done):
+            for p, pic, pb in done:
+                if pb is None: continue
+                t = Gdk.Texture.new_for_pixbuf(pb); self._textures[p] = t; pic.set_from_paintable(t)
+            if len(self._textures) > 3000: self._textures.clear()
+            self._loading = False
+            if self._q: GLib.idle_add(lambda: (self._pump(), False)[1])
+            return False
+        threading.Thread(target=work, daemon=True).start()
+
+    # ---------- viewer
+    def open_viewer(self, i):
+        if not self.shown: return
+        self.cur_i = i % len(self.shown); p = self.shown[self.cur_i][0]
+        self.pic.set_filename(p); self.back.set_visible(True); self.stack.set_visible_child_name('viewer')
+        self.ptitle.set_title(os.path.basename(p))
+        try:
+            fmt, w, h = GdkPixbuf.Pixbuf.get_file_info(p)
+            dims = f'{w} × {h}' if w else ''
+        except Exception: dims = ''
+        self.info.set_label(f"{time.strftime('%d %B %Y, %H:%M', time.localtime(self.shown[self.cur_i][1]))}   ·   {dims}   ·   {self.shown[self.cur_i][2] / 1048576:.1f} MB")
+        self.heart.set_icon_name('starred-symbolic' if p in self.favs else 'non-starred-symbolic')
+
+    def close_viewer(self, quiet=False):
+        if self.stack.get_visible_child_name() == 'viewer':
+            self.back.set_visible(False); self.stack.set_visible_child_name('grid' if self.shown else 'empty')
+            if not quiet: self.ptitle.set_title({'all': 'All photos', 'fav': 'Favourites', 'dup': 'Duplicates', 'shots': 'Screenshots'}.get(self.view, os.path.basename(self.view[4:])))
+
+    def step(self, d): self.open_viewer(self.cur_i + d)
+
+    def toggle_fav(self):
+        p = self.shown[self.cur_i][0]
+        (self.favs.discard if p in self.favs else self.favs.add)(p); save_favs(self.favs)
+        self.heart.set_icon_name('starred-symbolic' if p in self.favs else 'non-starred-symbolic')
+
+    def _trash(self):
+        p = self.shown[self.cur_i][0]
+        try: Gio.File.new_for_path(p).trash(None)
+        except GLib.Error as e: self.toast.add_toast(Adw.Toast(title=e.message)); return
+        self.photos = [x for x in self.photos if x[0] != p]; self.shown.pop(self.cur_i)
+        self.toast.add_toast(Adw.Toast(title='Moved to Trash', timeout=2))
+        if self.shown: self.open_viewer(min(self.cur_i, len(self.shown) - 1))
+        else: self.close_viewer()
+        self._dirty = True
+
+    def _open_with(self):
+        Gtk.FileLauncher(file=Gio.File.new_for_path(self.shown[self.cur_i][0]), always_ask=True).launch(self, None, None)
+
+    def _wallpaper(self):
+        uri = Gio.File.new_for_path(self.shown[self.cur_i][0]).get_uri(); s = Gio.Settings.new('org.gnome.desktop.background')
+        s.set_string('picture-uri', uri); s.set_string('picture-uri-dark', uri)
+        self.toast.add_toast(Adw.Toast(title='Wallpaper set', timeout=2))
+
+    def _key(self, _c, kv, _code, st):
+        if self.stack.get_visible_child_name() != 'viewer': return False
+        n = Gdk.keyval_name(kv)
+        if n in ('Right', 'space'): self.step(1)
+        elif n == 'Left': self.step(-1)
+        elif n == 'Escape': self.close_viewer()
+        elif n in ('f', 'F'): self.toggle_fav()
+        elif n == 'Delete': self._trash()
+        else: return False
+        return True
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_activate(self): (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

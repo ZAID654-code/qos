@@ -1,4 +1,4 @@
-# QOS Beta 1.27 — 110 features
+# QOS Beta 1.28 — 111 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -131,3 +131,4 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 108. Clock app: World Clock, Alarms, Stopwatch, Timer
 109. Calculator app with keyboard support
 110. Files app: Recents, Quick Access, Applications grid, Drives, Trash Bin, copy/paste
+111. Gallery app: all photos, favourites, duplicates, screenshots, albums, viewer

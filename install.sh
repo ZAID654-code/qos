@@ -142,6 +142,11 @@ qos_kb(){ # id name command binding
   local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
   case "$L" in *"$P"*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
 }
+qos_photos(){ # QOS Gallery on the taskbar after Files
+  F=$(gsettings get org.gnome.shell favorite-apps)
+  case "$F" in *os.qos.Photos*) ;; *) gsettings set org.gnome.shell favorite-apps "$(echo "$F" | sed "s/'os.qos.Files.desktop'/'os.qos.Files.desktop', 'os.qos.Photos.desktop'/")";; esac
+  ok "QOS Gallery"
+}
 qos_files(){ # QOS Files on the taskbar in place of GNOME Files (GNOME Files stays installed for the desktop and Open folder)
   F=$(gsettings get org.gnome.shell favorite-apps | sed "s/'org.gnome.Nautilus.desktop'/'os.qos.Files.desktop'/")
   case "$F" in *os.qos.Files*) ;; *) F=$(echo "$F" | sed "s/^\[/['os.qos.Files.desktop', /; s/, ]/]/");; esac
@@ -388,6 +393,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lunaria-v5" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v5 >> "$STATE/known-extensions"; qos_lunaria5; fi
   if ! grep -qx "files-v1" "$STATE/known-extensions" 2>/dev/null; then echo files-v1 >> "$STATE/known-extensions"; qos_files; fi
   if ! grep -qx "theme-v2" "$STATE/known-extensions" 2>/dev/null; then echo theme-v2 >> "$STATE/known-extensions"; qos-appearance --refresh-theme-css >/dev/null 2>&1 && ok "Theme colours refreshed"; fi
+  if ! grep -qx "photos-v1" "$STATE/known-extensions" 2>/dev/null; then echo photos-v1 >> "$STATE/known-extensions"; qos_photos; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -429,7 +435,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -451,6 +457,7 @@ qos_apps
 qos_notes
 qos_apps2
 qos_files
+qos_photos
 TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null

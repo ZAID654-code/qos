@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Gallery
+Comment=All your photos, favourites, duplicates and albums
+Exec=qos-photos
+Icon=qos-photos
+Terminal=false
+Categories=Graphics;Photography;Viewer;
+Keywords=photos;pictures;gallery;images;viewer;albums;
+StartupWMClass=os.qos.Photos
