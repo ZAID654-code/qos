@@ -109,14 +109,11 @@ function calc(src) {
 }
 
 const CATS = [
-    ['All', null],
-    ['Internet', ['Network', 'WebBrowser', 'Email', 'Chat']],
-    ['Office', ['Office', 'TextEditor', 'Calendar']],
-    ['Media', ['AudioVideo', 'Audio', 'Video', 'Graphics', 'Photography']],
-    ['Code', ['Development', 'IDE', 'TerminalEmulator']],
+    ['All Apps', null],
+    ['Productivity', ['Office', 'TextEditor', 'Calendar', 'Utility', 'Accessories', 'FileManager', 'Archiving', 'Network', 'WebBrowser', 'Email', 'Chat']],
+    ['Developing', ['Development', 'IDE', 'TerminalEmulator', 'System', 'Monitor']],
+    ['Multimedia', ['AudioVideo', 'Audio', 'Video', 'Graphics', 'Photography']],
     ['Games', ['Game']],
-    ['System', ['System', 'Settings', 'Monitor', 'PackageManager']],
-    ['Tools', ['Utility', 'Accessories', 'FileManager', 'Archiving']],
 ];
 
 class Launcher {
@@ -132,7 +129,7 @@ class Launcher {
         frost(this.actor, shaderPath);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
 
-        this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search apps and files', can_focus: true, x_expand: true});
+        this._entry = new St.Entry({style_class: 'qos-launcher-search', hint_text: 'Search anything', can_focus: true, x_expand: true});
         this._entry.clutter_text.connect('text-changed', () => this._fill());
         this._entry.clutter_text.connect('activate', () => { const f = this._shown[0]; if (f) this._launch(f); });
         this.actor.add_child(this._entry);

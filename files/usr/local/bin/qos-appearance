@@ -132,11 +132,11 @@ def theme_css(pal):
 .qos-widget {{ background-gradient-start: rgba({r + 8},{g + 8},{b + 12},0.62); background-gradient-end: rgba({r},{g},{b},0.62); }}
 .message {{ background-color: rgba({r + 14},{g + 14},{b + 18},1); }}
 .quick-toggle:checked, .quick-menu-toggle .quick-toggle:checked, .quick-menu-toggle:checked .quick-toggle-arrow,
-.qos-chip:checked, .qos-w-fill, .calendar-today, .calendar .calendar-today, .qos-dnd-pill:checked {{ background-color: {acc}; }}
+.qos-w-fill, .calendar-today, .calendar .calendar-today, .qos-dnd-pill:checked {{ background-color: {acc}; }}
 .quick-toggle:checked {{ box-shadow: 0 6px 18px rgba({ar},{ag},{ab},0.40); }}
-.qos-chip:checked {{ box-shadow: 0 6px 18px rgba({ar},{ag},{ab},0.45); }}
+
 .slider {{ -barlevel-active-background-color: {acc}; -slider-handle-border-color: {acc}; }}
-.qos-launcher-search:focus, .login-dialog-prompt-entry:focus {{ border-color: rgba({ar},{ag},{ab},0.75); }}
+.login-dialog-prompt-entry:focus {{ border-color: rgba({ar},{ag},{ab},0.75); }}
 .qos-activity-bar, .qos-dnd-pill, #panel .panel-button.qos-status-pill {{ border-color: rgba({ar},{ag},{ab},0.30); border-top-color: rgba(255,255,255,0.28); }}
 .qos-island .notification-banner {{ border-color: rgba({ar},{ag},{ab},0.30); }}
 '''

@@ -142,6 +142,20 @@ qos_kb(){ # id name command binding
   local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
   case "$L" in *"$P"*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
 }
+qos_lunaria5(){ # desktop like the reference: no widgets, Trash on the desktop (widgets: QOS Settings › Effects)
+  gnome-extensions disable qos-widgets@qos.os >/dev/null 2>&1
+  python3 - <<'PY' 2>/dev/null
+import subprocess, ast
+g = lambda k: ast.literal_eval(subprocess.run(['gsettings','get','org.gnome.shell',k],capture_output=True,text=True).stdout.replace('@as ',''))
+en, dis = g('enabled-extensions'), g('disabled-extensions')
+en = [e for e in en if e != 'qos-widgets@qos.os'] + ([] if 'ding@rastersoft.com' in en else ['ding@rastersoft.com'])
+dis = [e for e in dis if e != 'ding@rastersoft.com'] + ['qos-widgets@qos.os']
+subprocess.run(['gsettings','set','org.gnome.shell','enabled-extensions',str(en)]); subprocess.run(['gsettings','set','org.gnome.shell','disabled-extensions',str(dis)])
+PY
+  dconf write /org/gnome/shell/extensions/ding/show-trash true; dconf write /org/gnome/shell/extensions/ding/show-home false
+  dconf write /org/gnome/shell/extensions/ding/show-volumes false; dconf write /org/gnome/shell/extensions/ding/icon-size "'small'"
+  ok "Desktop: Trash and your files on the desktop, widgets off"
+}
 qos_apps2(){ # QOS Clock and Calculator replace the GNOME ones; duplicates hidden from the launcher
   local A="$HOME/.local/share/applications"; mkdir -p "$A"
   for id in org.gnome.Calculator org.gnome.clocks org.gnome.Weather; do
@@ -363,6 +377,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "fx-on-v1" "$STATE/known-extensions" 2>/dev/null; then echo fx-on-v1 >> "$STATE/known-extensions"; echo smooth-v1 >> "$STATE/known-extensions"; qos_smooth; fi
   if ! grep -qx "notes-v1" "$STATE/known-extensions" 2>/dev/null; then echo notes-v1 >> "$STATE/known-extensions"; qos_notes; fi
   if ! grep -qx "apps-v2" "$STATE/known-extensions" 2>/dev/null; then echo apps-v2 >> "$STATE/known-extensions"; qos_apps2; fi
+  if ! grep -qx "lunaria-v5" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v5 >> "$STATE/known-extensions"; qos_lunaria5; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -402,8 +417,9 @@ done
 if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-on-github'"); elif has tiling-assistant@ubuntu.com; then EXT+=("'tiling-assistant@ubuntu.com'"); fi
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
+qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions

@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.15
+- **Launcher like the reference**: slate glass panel, "Search anything" field, categories All Apps · Productivity · Developing · Multimedia · Games, the selected one white with dark text.
+- **Desktop like the reference**: Trash and your files on the desktop, the clock/weather/PC widgets off (turn them back on in QOS Settings › Effects › Desktop widgets).
+
 ## 1.14
 - **Fixed: apps that would not close.** Music and Clock kept running hidden after you closed them. Closing now really quits them. Alarms still ring: they are now system timers, so they work with Clock closed and come back after a restart.
 - **Every app with a sidebar gets the QOS split look** — Files, GNOME Settings, Text Editor, Software and more: sidebar and content as two floating rounded cards, big sidebar rows with a blue pill, settings rows as separate cards, window buttons in one white pill, blue accent.
