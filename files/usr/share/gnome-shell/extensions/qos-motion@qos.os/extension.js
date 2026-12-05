@@ -175,6 +175,10 @@ export default class QosMotion extends Extension {
             const d = shield._dialog;
             if (!d || d._qosLunaria) return GLib.SOURCE_REMOVE;
             d._qosLunaria = true;
+            guard('lock status', () => {   // top-right like the reference: Wi-Fi + battery only, no keyboard layout label
+                const kb = Main.panel.statusArea.keyboard?.container;
+                if (kb) { kb.hide(); d.connect('destroy', () => kb.show()); }
+            });
             const clock = d._clock, prompt = d._promptBox;
             const mon = () => Main.layoutManager.primaryMonitor;
             // Lunaria-style layouts from Appearance › Lock Screen: centered, classic, inverted, stacked, text, one
@@ -398,7 +402,7 @@ export default class QosMotion extends Extension {
                     if (well && !well._qosHooked) { well._qosHooked = true; well.connect('notify::child', () => guard('lock user row', sync)); }
                     const uw = well?.get_child();
                     const ent = d._authPrompt?._entry;
-                    if (ent && !ent._qosHint) { ent._qosHint = true; try { ent.hint_text = 'Enter password to begin'; } catch (_e) {} }
+                    if (ent && !ent._qosHint) { ent._qosHint = true; try { ent.hint_text = 'Enter password'; } catch (_e) {} }
                     if (qosl && cfg.card !== false) d._authPrompt?.add_style_class_name('qos-signin-card');
                     const ap = d._authPrompt;
                     if (ap && !ap._qosShake) {
@@ -424,7 +428,7 @@ export default class QosMotion extends Extension {
             guard('lock buttons', () => {
                 const mk = (icon, x, cb, top = false) => {
                     const b = new St.Button({style_class: 'qos-lock-round', can_focus: true, reactive: true,
-                        child: new St.Icon({icon_name: icon, icon_size: 18})});
+                        child: new St.Icon({icon_name: icon, icon_size: 22})});
                     b.connect('clicked', cb);
                     d.add_child(b);
                     const pos = () => {

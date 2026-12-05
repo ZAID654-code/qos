@@ -410,3 +410,11 @@
 .qos-lock-corner { spacing: 0; }
 .qos-lock-corner-date { font-size: 15pt; font-weight: 500; color: rgba(255,255,255,0.78); text-shadow: 0 1px 8px rgba(0,0,0,0.18); }
 .qos-lock-corner-time { font-size: 62pt; font-weight: 600; color: rgba(255,255,255,0.94); letter-spacing: -1px; text-shadow: 0 2px 14px rgba(0,0,0,0.20); }
+/* 1.17 lock: closer to the reference */
+.unlock-dialog-mode #panel .panel-button.input-source-indicator, #lockDialogGroup .input-source-indicator { width: 0; padding: 0; opacity: 0; }
+.qos-lock-corner-time { font-size: 60pt; font-weight: 600; color: rgba(255,255,255,0.88); }
+.qos-lock-corner-date { font-size: 14pt; font-weight: 400; color: rgba(255,255,255,0.80); }
+.qos-lock-layout-classic .login-dialog-prompt-entry { width: 215px; min-height: 30px; padding: 0 12px; font-size: 11pt;
+  background-color: rgba(30, 50, 60, 0.55); border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; }
+.qos-lock-layout-classic .user-widget-label, .qos-lock-layout-classic .qos-lock-user .user-widget-label { font-size: 11.5pt; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.3); }
+.unlock-dialog .qos-lock-round { width: 56px; height: 56px; background-color: rgba(20, 30, 40, 0.45); border: 1px solid rgba(255,255,255,0.25); }

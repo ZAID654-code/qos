@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.17
+- Lock screen tuned side by side with the reference: same clock and date size, "Enter password" pill size and colour, bigger round settings/power buttons, no keyboard-layout label in the top-right (Wi-Fi + battery % only).
+- Battery percentage shown in the bar.
+
 ## 1.16
 - **Lock screen now matches the reference by default**: date and a big clock in the top-left corner, small avatar + name and a slim password pill with the eye at the bottom centre, settings bottom-left, power bottom-right, wallpaper shown clean. Every Halo/Silk/Tide theme uses it.
 - **Fixed: the clock disappeared** on the top-left lock layouts (Classic, Inverted, Stacked, Text, One). It now always shows, with the minute rolling in.

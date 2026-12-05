@@ -1,4 +1,4 @@
-# QOS Beta 1.16 — turn your Ubuntu into QOS
+# QOS Beta 1.17 — turn your Ubuntu into QOS
 
 Keeps **all your files, apps, Wi-Fi, accounts and Windows dual boot**. No reinstall, no USB.
 
