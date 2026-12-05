@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.14
+- **Fixed: apps that would not close.** Music and Clock kept running hidden after you closed them. Closing now really quits them. Alarms still ring: they are now system timers, so they work with Clock closed and come back after a restart.
+- **Every app with a sidebar gets the QOS split look** — Files, GNOME Settings, Text Editor, Software and more: sidebar and content as two floating rounded cards, big sidebar rows with a blue pill, settings rows as separate cards, window buttons in one white pill, blue accent.
+- **QOS Clock and Calculator replace the GNOME ones** on the taskbar; the duplicates (GNOME Calculator, Clocks, Weather) are hidden from the launcher. Undo brings them back.
+- Checked: Notes, Music, Clock, Calculator, Weather, QOS Settings, QOS Search, Hub and Welcome all open with no errors.
+
 ## 1.13
 - **Music album pages** open with a banner: the album art big on the left over a blurred copy of itself, the album name in capitals, "Contains N songs · Length", and a round play button.
 - **Now Playing and Lyrics sit on the album art**, blurred and dimmed, with white text, a warm highlight on the current lyric line and a dark glass player bar.

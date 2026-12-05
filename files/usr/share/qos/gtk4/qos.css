@@ -125,3 +125,25 @@ switch > slider { border-radius: 999px; }
 /* sidebar: icons a little brighter, rows a little taller like the Lunaria rail */
 .navigation-sidebar > row { min-height: 40px; }
 .navigation-sidebar > row image { opacity: 0.9; }
+
+/* ===================== 1.14: QOS split look for every app with a sidebar (Files, Settings, Text Editor…) =====================
+   The sidebar and the content become two floating rounded cards with a gap between them; selected item = blue pill. */
+window:not(.qos-split) navigation-split-view, window:not(.qos-split) overlay-split-view { background-color: mix(@window_bg_color, @window_fg_color, 0.10); }
+window:not(.qos-split) navigation-split-view > .sidebar-pane, window:not(.qos-split) overlay-split-view > .sidebar-pane {
+  margin: 6px 4px 6px 6px; border-radius: 20px; border: none; background-color: var(--sidebar-bg-color, @window_bg_color);
+  box-shadow: 0 6px 20px alpha(black, 0.16), 0 0 0 1px alpha(currentColor, 0.05); }
+window:not(.qos-split) navigation-split-view > .content-pane, window:not(.qos-split) overlay-split-view > .content-pane {
+  margin: 6px 6px 6px 4px; border-radius: 20px; background-color: @window_bg_color;
+  box-shadow: 0 6px 20px alpha(black, 0.16), 0 0 0 1px alpha(currentColor, 0.05); }
+window:not(.qos-split) .sidebar-pane .top-bar, window:not(.qos-split) .content-pane .top-bar { background: none; box-shadow: none; }
+window:not(.qos-split) .sidebar-pane headerbar, window:not(.qos-split) .content-pane headerbar { background: none; box-shadow: none; border-radius: 20px 20px 0 0; }
+.navigation-sidebar > row { font-size: 15px; padding: 4px 8px; margin: 1px 8px; border-radius: 12px; min-height: 40px; }
+.navigation-sidebar > row:selected { background-color: #2b7cff; color: white; }
+/* window buttons: one white pill, bold dark icons */
+windowcontrols { background-color: #ffffff; box-shadow: 0 2px 8px alpha(black, 0.12), 0 0 0 1px alpha(black, 0.05); padding: 3px 6px; border-spacing: 4px; }
+windowcontrols > button > image { color: #111111; -gtk-icon-size: 16px; }
+@media (prefers-color-scheme: dark) {
+  windowcontrols { background-color: #24314a; box-shadow: 0 2px 8px alpha(black, 0.4); }
+  windowcontrols > button > image { color: #f2f5fb; }
+}
+:root { --accent-bg-color: #2b7cff; --accent-color: #1f6fef; }

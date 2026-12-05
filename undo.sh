@@ -27,3 +27,6 @@ echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (ha
 systemctl --user disable --now qos-update-check.timer >/dev/null 2>&1; rm -f "$HOME/.config/systemd/user/qos-update-check."*
 
 D="$HOME/.config/burn-my-windows/profiles"; rm -f "$D/00-qos.conf"; [ -d "$D.qos-backup" ] && mv "$D.qos-backup"/*.conf "$D/" 2>/dev/null; rmdir "$D.qos-backup" 2>/dev/null
+# QOS Clock/Calculator overrides and alarm timers
+for id in org.gnome.Calculator org.gnome.clocks org.gnome.Weather; do grep -q "^NoDisplay=true" "$HOME/.local/share/applications/$id.desktop" 2>/dev/null && rm -f "$HOME/.local/share/applications/$id.desktop"; done
+for u in $(systemctl --user list-units --all --plain --no-legend "qos-alarm-*" 2>/dev/null | cut -d" " -f1); do systemctl --user stop "$u" >/dev/null 2>&1; done

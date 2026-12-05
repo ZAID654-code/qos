@@ -61,6 +61,29 @@ def load():
 def save(d):
     os.makedirs(os.path.dirname(DATA), exist_ok=True)
     json.dump(d, open(DATA, 'w'))
+    sync_alarms(d)
+
+
+def sync_alarms(d=None):
+    """Alarms are systemd user timers, so they ring with Clock closed (and after a restart: Clock syncs them at login)."""
+    d = d or load()
+    try:
+        out = subprocess.run(['systemctl', '--user', 'list-units', '--all', '--plain', '--no-legend', 'qos-alarm-*'],
+                             capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines():
+            unit = line.split()[0] if line.split() else ''
+            if unit.startswith('qos-alarm-'):
+                subprocess.run(['systemctl', '--user', 'stop', unit], capture_output=True, timeout=5)
+        for i, a in enumerate(d.get('alarms', [])):
+            if not a.get('on'): continue
+            days = ','.join(DAYS[x] for x in a.get('days', []))
+            cal = f"{days + ' ' if days else ''}*-*-* {a['h']:02d}:{a['m']:02d}:00"
+            msg = f"{a.get('name', 'Alarm')} · {a['h']:02d}:{a['m']:02d}"
+            subprocess.run(['systemd-run', '--user', '--quiet', f'--unit=qos-alarm-{i}', f'--on-calendar={cal}', '--timer-property=AccuracySec=1s',
+                            '/bin/sh', '-c', f'notify-send -a Clock -i qos-clock -u critical "{msg}" "Alarm"; canberra-gtk-play -i alarm-clock-elapsed || true'],
+                           capture_output=True, timeout=5)
+    except Exception:
+        pass
 
 
 def notify(title, body):
@@ -104,6 +127,7 @@ class Win(Adw.ApplicationWindow):
         start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer')), 'world')
         i = ['world', 'alarms', 'stop', 'timer'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
         GLib.timeout_add(50, self._tick)
+        sync_alarms(self.d)
 
     def show(self, key):
         self.stack.set_visible_child_name(key)
@@ -265,13 +289,6 @@ class Win(Adw.ApplicationWindow):
             self.t_bar.set_fraction(1 - left / max(1, self.tm_total))
             if left <= 0:
                 self._t_set(self.tm_total); notify('Timer done', f'{self.tm_total // 60} min timer finished'); self.present()
-        key = now.format('%Y%m%d%H%M')
-        if now.get_second() < 2 and key not in self._fired:
-            wd = now.get_day_of_week() - 1
-            for a in self.d['alarms']:
-                if a['on'] and a['h'] == now.get_hour() and a['m'] == now.get_minute() and (not a.get('days') or wd in a['days']):
-                    self._fired.add(key); notify(a.get('name', 'Alarm'), f"{a['h']:02d}:{a['m']:02d}"); self.present()
-                    if not a.get('days'): a['on'] = False; save(self.d); self._fill_alarms()
         return True
 
 
@@ -284,19 +301,17 @@ class App(Adw.Application):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
 
     def do_command_line(self, cl):
+        if '--sync-alarms' in cl.get_arguments(): sync_alarms(); return 0
         self.activate(); return 0
 
     def do_startup(self):
         Adw.Application.do_startup(self)
         d = Gdk.Display.get_default(); qos_split_style(d)
         p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
-        self.hold()  # alarms ring with the window closed
+
 
     def do_activate(self):
-        w = self.get_active_window()
-        if not w:
-            w = Win(self); w.connect('close-request', lambda *_: (w.set_visible(False), True)[1])
-        w.present()
+        (self.get_active_window() or Win(self)).present()
 
 
 if __name__ == '__main__':

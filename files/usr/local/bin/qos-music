@@ -918,8 +918,7 @@ class Win(Adw.ApplicationWindow):
     def _audio_on(self): return self.playing or (self._web is not None and self._web.is_playing_audio())
 
     def _on_close(self, *_):
-        if self._audio_on():
-            self.set_visible(False); self._idle_check(); return True
+        # closing the window really quits (music stops) — no hidden background player
         self._save_state(); self.pl.set_state(Gst.State.NULL); self.get_application().quit(); return False
 
     def _idle_check(self):
@@ -942,7 +941,7 @@ class App(Adw.Application):
         qos_split_style(Gdk.Display.get_default())
         p = Gtk.CssProvider(); p.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(d, p, 800)
-        self.hold()  # keep playing with the window closed
+
 
     def do_activate(self):
         if not self.win: self.win = Win(self)
