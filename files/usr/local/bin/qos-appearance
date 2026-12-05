@@ -327,6 +327,16 @@ KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'app
             'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer'}
 
 
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
 def qos_split_style(display):
     """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
     if not os.path.exists('/usr/share/qos/split.css'): return
@@ -410,6 +420,9 @@ class Win(Adw.ApplicationWindow):
             else 'appearance' if '--appearance' in sys.argv else next((a[2:] for a in sys.argv[1:] if a.startswith('--') and a[2:] in self.keys), 'themes')
         self.goto(start)
 
+    def _hb(self):
+        hb = Adw.HeaderBar(show_end_title_buttons=False); hb.pack_end(qos_winbuttons(self)); return hb
+
     def goto(self, key):
         self.side.select_row(self.side.get_row_at_index(self.keys.index(key)))
 
@@ -478,7 +491,7 @@ class Win(Adw.ApplicationWindow):
         pick.add_prefix(Gtk.Image(icon_name='image-x-generic-symbolic')); pick.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
         pick.connect('activated', lambda *_: self.add_image(then_theme=True)); gd.add(pick)
         page.add(gd)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Themes', child=tv)
 
     def set_hero(self, t):
@@ -510,7 +523,7 @@ class Win(Adw.ApplicationWindow):
             r = Adw.ActionRow(title='More options', subtitle='Open this page in GNOME Settings', activatable=True)
             r.add_suffix(Gtk.Image(icon_name='adw-external-link-symbolic'))
             r.connect('activated', lambda *_: run_bg('gnome-control-center', gnome_panel)); g.add(r); page.add(g)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title=title, child=tv)
 
     def gsw(self, group, title, subtitle, schema, key, invert=False):
@@ -852,7 +865,7 @@ class Win(Adw.ApplicationWindow):
             r.connect('activated', lambda *_a, u=uri: Gio.AppInfo.launch_default_for_uri(u, None)); more.add(r)
         page.add(more)
         foot = Adw.PreferencesGroup(); foot.add(Gtk.Label(label='Made by Zaid', css_classes=['dim-label', 'caption'], margin_top=6)); page.add(foot)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='About QOS', child=tv)
 
     # ---------- search & index (launcher + QOS Search read ~/.config/qos/index.json)
@@ -917,7 +930,7 @@ class Win(Adw.ApplicationWindow):
                 GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, done)
             except GLib.Error: done(0, 1)
         b.connect('clicked', refresh); r.add_suffix(b); mg.add(r); page.add(mg)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Search & Index', child=tv)
 
     # ---------- main page (mirrors Settings › Appearance)
@@ -1008,7 +1021,7 @@ class Win(Adw.ApplicationWindow):
                 b.connect('clicked', lambda _b, pth=path: self.set_wall(pth)); fl.append(b); self.walls[path] = b
             g4.add(fl); page.add(g4)
 
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Appearance', child=tv)
 
     def apply_theme(self, t):
@@ -1156,7 +1169,7 @@ class Win(Adw.ApplicationWindow):
         more = Adw.ActionRow(title='All taskbar settings', activatable=True); more.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
         more.connect('activated', lambda *_: subprocess.Popen(['gnome-extensions', 'prefs', 'dash-to-panel@jderose9.github.com']))
         g2.add(more); page.add(g2)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Taskbar', child=tv)
 
     def set_pos(self, key):
@@ -1220,7 +1233,7 @@ class Win(Adw.ApplicationWindow):
         tw = Adw.ActionRow(title='GNOME Tweaks', activatable=True); tw.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
         tw.connect('activated', lambda *_: subprocess.Popen(['gnome-tweaks'])); gd.add(tw)
         page.add(gd)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Additional Settings', child=tv)
 
     def ui_test_page(self):
@@ -1248,7 +1261,7 @@ class Win(Adw.ApplicationWindow):
         ov = Adw.ToastOverlay(child=page)
         ts.connect('activated', lambda *_: ov.add_toast(Adw.Toast(title='This is a toast', timeout=3))); g3.add(ts)
         page.add(g3)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(ov)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(ov)
         return Adw.NavigationPage(title='Interface test', child=tv)
 
     # ---------- lock screen designer
@@ -1338,7 +1351,7 @@ class Win(Adw.ApplicationWindow):
             b = Gtk.Button(label=label, css_classes=['pill'] + cls); b.connect('clicked', fn); bx.append(b)
         g3.add(bx); page.add(g3)
         self.lock_preview()
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        tv = Adw.ToolbarView(); tv.add_top_bar(self._hb()); tv.set_content(page)
         return Adw.NavigationPage(title='Lock Screen', child=tv)
 
     def lset(self, k, v):

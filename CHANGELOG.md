@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.10
+- Matched Notes to the reference screenshot side by side: lighter panes, bigger card rows, regular-weight titles, big title and meta line, one tool pill (write, history, cover, search, delete) over the cover.
+- Formatting dock: [B I U S] [redo undo] [H1 H2 Aa] pills plus loose f, list, pen and a + menu (checklist, date, cover, pin, export), all on one soft shadowed bar.
+- New window buttons in every QOS app: − ❐ ✕ in one white pill (drawn by QOS, so they look the same everywhere).
+- Bigger, darker header icons; Music song titles in regular weight.
+
 ## 1.09
 - **Closer to the screenshots, everywhere.**
 - Notes: the tool pill and window buttons float over the cover picture; formatting dock is separate white pills (B I U S · redo undo · H1 H2 Aa · f · list · pen · +); blue circle on the active tool.

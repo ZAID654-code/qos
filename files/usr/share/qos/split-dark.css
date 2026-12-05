@@ -9,3 +9,4 @@
 .qs-pane windowcontrols button image, .qs-tools button image, .qs-dock button label, .qs-dock button image { color: #f2f5fb; }
 .qs-nav row:hover, .qs-tools button:hover, .qs-dock button:hover { background: rgba(255, 255, 255, 0.07); }
 .qs-pill.blue { background-color: #2b7cff; }
+.qs-winbtns button image, .qs-pane headerbar button.circular image, .qs-pane headerbar button.flat image { color: #f2f5fb; }

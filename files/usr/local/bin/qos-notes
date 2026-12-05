@@ -11,17 +11,19 @@ TAGS = ('bold', 'italic', 'underline', 'strike', 'h1', 'h2', 'big', 'mono', 'mar
 
 CSS = '''
 .qn-emoji { font-size: 19px; min-width: 28px; }
-.qn-rtitle { font-weight: 600; font-size: 15px; }
-.qn-prev { opacity: 0.6; font-size: 0.9em; }
-.qn-trash { padding: 11px 14px; }
+.qn-rtitle { font-weight: 500; font-size: 16px; }
+.qn-prev { opacity: 0.6; font-size: 14px; }
+.qn-plus { border-radius: 999px; }
+.qn-plus > button { background: none; min-width: 34px; min-height: 34px; }
+.qn-trash { padding: 13px 16px; font-size: 16px; font-weight: 400; }
 .qn-trash:checked { box-shadow: 0 0 0 2px @accent_bg_color; background: @qs_card; color: @window_fg_color; }
 .qn-cover { border-radius: 16px; }
 .qs-pane > overlay > headerbar, overlay.qs-pane > headerbar { background: none; }
-.qn-emoji-btn { font-size: 26px; padding: 0 4px; min-height: 40px; }
-.qn-title { font-size: 26px; font-weight: 800; background: none; border: none; box-shadow: none; outline: none; padding-left: 2px; }
-.qn-text { background: transparent; font-size: 15px; }
+.qn-emoji-btn { font-size: 30px; padding: 0 4px; min-height: 40px; }
+.qn-title { font-size: 30px; font-weight: 500; background: none; border: none; box-shadow: none; outline: none; padding-left: 2px; }
+.qn-text { background: transparent; font-size: 17px; }
 .qn-text text { background: transparent; }
-.qn-meta { opacity: 0.55; font-size: 0.95em; margin: 0 24px 4px 26px; }
+.qn-meta { opacity: 0.55; font-size: 16px; margin: 0 24px 4px 26px; }
 .qn-empty { opacity: 0.6; }
 '''
 
@@ -37,6 +39,16 @@ def ago(t):
     days = d // 86400
     if days < 7: return f'{days} day{"s" if days > 1 else ""} ago'
     return time.strftime('%d %b %Y', time.localtime(t))
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
 
 
 def qos_split_style(display):
@@ -179,19 +191,26 @@ class Win(Adw.ApplicationWindow):
         ibtn(g, 'edit-undo-symbolic', 'Undo (Ctrl+Z)', lambda *_: self.buf.undo())
         g = group()
         tbtn(g, 'h1', 'Heading 1 (Ctrl+1)', '<b>H1</b>'); tbtn(g, 'h2', 'Heading 2 (Ctrl+2)', '<b>H2</b>'); tbtn(g, 'big', 'Bigger text', '<b>Aa</b>')
-        tbtn(group(), 'mono', 'Code', '<b><tt>f</tt></b>')
-        ibtn(group(), 'view-list-bullet-symbolic', 'Bullet list', self._bullet)
-        tbtn(group(), 'mark', 'Highlight', '✎')
-        ibtn(group(), 'list-add-symbolic', 'Checklist item', self._check)
+        loose = Gtk.Box(spacing=2, css_classes=['qs-loose']); self.tools.append(loose)
+        tbtn(loose, 'mono', 'Code', '<span size="large"><b>f</b></span>')
+        ibtn(loose, 'view-list-bullet-symbolic', 'Bullet list', self._bullet)
+        tbtn(loose, 'mark', 'Highlight', '<span size="large">✎</span>')
+        plus = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text='More', css_classes=['qn-plus'])
+        pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
+        for lab, fn in (('Checklist item', self._check), ('Today’s date', self._date), ('Cover picture', self._cover_menu),
+                        ('Pin to top', lambda *_: self.pin_btn.set_active(not self.pin_btn.get_active())), ('Export as Markdown', self._export)):
+            it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
+            it.connect('clicked', lambda _b, fn=fn: (pop.popdown(), fn(None))); pv.append(it)
+        pop.set_child(pv); plus.set_popover(pop); loose.append(plus)
 
         ov = Gtk.Overlay(child=esc); ov.add_overlay(self.tools)
 
-        eh = Adw.HeaderBar(show_start_title_buttons=False)
+        eh = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
         eh.set_title_widget(Gtk.Label())
         tools = Gtk.Box(spacing=2, css_classes=['qs-tools'])
         self.edit_btn = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Write', css_classes=['on'])
         self.edit_btn.connect('clicked', lambda *_: self.text.grab_focus())
-        hist = Gtk.Button(icon_name='document-revert-symbolic', tooltip_text='Undo last change')
+        hist = Gtk.Button(icon_name='document-open-recent-symbolic', tooltip_text='Undo last change')
         hist.connect('clicked', lambda *_: self.buf.undo())
         covb = Gtk.Button(icon_name='image-x-generic-symbolic', tooltip_text='Cover picture')
         covb.connect('clicked', self._cover_menu)
@@ -203,10 +222,9 @@ class Win(Adw.ApplicationWindow):
         exp.connect('clicked', self._export)
         self.del_btn = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text='Move to Trash (Ctrl+Delete)')
         self.del_btn.connect('clicked', lambda *_: self.delete())
+        covb.set_icon_name('view-fullscreen-symbolic'); covb.set_tooltip_text('Cover picture')
         for w in (self.edit_btn, hist, covb, find, self.del_btn): tools.append(w)
-        more = Gtk.Box(spacing=2, css_classes=['qs-tools'])
-        for w in (self.pin_btn, exp): more.append(w)
-        eh.pack_start(tools); eh.pack_start(more)
+        eh.pack_start(tools); eh.pack_end(qos_winbuttons(self))
         self.restore_btn = Gtk.Button(label='Restore', css_classes=['suggested-action', 'pill'], visible=False)
         self.restore_btn.connect('clicked', lambda *_: self.restore())
         eh.pack_start(self.restore_btn)
@@ -238,7 +256,7 @@ class Win(Adw.ApplicationWindow):
     def _search_on(self):
         self.search.set_visible(True); self.search.grab_focus()
 
-    def _cover_menu(self, btn):
+    def _cover_menu(self, *_a):
         if not self.cur: return
         if self.cur.get('cover'): self._clear_cover()
         else: self._pick_cover()
@@ -397,9 +415,9 @@ class Win(Adw.ApplicationWindow):
         it = self.buf.get_iter_at_mark(self.buf.get_insert()); it.set_line_offset(0)
         self.buf.insert(it, pre); self.text.grab_focus()
 
-    def _bullet(self, *_): self._line_prefix('•  ')
-    def _check(self, *_): self._line_prefix('☐  ')
-    def _date(self, *_): self.buf.insert_at_cursor(time.strftime('%A, %d %B %Y')); self.text.grab_focus()
+    def _bullet(self, *_a): self._line_prefix('•  ')
+    def _check(self, *_a): self._line_prefix('☐  ')
+    def _date(self, *_a): self.buf.insert_at_cursor(time.strftime('%A, %d %B %Y')); self.text.grab_focus()
 
     # ---------- actions
     def new_note(self):
@@ -449,7 +467,7 @@ class Win(Adw.ApplicationWindow):
     def _clear_cover(self, *_a):
         if self.cur: self.cur['cover'] = ''; self.store.save(self.cur); self._cover('')
 
-    def _export(self, *_):
+    def _export(self, *_a):
         if not self.cur: return
         self.flush()
         name = re.sub(r'[^\w\- ]', '', self.cur.get('title') or 'Untitled').strip() or 'Untitled'

@@ -31,7 +31,7 @@ CSS = '''
 .qm-list row:hover, .qm-list row.playing { border-radius: 12px; }
 .qm-list row.playing { background: alpha(@accent_bg_color, 0.16); }
 .qm-list row.playing .qm-t { color: @accent_color; }
-.qm-t { font-weight: 650; }
+.qm-t { font-weight: 500; font-size: 15px; }
 .qm-dim { opacity: 0.55; font-size: 0.9em; }
 .qm-num { opacity: 0.45; font-feature-settings: "tnum"; min-width: 26px; }
 .qm-art { border-radius: 10px; }
@@ -64,6 +64,16 @@ def h(s): return hashlib.md5(s.encode('utf-8', 'ignore')).hexdigest()[:16]
 
 
 # ---------------------------------------------------------------- library
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
 def qos_split_style(display):
     """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
     if not os.path.exists('/usr/share/qos/split.css'): return
@@ -369,7 +379,7 @@ class Win(Adw.ApplicationWindow):
         self.stack.add_named(self._build_lyrics(), 'lyrics')
         self.stream_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); self.stack.add_named(self.stream_box, 'stream')
 
-        mh = Adw.HeaderBar(show_start_title_buttons=False); self.mtitle = Adw.WindowTitle(title='Songs'); mh.set_title_widget(self.mtitle)
+        mh = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False); mh.pack_end(qos_winbuttons(self)); self.mtitle = Adw.WindowTitle(title='Songs'); mh.set_title_widget(self.mtitle)
         self.back = Gtk.Button(icon_name='go-previous-symbolic', visible=False, css_classes=['flat', 'circular']); self.back.connect('clicked', lambda *_: self._go_back())
         rescan = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Look for new songs', css_classes=['flat', 'circular'])
         rescan.connect('clicked', lambda *_: self.rescan(True))
