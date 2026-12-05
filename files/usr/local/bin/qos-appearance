@@ -34,7 +34,7 @@ THEMES = [
     {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': False},
     {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': False},
 ]
-LOCK_DEFAULT = {'size': 60, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': False, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': False}
+LOCK_DEFAULT = {'size': 60, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': False, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': False, 'background': 'rain'}
 LAYOUTS = [('qos', 'QOS'), ('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
 WORDS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven']
@@ -1315,6 +1315,12 @@ class Win(Adw.ApplicationWindow):
             self.font_btns[fam] = b; font_box.append(b)
         gl.add(font_box)
         page.add(gl)
+        gb = Adw.PreferencesGroup(title='Background')
+        rs = Adw.SwitchRow(title='Rain scene', subtitle='3D raindrops, clouds and stars falling behind the clock. Off: your wallpaper',
+                           active=self.lock.get('background', 'rain') == 'rain')
+        rs.add_prefix(Gtk.Image(icon_name='weather-showers-symbolic'))
+        rs.connect('notify::active', lambda r, _p: self.lset('background', 'rain' if r.get_active() else 'wallpaper'))
+        gb.add(rs); page.add(gb)
 
         gq = Adw.PreferencesGroup(title='QOS layout', description='Only for the QOS layout')
         cs = Adw.ComboRow(title='Clock style', model=Gtk.StringList.new(['Thin', 'Bold', 'Glass']))

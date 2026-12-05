@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.24
+- **The rain scene from the reference**, live on the lock screen: soft 3D capsule raindrops falling on a slant in three depths (far ones out of focus), puffy clouds drifting, thin rain streaks and twinkling stars on a deep blue night. ~30 fps, only while the lock screen is showing. On by default; QOS Settings › Lock Screen › Background › Rain scene turns it off (your wallpaper comes back).
+- **Weather uses the same rain** when it rains.
+
 ## 1.23
 - Updating now rebuilds your theme colours, so the new reference look (navy notifications, bar, quick settings, launcher) shows right away. Your wallpaper and choices stay.
 - Full check: all 13 QOS app pages open with no errors; the shell (desktop, quick settings, calendar, launcher, notifications, volume pop-up, overview, app grid, lock and unlock) runs with no errors.

@@ -12,6 +12,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
+import {RainSky} from './rain.js';
 
 const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick, with a small overshoot
 const SETTLE = Clutter.AnimationMode.EASE_OUT_QUINT;  // for things that should glide to rest
@@ -210,6 +211,14 @@ export default class QosMotion extends Extension {
                 sharpen();
                 d._backgroundGroup?.connect('child-added', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { sharpen(); return GLib.SOURCE_REMOVE; }));
                 GLib.timeout_add(GLib.PRIORITY_DEFAULT, 400, () => { sharpen(); return GLib.SOURCE_REMOVE; });
+            });
+
+            // 1b. the QOS rain scene behind everything (QOS Settings › Lock Screen › Background: Rain / Wallpaper)
+            if ((cfg.background ?? 'rain') === 'rain') guard('lock rain', () => {
+                const m = mon();
+                const rain = new RainSky({x: m.x, y: m.y, width: m.width, height: m.height});
+                if (d._backgroundGroup) d.insert_child_above(rain, d._backgroundGroup); else d.insert_child_at_index(rain, 0);
+                rain.opacity = 0; rain.ease({opacity: 255, duration: 700, mode: SETTLE});
             });
 
             // 2. clock top-left, always visible
