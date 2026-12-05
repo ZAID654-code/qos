@@ -669,12 +669,15 @@ class Win(Adw.ApplicationWindow):
     # ---- shortcuts
     def keys_page(self):
         page = Adw.PreferencesPage()
-        for gname, items in (('QOS', [('Alt+Space', 'Launcher with app and file search'), ('Super+Shift+T', 'Copy text from the screen'),
-                                       ('Super+Shift+C', 'Pick a colour'), ('Super+Shift+F', 'Focus mode'), ('Super+Alt+P', 'Pomodoro timer'),
-                                       ('Super+T', 'Keep a window on top'), ('Super+F', 'Index: find any file')]),
-                             ('Everyday', [('Super', 'Overview'), ('Super+L', 'Lock the screen'), ('Print', 'Screenshot'),
+        for gname, items in (('QOS', [('Super+/', 'This list of shortcuts'), ('Super+I', 'QOS Settings'), ('Alt+Space', 'Index: find any file'),
+                                       ('Super+Shift+T', 'Copy text from the screen'), ('Super+Shift+C', 'Pick a colour from the screen'),
+                                       ('Super+Shift+F', 'Focus mode'), ('Super+Alt+P', 'Pomodoro timer'), ('Super+Alt+D', 'Light or dark'),
+                                       ('Super+Alt+W', 'Next wallpaper'), ('Super+Alt+V', 'Volume per app'), ('Super+T', 'Keep a window on top')]),
+                             ('Everyday', [('Super', 'Overview'), ('Super+A', 'All apps'), ('Super+L', 'Lock the screen'), ('Print', 'Screenshot'),
                                            ('Super+Left / Right', 'Snap a window to one half'), ('Super+Up', 'Maximise'), ('Alt+Tab', 'Switch windows'),
-                                           ('Ctrl+Alt+T', 'Terminal')])):
+                                           ('Ctrl+Alt+T', 'Terminal'), ('Ctrl+Alt+Left / Right', 'Switch workspace')]),
+                             ('In the launcher', [('12*(3+4)', 'Type a sum: the answer appears, click to copy'), ('5 km to mi', 'Convert units: length, weight, temperature, data, time, speed'),
+                                                  ('any words', 'Apps, then your files, then "Search the web"')])):
             g = Adw.PreferencesGroup(title=gname)
             for k, d in items:
                 r = Adw.ActionRow(title=d)

@@ -280,6 +280,8 @@ qos_toolkit(){
   qos_kb qos-dark "Light or dark" "qos dark" "<Super><Alt>d"
   qos_kb qos-wall "Next wallpaper" "qos wallpaper" "<Super><Alt>w"
   qos_kb qos-mixer "Volume per app" "pavucontrol" "<Super><Alt>v"
+  qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
+  gsettings set org.gnome.settings-daemon.plugins.media-keys control-center "[]" 2>/dev/null
   gsettings set org.gnome.desktop.wm.keybindings always-on-top "['<Super>t']" 2>/dev/null
   gsettings set org.gnome.desktop.peripherals.touchpad tap-to-click true 2>/dev/null
   gsettings set org.gnome.desktop.interface show-battery-percentage true 2>/dev/null
@@ -321,6 +323,9 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lunaria-v4" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v4 >> "$STATE/known-extensions"; qos_lunaria4; fi
   if ! grep -qx "silk-v1" "$STATE/known-extensions" 2>/dev/null; then echo silk-v1 >> "$STATE/known-extensions"; qos_silk; fi
   if ! grep -qx "halo-v1" "$STATE/known-extensions" 2>/dev/null; then echo halo-v1 >> "$STATE/known-extensions"; qos_halo; fi
+  if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
+    qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
+    gsettings set org.gnome.settings-daemon.plugins.media-keys control-center "[]" 2>/dev/null; ok "Super+/ shows every shortcut · Super+I opens QOS Settings"; fi
   if ! grep -qx "lite-v1" "$STATE/known-extensions" 2>/dev/null; then echo lite-v1 >> "$STATE/known-extensions"; qos_lite; fi
   if ! grep -qx "beta-1" "$STATE/known-extensions" 2>/dev/null; then echo beta-1 >> "$STATE/known-extensions"; rm -f "$HOME/.config/qos-welcome-done"; ok "QOS Beta 1"; fi
   ok "Updated QOS files and apps"
@@ -357,7 +362,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions

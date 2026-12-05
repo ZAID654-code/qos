@@ -9,6 +9,10 @@
 - Taskbar: app icons animate on launch and when switching apps.
 - The gear button in quick settings now opens **QOS Settings**.
 - **Launcher answers**: type a sum (`12*(3+4)`, `2^10`, `15%`) and get the result, click to copy; when no app matches, "Search the web" opens your browser.
+- **Unit conversion** in the launcher: `5 km to mi`, `70 f to c`, `2 gb to mb`, `90 min to h`, `100 kmh to mph`, `3 kg to lb`.
+- **Overview in QOS glass**: glass search pill, app icons lift onto glass cards, glass search results, rounded workspaces, window titles in pills.
+- **Super+/** shows every shortcut, **Super+I** opens QOS Settings. The Shortcuts page now lists exactly what each key does.
+- People without a picture get a QOS gradient circle on the lock and login screens.
 - **Lock screen now playing**: the song and artist with previous / play-pause / next, in a glass pill under the clock.
 
 ## New in Beta 1: real animations

@@ -35,6 +35,30 @@ function frost(actor, shaderPath) {
     } catch (e) { console.warn('QOS launcher glass: ' + e.message); }
 }
 
+// unit conversion: "5 km to mi", "70 f in c", "2 gb to mb", "90 min to h"
+const UNITS = {
+    mm: ['len', 0.001], cm: ['len', 0.01], m: ['len', 1], km: ['len', 1000], in: ['len', 0.0254], ft: ['len', 0.3048], yd: ['len', 0.9144], mi: ['len', 1609.344],
+    mg: ['mass', 1e-6], g: ['mass', 0.001], kg: ['mass', 1], t: ['mass', 1000], oz: ['mass', 0.028349523], lb: ['mass', 0.45359237],
+    ml: ['vol', 0.001], l: ['vol', 1], gal: ['vol', 3.785411784], cup: ['vol', 0.2365882],
+    b: ['data', 1], kb: ['data', 1e3], mb: ['data', 1e6], gb: ['data', 1e9], tb: ['data', 1e12],
+    s: ['time', 1], sec: ['time', 1], min: ['time', 60], h: ['time', 3600], hr: ['time', 3600], day: ['time', 86400], days: ['time', 86400], week: ['time', 604800],
+    kmh: ['speed', 1 / 3.6], mph: ['speed', 0.44704], ms: ['speed', 1],
+    c: ['temp'], f: ['temp'], k: ['temp'],
+};
+function convert(src) {
+    const m = /^\s*(-?[\d.,]+)\s*([a-z/]+)\s+(?:to|in|=|->)\s+([a-z/]+)\s*$/i.exec(src);
+    if (!m) return null;
+    const v = parseFloat(m[1].replace(',', '.')), a = m[2].toLowerCase().replace('/', ''), b = m[3].toLowerCase().replace('/', '');
+    const ua = UNITS[a], ub = UNITS[b];
+    if (!ua || !ub || ua[0] !== ub[0] || !Number.isFinite(v)) return null;
+    let r;
+    if (ua[0] === 'temp') {
+        const toK = {c: x => x + 273.15, f: x => (x - 32) * 5 / 9 + 273.15, k: x => x}[a](v);
+        r = {c: toK - 273.15, f: (toK - 273.15) * 9 / 5 + 32, k: toK}[b];
+    } else r = v * ua[1] / ub[1];
+    return {value: Math.abs(r) >= 1 ? Math.round(r * 100) / 100 : Math.round(r * 1e6) / 1e6, unit: ({c: '°C', f: '°F', k: 'K'})[b] ?? m[3]};
+}
+
 function calc(src) {
     const s = src.replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
     if (!/^[-+*/%^().0-9]+$/.test(s) || !/[-+*/%^]/.test(s.replace(/^-/, '')) || !/\d/.test(s)) return null;
@@ -186,7 +210,15 @@ class Launcher {
                 Main.notify('Copied', txt); this.close();
             }, true);
         }
-        if (noApps && raw.length >= 2 && v === null) {
+        const cv = v === null ? convert(raw) : null;
+        if (cv) {
+            const txt = `${cv.value} ${cv.unit}`;
+            row('accessories-calculator-symbolic', `= ${txt}`, 'Click to copy', () => {
+                St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, String(cv.value));
+                Main.notify('Copied', txt); this.close();
+            }, true);
+        }
+        if (noApps && raw.length >= 2 && v === null && !cv) {
             row('web-browser-symbolic', `Search the web for "${raw}"`, 'Opens in your browser', () => {
                 this.close();
                 try { Gio.AppInfo.launch_default_for_uri('https://duckduckgo.com/?q=' + encodeURIComponent(raw), global.create_app_launch_context(0, -1)); } catch (e) { logError(e); }

@@ -347,3 +347,40 @@
 .qos-lock-media-btn { border-radius: 999px; padding: 7px; color: #ffffff; }
 .qos-lock-media-btn:hover { background-color: rgba(255,255,255,0.14); }
 .qos-lock-media-btn:active { background-color: rgba(255,255,255,0.24); }
+
+/* ================================================================ OVERVIEW (Super key): QOS glass everywhere */
+#overview .search-entry, .search-entry {
+  min-height: 40px; padding: 0 18px; border-radius: 999px; width: 380px;
+  background-color: rgba(255,255,255,0.10); color: #ffffff;
+  border: 1px solid rgba(255,255,255,0.14); border-top-color: rgba(255,255,255,0.30);
+  box-shadow: 0 10px 30px rgba(0,0,0,0.25); transition-duration: 200ms;
+}
+.search-entry:focus { background-color: rgba(255,255,255,0.16); border-color: rgba(125,180,255,0.70); width: 460px; }
+.search-entry .search-entry-icon { icon-size: 16px; color: rgba(255,255,255,0.75); }
+/* app grid: each icon lifts onto a glass card when you point at it */
+.app-well-app .overview-icon, .grid-search-result .overview-icon, .app-folder .overview-icon { border-radius: 22px; padding: 10px; transition-duration: 180ms; }
+.app-well-app:hover .overview-icon, .grid-search-result:hover .overview-icon, .app-folder:hover .overview-icon,
+.app-well-app:focus .overview-icon, .grid-search-result:focus .overview-icon, .app-folder:focus .overview-icon {
+  background-color: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.12); border-top-color: rgba(255,255,255,0.28);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.28); }
+.app-well-app:active .overview-icon, .grid-search-result:active .overview-icon { background-color: rgba(255,255,255,0.20); }
+.app-folder .overview-icon { background-color: rgba(255,255,255,0.08); }
+.overview-icon-label, .app-well-app .overview-icon-label { font-weight: 600; text-shadow: 0 1px 6px rgba(0,0,0,0.45); }
+.page-indicator .page-indicator-icon { background-color: rgba(255,255,255,0.35); border-radius: 999px; }
+.page-indicator:checked .page-indicator-icon { background-color: #ffffff; }
+/* workspaces */
+.workspace-thumbnail { border-radius: 14px; }
+.workspace-thumbnail-indicator { border: 3px solid rgba(125,180,255,0.95); border-radius: 16px; padding: 3px; }
+.window-caption { border-radius: 999px; padding: 4px 12px; font-weight: 700; background-color: rgba(14,18,30,0.75); border: 1px solid rgba(255,255,255,0.14); }
+.window-close { background-color: rgba(14,18,30,0.85); border: 1px solid rgba(255,255,255,0.20); color: #ffffff; border-radius: 999px; }
+.window-close:hover { background-color: #e5484d; }
+/* search results */
+.search-section-content { border-radius: 22px; background-color: rgba(18,24,38,0.62); border: 1px solid rgba(255,255,255,0.10); border-top-color: rgba(255,255,255,0.24);
+  box-shadow: 0 14px 40px rgba(0,0,0,0.30); padding: 10px; }
+.list-search-result { border-radius: 14px; padding: 8px 12px; }
+.list-search-result:hover, .list-search-result:focus, .list-search-result:selected { background-color: rgba(255,255,255,0.12); }
+.list-search-result .list-search-result-title { font-weight: 700; }
+.search-statustext { font-size: 13pt; font-weight: 700; color: rgba(255,255,255,0.70); }
+/* lock + login: a person without a picture gets a QOS gradient circle instead of an empty ring */
+.unlock-dialog .user-icon, .login-dialog .user-icon { background-color: rgba(125,140,255,0.35); color: #ffffff; border-radius: 999px; }
+.unlock-dialog .user-icon StIcon, .login-dialog .user-icon StIcon { color: #ffffff; }
