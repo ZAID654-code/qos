@@ -243,7 +243,7 @@
 
 /* LunariaOS-style lock: one row user, slim password pill, round corner buttons */
 .unlock-dialog .qos-lock-user { spacing: 10px; }
-.unlock-dialog .qos-lock-user .user-icon { icon-size: 30px; border-width: 2px; }
+.unlock-dialog .qos-lock-user .user-icon { icon-size: 52px; border-width: 2px; }
 .unlock-dialog .qos-lock-user .user-widget-label { font-size: 14pt; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,0.35); }
 .unlock-dialog .login-dialog-prompt-entry { width: 300px; min-height: 36px; padding: 4px 18px; border-radius: 999px;
   background-color: rgba(20,28,40,0.28); border: 1px solid rgba(255,255,255,0.40); color: #ffffff; font-size: 11pt; }
@@ -384,3 +384,17 @@
 /* lock + login: a person without a picture gets a QOS gradient circle instead of an empty ring */
 .unlock-dialog .user-icon, .login-dialog .user-icon { background-color: rgba(125,140,255,0.35); color: #ffffff; border-radius: 999px; }
 .unlock-dialog .user-icon StIcon, .login-dialog .user-icon StIcon { color: #ffffff; }
+
+/* 1.13 sign-in pill like the reference: dark glass capsule, big dots, eye button, bold name next to the avatar */
+.unlock-dialog .login-dialog-prompt-entry, .unlock-dialog .qos-signin-card .login-dialog-prompt-entry,
+.qos-lock-layout-centered .login-dialog-prompt-entry {
+  width: 340px; min-height: 50px; padding: 6px 22px; border-radius: 999px;
+  background-color: rgba(10, 20, 40, 0.72); border: 1px solid rgba(255,255,255,0.10); border-top-color: rgba(255,255,255,0.18);
+  color: #ffffff; font-size: 20pt; caret-color: #ffffff; box-shadow: 0 10px 28px rgba(0,0,0,0.35); }
+.unlock-dialog .login-dialog-prompt-entry:focus { background-color: rgba(10, 20, 40, 0.80); border-color: rgba(255,255,255,0.22); }
+.unlock-dialog .login-dialog-prompt-entry StLabel.hint-text { font-size: 11pt; color: rgba(255,255,255,0.45); }
+.unlock-dialog .login-dialog-prompt-entry .peek-password, .unlock-dialog .login-dialog-prompt-entry StIcon { icon-size: 22px; color: #ffffff; }
+.unlock-dialog .user-widget-label, .unlock-dialog .qos-lock-user .user-widget-label { font-size: 20pt; font-weight: 800; color: #ffffff; text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+
+.unlock-dialog .qos-signin-card { background-color: transparent; background-gradient-direction: none; border: none; box-shadow: none; padding: 0; }
+.unlock-dialog .user-icon { border-radius: 999px; }

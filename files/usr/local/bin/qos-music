@@ -43,6 +43,20 @@ CSS = '''
 .qm-play { min-width: 44px; min-height: 44px; background: @accent_bg_color; color: @accent_fg_color; box-shadow: 0 6px 18px alpha(@accent_bg_color, 0.45); }
 .qm-bar button:checked { color: @accent_color; background: alpha(@accent_bg_color, 0.14); }
 .qm-time { font-feature-settings: "tnum"; opacity: 0.6; font-size: 0.85em; min-width: 40px; }
+.qm-backdrop { filter: blur(40px) brightness(0.45) saturate(1.4); transform: scale(1.25); }
+.qm-dark .qm-now-t, .qm-dark .qm-now-a, .qm-dark .qm-dim, .qm-dark .qm-static, .qm-dark .qm-line { color: white; }
+.qm-dark .qm-line.cur { color: #ffb08a; }
+.qm-dark headerbar, .qm-dark headerbar label, .qm-dark headerbar button image { color: white; }
+.qm-dark .qs-winbtns button image { color: #111; }
+.qm-dark .qm-bar { background: rgba(0,0,0,0.28); box-shadow: 0 0 0 1px rgba(255,255,255,0.08); }
+.qm-dark .qm-time { color: rgba(255,255,255,0.8); }
+.qm-dark .qm-bar label, .qm-dark .qm-bar button image { color: white; }
+.qm-banner { border-radius: 18px; }
+.qm-banner-bg { filter: blur(24px) brightness(0.62) saturate(1.3); transform: scale(1.3); }
+.qm-btitle { color: white; font-size: 24px; font-weight: 600; letter-spacing: 0.5px; }
+.qm-bcap { color: rgba(255,255,255,0.6); font-size: 10px; font-weight: 600; letter-spacing: 1px; }
+.qm-bval { color: white; font-size: 13px; font-weight: 500; }
+.qm-bplay { min-width: 44px; min-height: 44px; background: rgba(255,255,255,0.9); color: #111; }
 .qm-now-t { font-size: 28px; font-weight: 800; }
 .qm-now-a { font-size: 16px; opacity: 0.65; }
 .qm-bigart { border-radius: 26px; box-shadow: 0 30px 60px alpha(black, 0.35); }
@@ -384,11 +398,14 @@ class Win(Adw.ApplicationWindow):
         rescan = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Look for new songs', css_classes=['flat', 'circular'])
         rescan.connect('clicked', lambda *_: self.rescan(True))
         mh.pack_start(self.back); mh.pack_start(rescan)
-        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, css_classes=['qs-pane'])
+        self.backdrop = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True, css_classes=['qm-backdrop'], visible=False)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        self.main = Gtk.Overlay(child=self.backdrop, css_classes=['qs-pane'], overflow=Gtk.Overflow.HIDDEN, hexpand=True)
+        self.main.add_overlay(main); self.main.set_measure_overlay(main, True)
         self.toast = Adw.ToastOverlay(child=self.stack, vexpand=True)
         main.append(mh); main.append(self.toast); main.append(self._build_bar())
 
-        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(self.main)
         self.set_content(root)
 
         kc = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
@@ -444,8 +461,8 @@ class Win(Adw.ApplicationWindow):
             self.prev_page = self.page if self.page not in ('now', 'lyrics') else getattr(self, 'prev_page', 'songs')
             self.page = key; self.back.set_visible(True)
             self.mtitle.set_title('Lyrics' if key == 'lyrics' else 'Now Playing'); self.mtitle.set_subtitle('')
-            self.stack.set_visible_child_name(key); self.lyr_btn.set_active(key == 'lyrics'); return
-        self.page = key; self.back.set_visible(False); self.lyr_btn.set_active(False)
+            self.stack.set_visible_child_name(key); self.lyr_btn.set_active(key == 'lyrics'); self._dark(True); return
+        self.page = key; self.back.set_visible(False); self.lyr_btn.set_active(False); self._dark(False)
         S = self.lib.songs
         if key == 'stream': return self._stream()
         if key == 'songs': self._list('Songs', self._filter(self.songs_sorted(S)), sortable=True)
@@ -512,10 +529,24 @@ class Win(Adw.ApplicationWindow):
         tot = sum(s.get('dur', 0) for s in songs)
         dur = f'{int(tot // 3600)}:{int(tot % 3600 // 60):02d}:{int(tot % 60):02d}' if tot >= 3600 else fmt(tot)
         self.mtitle.set_subtitle(f'{len(songs)} songs · {dur}')
+        banner = None
         if header_art:
-            head.append(art_widget(header_art, 120))
-            hv.append(Gtk.Label(label=title, xalign=0, css_classes=['qm-h'], ellipsize=Pango.EllipsizeMode.END))
-            hv.append(Gtk.Label(label=f'{songs[0]["artist"]} · {len(songs)} songs · {dur}', xalign=0, css_classes=['qm-sub']))
+            banner = Gtk.Overlay(css_classes=['qm-banner'], overflow=Gtk.Overflow.HIDDEN, margin_start=14, margin_end=14, margin_bottom=10, height_request=150)
+            bg = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True, css_classes=['qm-banner-bg'])
+            if header_art.get('art') and texture(header_art['art'], 120): bg.set_paintable(texture(header_art['art'], 120))
+            banner.set_child(Gtk.Box(height_request=150)); banner.add_overlay(bg)
+            row = Gtk.Box(spacing=18, margin_start=16, margin_end=16, valign=Gtk.Align.CENTER)
+            row.append(art_widget(header_art, 116))
+            bv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER, hexpand=True)
+            bv.append(Gtk.Label(label=title.upper(), xalign=0, css_classes=['qm-btitle'], ellipsize=Pango.EllipsizeMode.END))
+            meta = Gtk.Box(spacing=18)
+            for cap, val in (('CONTAINS', f'{len(songs)} SONGS'), ('LENGTH', dur)):
+                c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); c.append(Gtk.Label(label=cap, xalign=0, css_classes=['qm-bcap']))
+                c.append(Gtk.Label(label=val, xalign=0, css_classes=['qm-bval'])); meta.append(c)
+            bv.append(meta); row.append(bv)
+            bp = Gtk.Button(icon_name='media-playback-start-symbolic', css_classes=['circular', 'qm-bplay'], valign=Gtk.Align.CENTER)
+            bp.connect('clicked', lambda *_: self.play_list(songs, 0, shuffle=False)); row.append(bp)
+            banner.add_overlay(row)
         btns = Gtk.Box(spacing=8)
         pb = Gtk.Button(css_classes=['qs-pill', 'blue']); pb.set_child(Adw.ButtonContent(icon_name='media-playback-start-symbolic', label='Play'))
         pb.connect('clicked', lambda *_: self.play_list(songs, 0, shuffle=False))
@@ -534,7 +565,9 @@ class Win(Adw.ApplicationWindow):
             pop.set_child(pv); mb.set_popover(pop); btns.append(mb)
         if queue:
             cb = Gtk.Button(label='Clear', css_classes=['qs-pill']); cb.connect('clicked', lambda *_: self._clear_queue()); btns.append(cb)
-        hv.append(btns); head.append(hv); box.append(head)
+        hv.append(btns); head.append(hv)
+        if banner: banner.set_vexpand(False); banner.set_valign(Gtk.Align.START); box.append(banner)
+        box.append(head)
 
         lb = Gtk.ListBox(css_classes=['qm-list'], selection_mode=Gtk.SelectionMode.NONE)
         self.rows = {}
@@ -747,8 +780,18 @@ class Win(Adw.ApplicationWindow):
         find_lyrics(s, lambda sy, pl, s=s: self._set_lyrics(s, sy, pl))
         self.mpris.changed('Metadata', 'PlaybackStatus')
 
+    def _dark(self, on):
+        """Now Playing and Lyrics sit on the album art, blurred and dimmed, with light text."""
+        has = bool(self.cur and self.cur.get('art'))
+        self.backdrop.set_visible(on and has)
+        (self.main.add_css_class if on and has else self.main.remove_css_class)('qm-dark')
+
     def _now_ui(self, old):
         s = self.cur
+        if s.get('art'):
+            t = texture(s['art'], 300)
+            if t: self.backdrop.set_paintable(t)
+        self._dark(self.page in ('now', 'lyrics'))
         for r in self.rows.get(old['path'], []) if old and hasattr(self, 'rows') else []: r.remove_css_class('playing')
         for r in self.rows.get(s['path'], []) if hasattr(self, 'rows') else []: r.add_css_class('playing')
         for box, size in ((self.bar_art, 44), (self.mini_art, 40), (self.now_art, 320)):

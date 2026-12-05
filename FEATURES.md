@@ -1,4 +1,4 @@
-# QOS Beta 1.12 — 109 features
+# QOS Beta 1.13 — 109 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 

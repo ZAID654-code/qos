@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.13
+- **Music album pages** open with a banner: the album art big on the left over a blurred copy of itself, the album name in capitals, "Contains N songs · Length", and a round play button.
+- **Now Playing and Lyrics sit on the album art**, blurred and dimmed, with white text, a warm highlight on the current lyric line and a dark glass player bar.
+- **Lock screen sign-in like the reference**: no card, bold name next to a round avatar, and a wide dark glass password capsule with big dots and the eye button.
+
 ## 1.12
 - **Weather, redesigned like the reference**: one rounded window, a big moving sky on top (sun rays, stars and moon at night in a purple sky, clouds, rain, snow, storms) with the city name, "Feels like", a huge temperature, the condition with its icon and today's high/low; a small handle, then three cards: Next days (date, day, low, high), Hourly (line chart with temperatures, icons and times, "Show more" moves ahead) and Sunrise / Sunset ("In 3 h 20 min" + the time).
 - Change city with the + pill, refresh next to it; window buttons in the white pill.
