@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.03
+- **Quick actions in the launcher**: type what you want — dark, light, lock, dnd, wifi on/off, bluetooth on/off, screenshot, wallpaper, settings, update, empty trash, log out, restart, shut down.
+- **Timers from the launcher**: "timer 10m tea" or "5 min timer" starts a timer with a notification when it is done.
+- **Emoji picker**: type ":" and a word (":fire", ":heart") or "emoji cat"; click to copy.
+
 ## 1.02
 - **Update check**: QOS looks for a new version once a day and tells you with a notification. `qos-switch-update --check` checks by hand.
 - **QOS Settings › Updates**: your version, "Check for updates", and What's new for every version.

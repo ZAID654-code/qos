@@ -72,3 +72,6 @@
 .qos-quick-title { color: #ffffff; font-size: 13px; font-weight: 600; }
 .qos-quick-title.big { font-size: 22px; font-weight: 800; letter-spacing: -0.5px; }
 .qos-quick { background-color: rgba(255,255,255,0.06); }
+.qos-emoji-row { spacing: 6px; padding: 4px 6px; }
+.qos-emoji { font-size: 26px; min-width: 52px; min-height: 52px; border-radius: 16px; transition-duration: 140ms; }
+.qos-emoji:hover, .qos-emoji:focus { background-color: rgba(255,255,255,0.14); }

@@ -697,6 +697,8 @@ class Win(Adw.ApplicationWindow):
                                            ('Super+Left / Right', 'Snap a window to one half'), ('Super+Up', 'Maximise'), ('Alt+Tab', 'Switch windows'),
                                            ('Ctrl+Alt+T', 'Terminal'), ('Ctrl+Alt+Left / Right', 'Switch workspace')]),
                              ('In the launcher', [('12*(3+4)', 'Type a sum: the answer appears, click to copy'), ('5 km to mi', 'Convert units: length, weight, temperature, data, time, speed'),
+                                                  ('dark · lock · wifi off', 'Quick actions: dark, light, lock, dnd, wifi, bluetooth, screenshot, restart…'),
+                                                  ('timer 10m tea', 'Start a timer'), (':fire', 'Emoji: click to copy'),
                                                   ('any words', 'Apps, then your files, then "Search the web"')])):
             g = Adw.PreferencesGroup(title=gname)
             for k, d in items:

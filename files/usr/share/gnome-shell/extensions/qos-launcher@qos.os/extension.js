@@ -59,6 +59,37 @@ function convert(src) {
     return {value: Math.abs(r) >= 1 ? Math.round(r * 100) / 100 : Math.round(r * 1e6) / 1e6, unit: ({c: '°C', f: '°F', k: 'K'})[b] ?? m[3]};
 }
 
+// quick actions: say what you want ("dark", "lock", "timer 10m tea", "wifi off", ":fire")
+const ACTIONS = [
+    {k: ['dark', 'dark mode', 'night'], t: 'Switch to dark mode', i: 'weather-clear-night-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'prefer-dark'])},
+    {k: ['light', 'light mode', 'day'], t: 'Switch to light mode', i: 'weather-clear-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'default'])},
+    {k: ['lock', 'lock screen'], t: 'Lock the screen', i: 'system-lock-screen-symbolic', run: () => Main.screenShield?.lock(true)},
+    {k: ['dnd', 'do not disturb', 'focus', 'silence'], t: 'Do not Disturb on / off', i: 'notifications-disabled-symbolic', run: () => {
+        const n = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}); n.set_boolean('show-banners', !n.get_boolean('show-banners')); }},
+    {k: ['wifi on'], t: 'Turn Wi-Fi on', i: 'network-wireless-symbolic', run: () => spawn(['nmcli', 'radio', 'wifi', 'on'])},
+    {k: ['wifi off'], t: 'Turn Wi-Fi off', i: 'network-wireless-offline-symbolic', run: () => spawn(['nmcli', 'radio', 'wifi', 'off'])},
+    {k: ['bluetooth on', 'bt on'], t: 'Turn Bluetooth on', i: 'bluetooth-active-symbolic', run: () => spawn(['bluetoothctl', 'power', 'on'])},
+    {k: ['bluetooth off', 'bt off'], t: 'Turn Bluetooth off', i: 'bluetooth-disabled-symbolic', run: () => spawn(['bluetoothctl', 'power', 'off'])},
+    {k: ['screenshot', 'screen shot', 'capture'], t: 'Take a screenshot', i: 'camera-photo-symbolic', run: () => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => { Main.screenshotUI?.open?.(); return GLib.SOURCE_REMOVE; })},
+    {k: ['wallpaper', 'next wallpaper'], t: 'Next wallpaper', i: 'preferences-desktop-wallpaper-symbolic', run: () => spawn(['qos', 'wallpaper'])},
+    {k: ['settings', 'qos settings', 'theme', 'themes'], t: 'Open QOS Settings', i: 'qos-appearance', run: () => spawn(['qos-appearance'])},
+    {k: ['update', 'update qos'], t: 'Update QOS', i: 'software-update-available-symbolic', run: () => spawn(['qos-appearance', '--updates'])},
+    {k: ['empty trash', 'trash'], t: 'Empty the trash', i: 'user-trash-symbolic', run: () => spawn(['gio', 'trash', '--empty'])},
+    {k: ['log out', 'logout', 'sign out'], t: 'Log out…', i: 'system-log-out-symbolic', run: () => spawn(['gnome-session-quit', '--logout'])},
+    {k: ['restart', 'reboot'], t: 'Restart…', i: 'system-reboot-symbolic', run: () => spawn(['gnome-session-quit', '--reboot'])},
+    {k: ['shut down', 'shutdown', 'power off'], t: 'Shut down…', i: 'system-shutdown-symbolic', run: () => spawn(['gnome-session-quit', '--power-off'])},
+];
+function spawn(argv) { try { GLib.spawn_async(null, argv, null, GLib.SpawnFlags.SEARCH_PATH, null); } catch (e) { logError(e); } }
+
+const EMOJI = ('smile 😄,grin 😁,joy 😂,rofl 🤣,wink 😉,blush 😊,heart_eyes 😍,kiss 😘,cool 😎,think 🤔,neutral 😐,eyeroll 🙄,sad 😢,cry 😭,angry 😠,rage 😡,' +
+    'skull 💀,clown 🤡,ghost 👻,alien 👽,robot 🤖,poop 💩,fire 🔥,sparkles ✨,star ⭐,boom 💥,100 💯,heart ❤️,blue_heart 💙,purple_heart 💜,broken_heart 💔,' +
+    'thumbsup 👍,thumbsdown 👎,clap 👏,pray 🙏,muscle 💪,wave 👋,ok 👌,point_right 👉,eyes 👀,brain 🧠,check ✅,x ❌,warning ⚠️,question ❓,party 🎉,gift 🎁,' +
+    'cake 🎂,coffee ☕,pizza 🍕,burger 🍔,fries 🍟,taco 🌮,apple 🍎,water 💧,sun ☀️,moon 🌙,rainbow 🌈,snow ❄️,cloud ☁️,zap ⚡,rocket 🚀,car 🚗,plane ✈️,' +
+    'house 🏠,phone 📱,laptop 💻,keyboard ⌨️,game 🎮,music 🎵,headphones 🎧,camera 📷,book 📖,pencil ✏️,money 💰,gem 💎,trophy 🏆,medal 🏅,soccer ⚽,' +
+    'basketball 🏀,dog 🐶,cat 🐱,fox 🦊,panda 🐼,unicorn 🦄,butterfly 🦋,flower 🌸,tree 🌳,earth 🌍,flag_jo 🇯🇴,lock 🔒,key 🔑,bell 🔔,mega 📣,link 🔗,clock ⏰,' +
+    'hourglass ⏳,calendar 📅,pin 📌,bulb 💡,tools 🛠️,bug 🐛,shrug 🤷,facepalm 🤦,salute 🫡,melt 🫠,hug 🤗,sleep 😴,sick 🤢,nerd 🤓,star_eyes 🤩,devil 😈')
+    .split(',').map(x => x.trim().split(' '));
+
 function calc(src) {
     const s = src.replace(/\s+/g, '').replace(/×/g, '*').replace(/÷/g, '/').replace(/,/g, '.');
     if (!/^[-+*/%^().0-9]+$/.test(s) || !/[-+*/%^]/.test(s.replace(/^-/, '')) || !/\d/.test(s)) return null;
@@ -210,6 +241,39 @@ class Launcher {
                 Main.notify('Copied', txt); this.close();
             }, true);
         }
+        const low = raw.toLowerCase();
+        // emoji: ":fire" or "emoji fire"
+        const em = /^(?::|emoji\s+)(\S*)$/.exec(low);
+        if (em) {
+            const hits = EMOJI.filter(([n]) => n.includes(em[1])).slice(0, 8);
+            if (hits.length) {
+                const bar = new St.BoxLayout({style_class: 'qos-emoji-row'});
+                for (const [n, e] of hits) {
+                    const b = new St.Button({style_class: 'qos-emoji', label: e, can_focus: true, reactive: true});
+                    b.tooltip_text = n;
+                    b.connect('clicked', () => { St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, e); Main.notify('Copied', `${e}  ${n}`); this.close(); });
+                    bar.add_child(b);
+                }
+                this._grid.add_child(bar);
+                bar.opacity = 0; bar.ease({opacity: 255, duration: 200, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+                return;
+            }
+        }
+        // timer: "timer 10m tea", "5 min timer"
+        const tm = /^(?:timer\s+(\d+)\s*(s|sec|m|min|h|hr)?\b\s*(.*)|(\d+)\s*(s|sec|m|min|h|hr)\s+timer\s*(.*))$/.exec(low);
+        let answered = false;
+        if (tm) {
+            answered = true;
+            const n = tm[1] ?? tm[4], u = (tm[2] ?? tm[5] ?? 'm')[0], label = (tm[3] ?? tm[6] ?? '').trim();
+            row('alarm-symbolic', `Start a ${n}${u} timer${label ? ' · ' + label : ''}`, 'A notification tells you when it is done', () => {
+                spawn(['qos', 'timer', `${n}${u}`, ...(label ? [label] : [])]); this.close();
+            }, true);
+        }
+        // quick actions
+        if (low.length >= 2) {
+            for (const a of ACTIONS.filter(a => a.k.some(k => k.startsWith(low) || low === k)).slice(0, 3))
+                answered = true, row(a.i, a.t, 'Quick action', () => { this.close(); a.run(); });
+        }
         const cv = v === null ? convert(raw) : null;
         if (cv) {
             const txt = `${cv.value} ${cv.unit}`;
@@ -218,7 +282,7 @@ class Launcher {
                 Main.notify('Copied', txt); this.close();
             }, true);
         }
-        if (noApps && raw.length >= 2 && v === null && !cv) {
+        if (noApps && raw.length >= 2 && v === null && !cv && !answered) {
             row('web-browser-symbolic', `Search the web for "${raw}"`, 'Opens in your browser', () => {
                 this.close();
                 try { Gio.AppInfo.launch_default_for_uri('https://duckduckgo.com/?q=' + encodeURIComponent(raw), global.create_app_launch_context(0, -1)); } catch (e) { logError(e); }
