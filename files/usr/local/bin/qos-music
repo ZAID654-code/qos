@@ -45,7 +45,7 @@ class Win(Adw.ApplicationWindow):
         cm.set_accept_policy(WebKit.CookieAcceptPolicy.NO_THIRD_PARTY)
 
         ucm = WebKit.UserContentManager()
-        ucm.add_style_sheet(WebKit.UserStyleSheet(PAGE_CSS, WebKit.UserContentInjectedFrames.TOP_FRAME,
+        ucm.add_style_sheet(WebKit.UserStyleSheet.new(PAGE_CSS, WebKit.UserContentInjectedFrames.TOP_FRAME,
                                                   WebKit.UserStyleLevel.USER, None, None))
         self.web = WebKit.WebView(network_session=session, user_content_manager=ucm)
         s = self.web.get_settings()

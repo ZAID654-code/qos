@@ -179,7 +179,7 @@ def changelog():
 
 
 def sh(*a):
-    try: return subprocess.run(list(a), capture_output=True, text=True, timeout=8).stdout.strip()
+    try: return subprocess.run(list(a), capture_output=True, text=True, timeout=3).stdout.strip()
     except Exception: return ''
 
 
@@ -447,9 +447,12 @@ class Win(Adw.ApplicationWindow):
         return Adw.NavigationPage(title='Themes', child=tv)
 
     def set_hero(self, t):
-        f = os.path.join(WALLS, t['dark'] if t['scheme'] == 'prefer-dark' else t['light'])
-        if t['id'] == 'dynamic': f = t['dark']
-        self.hero_pic.set_filename(f if os.path.exists(f) else os.path.join(THUMBS, t['id'] + '.jpg'))
+        thumb = os.path.join(THUMBS, t['id'] + '.jpg')   # small picture: the page opens instantly
+        f = t['dark'] if t['id'] == 'dynamic' else thumb if os.path.exists(thumb) else os.path.join(WALLS, t['dark'])
+        try:
+            from gi.repository import GdkPixbuf
+            self.hero_pic.set_paintable(Gdk.Texture.new_for_pixbuf(GdkPixbuf.Pixbuf.new_from_file_at_scale(f, 1200, 680, True)))
+        except Exception: self.hero_pic.set_filename(f)
         self.hero_name.set_label(t['name'])
 
     def dynamic_theme(self, path=None):
@@ -490,7 +493,7 @@ class Win(Adw.ApplicationWindow):
         nets = Adw.PreferencesGroup(title='Networks')
         def fill():
             rows = []
-            out = sh('nmcli', '-t', '-f', 'IN-USE,SSID,SIGNAL,SECURITY', 'dev', 'wifi', 'list', '--rescan', 'auto')
+            out = sh('nmcli', '-t', '-f', 'IN-USE,SSID,SIGNAL,SECURITY', 'dev', 'wifi', 'list', '--rescan', 'no')
             seen = set()
             for line in out.splitlines():
                 parts = line.replace('\\:', '\x00').split(':')

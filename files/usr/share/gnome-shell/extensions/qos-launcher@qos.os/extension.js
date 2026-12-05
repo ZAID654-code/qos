@@ -366,7 +366,7 @@ class Launcher {
             }
         } catch (_e) {}
         this.close();
-        app.open_new_window(-1);
+        app.activate(); // running already: bring it to the front (no second window). Not running: open it
     }
 
     _key(e) {

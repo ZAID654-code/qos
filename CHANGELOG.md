@@ -1,5 +1,14 @@
 # QOS changelog
 
+## 1.04
+- **Fixed: windows opening and closing in flames.** The window-effects add-on burned every window by default; windows now open and close with a quick, smooth glide.
+- **Fixed: opening an app from the launcher opened a second window** when it was already running. It now brings the open one to the front.
+- **Fixed: QOS Settings pages could freeze for seconds** (Wi-Fi scan, Bluetooth, sound): slow checks now give up after 3 seconds and Wi-Fi shows the saved list instantly.
+- **Faster QOS Settings**: the Themes page opens instantly (small preview instead of the full wallpaper).
+- **Fixed: QOS Music could fail to start** on new Ubuntu.
+- Tested every QOS app on Ubuntu 26.04's own GTK 4 and libadwaita: Settings, Weather, Index, Hub, Welcome, Music.
+- The feature list is now 100 numbered features.
+
 ## 1.03
 - **Quick actions in the launcher**: type what you want — dark, light, lock, dnd, wifi on/off, bluetooth on/off, screenshot, wallpaper, settings, update, empty trash, log out, restart, shut down.
 - **Timers from the launcher**: "timer 10m tea" or "5 min timer" starts a timer with a notification when it is done.

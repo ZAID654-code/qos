@@ -25,3 +25,5 @@ fi
 for u in ModemManager.service cups-browsed.service kerneloops.service whoopsie.service apport.service ubuntu-advantage-desktop-daemon.service motd-news.timer; do sudo systemctl enable "$u" >/dev/null 2>&1; done
 echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (harmless); your files were never touched."
 systemctl --user disable --now qos-update-check.timer >/dev/null 2>&1; rm -f "$HOME/.config/systemd/user/qos-update-check."*
+
+D="$HOME/.config/burn-my-windows/profiles"; rm -f "$D/00-qos.conf"; [ -d "$D.qos-backup" ] && mv "$D.qos-backup"/*.conf "$D/" 2>/dev/null; rmdir "$D.qos-backup" 2>/dev/null
