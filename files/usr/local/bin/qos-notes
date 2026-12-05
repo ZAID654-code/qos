@@ -1,0 +1,461 @@
+#!/usr/bin/python3
+"""QOS Notes (c) 2026 Zaid. Quick, pretty notes: emoji + cover per note, rich text, search, trash.
+Notes live as small JSON files in ~/.local/share/qos-notes (one per note)."""
+import gi, os, sys, json, time, uuid, re
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
+
+APP_ID = 'os.qos.Notes'
+DIR = os.path.join(GLib.get_user_data_dir(), 'qos-notes')
+TAGS = ('bold', 'italic', 'underline', 'strike', 'h1', 'h2', 'big', 'mono', 'mark')
+
+CSS = '''
+.qn-side { background: alpha(@window_fg_color, 0.035); }
+.qn-side list { background: transparent; }
+.qn-side row { border-radius: 14px; margin: 2px 8px; padding: 8px 10px; transition: background 160ms ease; }
+.qn-side row:selected { background: alpha(@accent_bg_color, 0.20); }
+.qn-emoji { font-size: 20px; min-width: 34px; min-height: 34px; border-radius: 11px; background: alpha(@window_fg_color, 0.07); }
+.qn-rtitle { font-weight: 700; }
+.qn-prev { opacity: 0.6; font-size: 0.88em; }
+.qn-trash { margin: 6px 8px 10px; border-radius: 14px; padding: 8px 12px; }
+.qn-count { background: alpha(@window_fg_color, 0.10); border-radius: 999px; padding: 1px 8px; font-size: 0.85em; font-weight: 700; }
+.qn-cover { border-radius: 0 0 0 0; }
+.qn-coverbox { min-height: 150px; }
+.qn-bigemoji { font-size: 44px; min-width: 66px; min-height: 66px; border-radius: 20px; background: alpha(@window_bg_color, 0.85); box-shadow: 0 6px 18px alpha(black, 0.18); padding: 0; }
+.qn-title { font-size: 26px; font-weight: 800; background: none; border: none; box-shadow: none; outline: none; }
+.qn-text { background: transparent; font-size: 15px; }
+.qn-text text { background: transparent; }
+.qn-tools { background: alpha(@window_fg_color, 0.06); border-radius: 999px; padding: 4px; margin: 10px; box-shadow: 0 8px 24px alpha(black, 0.12); }
+.qn-tools button { border-radius: 999px; min-width: 32px; min-height: 32px; padding: 0 6px; }
+.qn-tools button:checked { background: alpha(@accent_bg_color, 0.28); }
+.qn-meta { opacity: 0.55; font-size: 0.86em; margin: 0 22px 8px; }
+.qn-empty { opacity: 0.55; }
+''' + ''.join(f'.qn-h{i} {{ background: linear-gradient(120deg, hsl({i*30},72%,74%), hsl({(i*30+48)%360},76%,64%)); }}\n' for i in range(12))
+
+
+def now(): return int(time.time())
+
+
+def ago(t):
+    d = max(0, now() - int(t or 0))
+    if d < 45: return 'just now'
+    if d < 3600: m = d // 60 or 1; return f'{m} min ago'
+    if d < 86400: h = d // 3600; return f'{h} hour{"s" if h > 1 else ""} ago'
+    days = d // 86400
+    if days < 7: return f'{days} day{"s" if days > 1 else ""} ago'
+    return time.strftime('%d %b %Y', time.localtime(t))
+
+
+class Store:
+    def __init__(self):
+        os.makedirs(DIR, exist_ok=True)
+        self.notes = {}
+        for f in os.listdir(DIR):
+            if f.endswith('.json'):
+                try:
+                    with open(os.path.join(DIR, f)) as fh: n = json.load(fh)
+                    self.notes[n['id']] = n
+                except Exception: pass
+        if not self.notes:
+            self.new('Welcome to Notes', '👋', [['Write anything. Use the bar below for ', []], ['bold', ['bold']], [', ', []], ['italic', ['italic']],
+                [', ', []], ['underline', ['underline']], [' and headings. Pick an emoji and a cover from the top.\n', []]])
+
+    def new(self, title='', emoji='📝', runs=None):
+        n = {'id': uuid.uuid4().hex[:12], 'title': title, 'emoji': emoji, 'cover': '', 'runs': runs or [],
+             'created': now(), 'edited': now(), 'trashed': False, 'pinned': False}
+        self.notes[n['id']] = n; self.save(n); return n
+
+    def save(self, n):
+        p = os.path.join(DIR, n['id'] + '.json')
+        tmp = p + '.tmp'
+        with open(tmp, 'w') as fh: json.dump(n, fh, ensure_ascii=False)
+        os.replace(tmp, p)
+
+    def forget(self, n):
+        self.notes.pop(n['id'], None)
+        try: os.remove(os.path.join(DIR, n['id'] + '.json'))
+        except OSError: pass
+
+    def listed(self, trash, query=''):
+        q = query.lower().strip()
+        out = [n for n in self.notes.values() if bool(n.get('trashed')) == trash
+               and (not q or q in n.get('title', '').lower() or q in plain(n).lower())]
+        return sorted(out, key=lambda n: (not n.get('pinned'), -n.get('edited', 0)))
+
+
+def plain(n): return ''.join(r[0] for r in n.get('runs', []))
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='Notes', default_width=1060, default_height=720)
+        self.store = Store(); self.cur = None; self.trash = False; self._save_id = 0; self._loading = False
+
+        # ---------- sidebar
+        self.search = Gtk.SearchEntry(placeholder_text='Search notes', margin_start=10, margin_end=10, margin_bottom=6)
+        self.search.connect('search-changed', lambda *_: self.refill())
+        self.list = Gtk.ListBox(selection_mode=Gtk.SelectionMode.SINGLE)
+        self.list.connect('row-selected', self._picked)
+        sc = Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.trash_btn = Gtk.ToggleButton(css_classes=['flat', 'qn-trash'])
+        tb = Gtk.Box(spacing=10)
+        tb.append(Gtk.Image(icon_name='user-trash-symbolic'))
+        tb.append(Gtk.Label(label='Trash Bin', hexpand=True, xalign=0))
+        self.trash_count = Gtk.Label(css_classes=['qn-count']); tb.append(self.trash_count)
+        self.trash_btn.set_child(tb)
+        self.trash_btn.connect('toggled', self._toggle_trash)
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qn-side'])
+        sh = Adw.HeaderBar(show_end_title_buttons=False)
+        sh.set_title_widget(Adw.WindowTitle(title='Notes'))
+        add = Gtk.Button(icon_name='list-add-symbolic', tooltip_text='New note (Ctrl+N)', css_classes=['suggested-action', 'circular'])
+        add.connect('clicked', lambda *_: self.new_note())
+        sh.pack_start(add)
+        side.append(sh); side.append(self.search); side.append(sc); side.append(self.trash_btn)
+
+        # ---------- editor
+        self.cover = Gtk.Picture(content_fit=Gtk.ContentFit.COVER, can_shrink=True, css_classes=['qn-cover'])
+        self.cover.set_size_request(-1, 150)
+        self.cover_bg = Gtk.Box(css_classes=['qn-coverbox']); self.cover_bg.set_size_request(-1, 150)
+        cv = Gtk.Overlay(child=self.cover_bg); cv.add_overlay(self.cover)
+        cb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); cb.append(cv); cb.append(Gtk.Box(height_request=34))
+        cov = Gtk.Overlay(child=cb)
+        self.emoji_btn = Gtk.MenuButton(css_classes=['qn-bigemoji', 'flat'], halign=Gtk.Align.START, valign=Gtk.Align.END,
+                                        margin_start=22, tooltip_text='Choose an emoji')
+        self.emoji_lbl = Gtk.Label(); self.emoji_btn.set_child(self.emoji_lbl)
+        ch = Gtk.EmojiChooser(); ch.connect('emoji-picked', self._emoji); self.emoji_btn.set_popover(ch)
+        cov.add_overlay(self.emoji_btn)
+        cbox = Gtk.Box(spacing=6, halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=10, margin_end=10)
+        for icon, tip, cb in (('image-x-generic-symbolic', 'Change cover', self._pick_cover),
+                              ('edit-clear-symbolic', 'Remove cover', self._clear_cover)):
+            b = Gtk.Button(icon_name=icon, tooltip_text=tip, css_classes=['osd', 'circular']); b.connect('clicked', cb); cbox.append(b)
+        cov.add_overlay(cbox)
+        self.cov = cov
+
+        self.title = Gtk.Entry(placeholder_text='Untitled', css_classes=['qn-title', 'flat'], margin_start=18, margin_end=18, margin_top=8)
+        self.title.connect('changed', lambda *_: self._dirty())
+        self.buf = Gtk.TextBuffer(enable_undo=True)
+        tt = self.buf.get_tag_table()
+        for name, props in (('bold', {'weight': Pango.Weight.BOLD}), ('italic', {'style': Pango.Style.ITALIC}),
+                            ('underline', {'underline': Pango.Underline.SINGLE}), ('strike', {'strikethrough': True}),
+                            ('h1', {'scale': 1.75, 'weight': Pango.Weight.HEAVY, 'pixels_above_lines': 10, 'pixels_below_lines': 4}),
+                            ('h2', {'scale': 1.35, 'weight': Pango.Weight.BOLD, 'pixels_above_lines': 8, 'pixels_below_lines': 2}),
+                            ('big', {'scale': 1.15}), ('mono', {'family': 'monospace'}),
+                            ('mark', {'background': 'rgba(255,214,102,0.45)'})):
+            tt.add(Gtk.TextTag(name=name, **props))
+        self.buf.connect('changed', lambda *_: self._dirty())
+        self.buf.connect('mark-set', self._cursor_moved)
+        self.buf.connect_after('insert-text', self._carry_tags)
+        self.text = Gtk.TextView(buffer=self.buf, wrap_mode=Gtk.WrapMode.WORD_CHAR, css_classes=['qn-text'],
+                                 left_margin=22, right_margin=22, top_margin=6, bottom_margin=80, vexpand=True)
+        self.pending = set()  # formats toggled with nothing selected apply to what you type next
+
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        body.append(cov); body.append(self.title); body.append(self.text)
+        esc = Gtk.ScrolledWindow(child=body, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+        # floating format bar
+        self.tools = Gtk.Box(spacing=2, css_classes=['qn-tools'], halign=Gtk.Align.CENTER, valign=Gtk.Align.END)
+        self.toggles = {}
+        def tbtn(label, tag, tip, markup=None):
+            b = Gtk.ToggleButton(tooltip_text=tip, css_classes=['flat'])
+            l = Gtk.Label(); l.set_markup(markup or label); b.set_child(l)
+            b.connect('toggled', lambda w: self._fmt(tag, w.get_active())); self.toggles[tag] = b; self.tools.append(b)
+        for icon, tip, cb in (('edit-undo-symbolic', 'Undo (Ctrl+Z)', lambda *_: self.buf.undo()),
+                              ('edit-redo-symbolic', 'Redo (Ctrl+Shift+Z)', lambda *_: self.buf.redo())):
+            b = Gtk.Button(icon_name=icon, tooltip_text=tip, css_classes=['flat']); b.connect('clicked', cb); self.tools.append(b)
+        self.tools.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL, margin_start=4, margin_end=4))
+        tbtn('B', 'bold', 'Bold (Ctrl+B)', '<b>B</b>'); tbtn('I', 'italic', 'Italic (Ctrl+I)', '<i>I</i>')
+        tbtn('U', 'underline', 'Underline (Ctrl+U)', '<u>U</u>'); tbtn('S', 'strike', 'Strikethrough', '<s>S</s>')
+        self.tools.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL, margin_start=4, margin_end=4))
+        tbtn('H1', 'h1', 'Heading 1 (Ctrl+1)', '<b>H1</b>'); tbtn('H2', 'h2', 'Heading 2 (Ctrl+2)', '<b>H2</b>')
+        tbtn('Aa', 'big', 'Bigger text'); tbtn('</>', 'mono', 'Code', '&lt;/&gt;'); tbtn('✎', 'mark', 'Highlight')
+        self.tools.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL, margin_start=4, margin_end=4))
+        for icon, tip, cb in (('view-list-bullet-symbolic', 'Bullet list', self._bullet),
+                              ('object-select-symbolic', 'Checklist', self._check),
+                              ('x-office-calendar-symbolic', 'Insert date', self._date)):
+            b = Gtk.Button(icon_name=icon, tooltip_text=tip, css_classes=['flat']); b.connect('clicked', cb); self.tools.append(b)
+
+        ov = Gtk.Overlay(child=esc); ov.add_overlay(self.tools)
+        self.meta = Gtk.Label(xalign=0, css_classes=['qn-meta'])
+
+        eh = Adw.HeaderBar(show_start_title_buttons=False)
+        eh.set_title_widget(Gtk.Label())
+        self.pin_btn = Gtk.ToggleButton(icon_name='view-pin-symbolic', tooltip_text='Pin to top')
+        self.pin_btn.connect('toggled', self._pin)
+        self.del_btn = Gtk.Button(icon_name='user-trash-symbolic', tooltip_text='Move to Trash (Ctrl+Delete)')
+        self.del_btn.connect('clicked', lambda *_: self.delete())
+        self.restore_btn = Gtk.Button(label='Restore', css_classes=['suggested-action'], visible=False)
+        self.restore_btn.connect('clicked', lambda *_: self.restore())
+        exp = Gtk.Button(icon_name='document-save-symbolic', tooltip_text='Export as text')
+        exp.connect('clicked', self._export)
+        for w in (self.del_btn, exp, self.pin_btn): eh.pack_end(w)
+        eh.pack_start(self.restore_btn)
+
+        self.empty = Adw.StatusPage(icon_name='qos-notes', title='No note open', description='Pick a note or press Ctrl+N', css_classes=['qn-empty'])
+        ed = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        ed.append(ov); ed.append(self.meta)
+        self.estack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=180)
+        self.estack.add_named(self.empty, 'empty'); self.estack.add_named(ed, 'edit')
+        ebox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); ebox.append(eh); ebox.append(self.estack)
+
+        split = Adw.NavigationSplitView(min_sidebar_width=270, max_sidebar_width=330)
+        split.set_sidebar(Adw.NavigationPage(child=side, title='Notes'))
+        split.set_content(Adw.NavigationPage(child=ebox, title='Note'))
+        self.set_content(split)
+
+        kc = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
+        for acc, fn in (('<Ctrl>b', lambda: self._kb('bold')), ('<Ctrl>i', lambda: self._kb('italic')),
+                        ('<Ctrl>u', lambda: self._kb('underline')), ('<Ctrl>1', lambda: self._kb('h1')),
+                        ('<Ctrl>2', lambda: self._kb('h2')), ('<Ctrl>n', self.new_note),
+                        ('<Ctrl>f', lambda: self.search.grab_focus()), ('<Ctrl>Delete', self.delete)):
+            kc.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(acc),
+                                         action=Gtk.CallbackAction.new(lambda *_a, f=fn: (f(), True)[1])))
+        self.add_controller(kc)
+        GLib.timeout_add_seconds(30, lambda: (self._meta(), True)[1])
+        self.connect('close-request', lambda *_: (self.flush(), False)[1])
+        self.refill(select_first=True)
+
+    # ---------- list
+    def refill(self, select_first=False, keep=None):
+        self.list.remove_all()
+        rows = self.store.listed(self.trash, self.search.get_text())
+        for n in rows:
+            r = Gtk.ListBoxRow(); r.nid = n['id']
+            b = Gtk.Box(spacing=10)
+            b.append(Gtk.Label(label=n.get('emoji') or '📝', css_classes=['qn-emoji']))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
+            t = Gtk.Box(spacing=4)
+            t.append(Gtk.Label(label=n.get('title') or 'Untitled', xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qn-rtitle'], hexpand=True))
+            if n.get('pinned'): t.append(Gtk.Image(icon_name='view-pin-symbolic', pixel_size=12, opacity=0.6))
+            v.append(t)
+            pv = re.sub(r'\s+', ' ', plain(n)).strip()[:80] or 'No text'
+            v.append(Gtk.Label(label=f'{ago(n.get("edited"))} · {pv}', xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qn-prev']))
+            b.append(v); r.set_child(b); self.list.append(r)
+        self.trash_count.set_label(str(len(self.store.listed(True))))
+        want = keep or (self.cur['id'] if self.cur else None)
+        sel = None
+        i = 0
+        while (r := self.list.get_row_at_index(i)) is not None:
+            if r.nid == want: sel = r; break
+            i += 1
+        if sel is None and select_first: sel = self.list.get_row_at_index(0)
+        if sel is not None:
+            self._loading_sel = True; self.list.select_row(sel); self._loading_sel = False
+        elif not rows or (self.cur and self.cur['id'] not in [n['id'] for n in rows]):
+            self.open(None)
+
+    def _picked(self, _l, row):
+        if getattr(self, '_loading_sel', False) and self.cur and row and row.nid == self.cur['id']: return
+        if row: self.open(self.store.notes.get(row.nid))
+
+    def _toggle_trash(self, b):
+        self.flush(); self.trash = b.get_active(); self.cur = None; self.refill(select_first=True)
+
+    # ---------- open / save
+    def open(self, n):
+        changed = self._write()
+        self.cur = n
+        if changed: GLib.idle_add(lambda: (self.refill(), False)[1])
+        if not n:
+            self.estack.set_visible_child_name('empty'); return
+        self._loading = True
+        self.title.set_text(n.get('title', ''))
+        self.emoji_lbl.set_label(n.get('emoji') or '📝')
+        self.buf.begin_irreversible_action(); self.buf.set_text('')
+        it = self.buf.get_start_iter()
+        for text, tags in n.get('runs', []):
+            if tags: self.buf.insert_with_tags_by_name(it, text, *[t for t in tags if t in TAGS])
+            else: self.buf.insert(it, text)
+        self.buf.end_irreversible_action()
+        self.buf.place_cursor(self.buf.get_end_iter())
+        self._cover(n.get('cover'))
+        self.pin_btn.set_active(bool(n.get('pinned')))
+        ro = bool(n.get('trashed'))
+        self.text.set_editable(not ro); self.title.set_editable(not ro); self.tools.set_visible(not ro)
+        self.restore_btn.set_visible(ro)
+        self.del_btn.set_tooltip_text('Delete forever' if ro else 'Move to Trash (Ctrl+Delete)')
+        self._loading = False
+        self._meta()
+        self.estack.set_visible_child_name('edit')
+
+    def _cover(self, path):
+        if path and os.path.exists(path):
+            self.cover.set_filename(path); self.cover.set_visible(True)
+        else:
+            self.cover.set_paintable(None); self.cover.set_visible(False)
+        # no image: a soft gradient tinted per note
+        h = (int(self.cur['id'][:6], 16) % 12) if self.cur else 7
+        self.cover_bg.set_css_classes(['qn-coverbox', f'qn-h{h}'])
+
+    def runs(self):
+        out = []; it = self.buf.get_start_iter()
+        while not it.is_end():
+            nxt = it.copy()
+            if not nxt.forward_to_tag_toggle(None): nxt = self.buf.get_end_iter()
+            tags = sorted(t.props.name for t in it.get_tags() if t.props.name in TAGS)
+            txt = self.buf.get_text(it, nxt, True)
+            if out and out[-1][1] == tags: out[-1][0] += txt
+            else: out.append([txt, tags])
+            it = nxt
+        return out
+
+    def _dirty(self):
+        if self._loading or not self.cur or self.cur.get('trashed'): return
+        if self._save_id: GLib.source_remove(self._save_id)
+        self._save_id = GLib.timeout_add(500, self.flush)
+        self._meta(live=True)
+
+    def _write(self):
+        if self._save_id: GLib.source_remove(self._save_id); self._save_id = 0
+        n = self.cur
+        if not n or n.get('trashed'): return False
+        title, runs = self.title.get_text(), self.runs()
+        if title != n.get('title') or runs != n.get('runs'):
+            n['title'], n['runs'], n['edited'] = title, runs, now()
+            self.store.save(n); return True
+        return False
+
+    def flush(self):
+        if self._write(): self.refill(); self._meta()
+        return False
+
+    def _meta(self, live=False):
+        if not self.cur: return
+        s, e = self.buf.get_bounds(); t = self.buf.get_text(s, e, False)
+        w = len(t.split()); c = len(t)
+        when = 'Editing…' if live else f'Edited {ago(self.cur.get("edited"))}'
+        self.meta.set_label(f'{w} words and {c} characters  ·  {when}')
+
+    # ---------- formatting
+    def _cursor_moved(self, buf, it, mark):
+        if mark.get_name() != 'insert' or self._loading: return
+        tags = {t.props.name for t in it.get_tags()}
+        if it.get_offset() > 0 and not buf.get_has_selection():
+            p = it.copy(); p.backward_char(); tags = {t.props.name for t in p.get_tags()}
+        self.pending = set(tags) & set(self.toggles)
+        self._sync = True
+        for k, b in self.toggles.items(): b.set_active(k in tags)
+        self._sync = False
+
+    def _fmt(self, tag, on):
+        if getattr(self, '_sync', False): return
+        if tag in ('h1', 'h2'):  # headings cover the whole line
+            it = self.buf.get_iter_at_mark(self.buf.get_insert())
+            s = it.copy(); s.set_line_offset(0); e = it.copy()
+            if not e.ends_line(): e.forward_to_line_end()
+            for h in ('h1', 'h2'): self.buf.remove_tag_by_name(h, s, e)
+            if on:
+                self.buf.apply_tag_by_name(tag, s, e)
+                other = self.toggles['h2' if tag == 'h1' else 'h1']; self._sync = True; other.set_active(False); self._sync = False
+            self.pending.discard('h1'); self.pending.discard('h2')
+            if on: self.pending.add(tag)
+            self.text.grab_focus(); return
+        if self.buf.get_has_selection():
+            s, e = self.buf.get_selection_bounds()
+            (self.buf.apply_tag_by_name if on else self.buf.remove_tag_by_name)(tag, s, e)
+        if on: self.pending.add(tag)
+        else: self.pending.discard(tag)
+        self.text.grab_focus()
+
+    def _carry_tags(self, buf, end, text, length):
+        if self._loading or not self.pending: return
+        s = end.copy(); s.backward_chars(len(text))
+        for t in self.pending: buf.apply_tag_by_name(t, s, end)
+
+    def _kb(self, tag):
+        b = self.toggles[tag]; b.set_active(not b.get_active())
+
+    def _line_prefix(self, pre):
+        it = self.buf.get_iter_at_mark(self.buf.get_insert()); it.set_line_offset(0)
+        self.buf.insert(it, pre); self.text.grab_focus()
+
+    def _bullet(self, *_): self._line_prefix('•  ')
+    def _check(self, *_): self._line_prefix('☐  ')
+    def _date(self, *_): self.buf.insert_at_cursor(time.strftime('%A, %d %B %Y')); self.text.grab_focus()
+
+    # ---------- actions
+    def new_note(self):
+        if self.trash: self.trash_btn.set_active(False)
+        self.flush(); self.search.set_text('')
+        n = self.store.new(); self.cur = None; self.refill(keep=n['id']); self.open(n); self.title.grab_focus()
+
+    def delete(self):
+        n = self.cur
+        if not n: return
+        if n.get('trashed'):
+            d = Adw.AlertDialog(heading='Delete forever?', body=f'“{n.get("title") or "Untitled"}” can’t be brought back.')
+            d.add_response('cancel', 'Cancel'); d.add_response('del', 'Delete')
+            d.set_response_appearance('del', Adw.ResponseAppearance.DESTRUCTIVE)
+            d.connect('response', lambda _d, r: r == 'del' and (self.store.forget(n), setattr(self, 'cur', None), self.refill(select_first=True)))
+            d.present(self); return
+        self.flush(); n['trashed'] = True; n['edited'] = now(); self.store.save(n)
+        self.cur = None; self.refill(select_first=True)
+
+    def restore(self):
+        n = self.cur
+        if not n: return
+        n['trashed'] = False; self.store.save(n); self.cur = None; self.refill(select_first=True)
+
+    def _pin(self, b):
+        if self._loading or not self.cur: return
+        self.cur['pinned'] = b.get_active(); self.store.save(self.cur); self.refill()
+
+    def _emoji(self, _c, e):
+        if not self.cur: return
+        self.cur['emoji'] = e; self.emoji_lbl.set_label(e); self.cur['edited'] = now(); self.store.save(self.cur); self.refill()
+
+    def _pick_cover(self, *_):
+        if not self.cur: return
+        f = Gtk.FileFilter(name='Images'); f.add_mime_type('image/*')
+        fl = Gio.ListStore.new(Gtk.FileFilter); fl.append(f)
+        dlg = Gtk.FileDialog(title='Choose a cover', filters=fl)
+        pics = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES)
+        if pics and os.path.isdir(pics): dlg.set_initial_folder(Gio.File.new_for_path(pics))
+        def done(d, res):
+            try: f = d.open_finish(res)
+            except GLib.Error: return
+            if f and self.cur:
+                self.cur['cover'] = f.get_path(); self.store.save(self.cur); self._cover(self.cur['cover'])
+        dlg.open(self, None, done)
+
+    def _clear_cover(self, *_):
+        if self.cur: self.cur['cover'] = ''; self.store.save(self.cur); self._cover('')
+
+    def _export(self, *_):
+        if not self.cur: return
+        self.flush()
+        name = re.sub(r'[^\w\- ]', '', self.cur.get('title') or 'Untitled').strip() or 'Untitled'
+        dlg = Gtk.FileDialog(title='Export note', initial_name=name + '.md')
+        def done(d, res):
+            try: f = d.save_finish(res)
+            except GLib.Error: return
+            md = []
+            for text, tags in self.cur['runs']:
+                t = text
+                if 'bold' in tags and t.strip(): t = f'**{t}**'
+                if 'italic' in tags and t.strip(): t = f'*{t}*'
+                if 'h1' in tags: t = '# ' + t
+                elif 'h2' in tags: t = '## ' + t
+                md.append(t)
+            with open(f.get_path(), 'w') as fh: fh.write(f'# {self.cur.get("title")}\n\n' + ''.join(md))
+        dlg.save(self, None, done)
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+        a = Gio.SimpleAction.new('quit', None); a.connect('activate', lambda *_: self.quit()); self.add_action(a)
+        self.set_accels_for_action('app.quit', ['<Ctrl>q'])
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        p = Gtk.CssProvider(); p.load_from_string(CSS)
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
+
+    def do_activate(self):
+        w = self.get_active_window() or Win(self)
+        w.present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

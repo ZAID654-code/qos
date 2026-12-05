@@ -32,9 +32,30 @@ def kind(p):
     return 'other'
 
 
+def allowed():
+    """QOS Settings › Search & Index (~/.config/qos/index.json): which places file search may look in."""
+    try:
+        import json
+        cfg = json.load(open(os.path.join(GLib.get_user_config_dir(), 'qos', 'index.json')))
+    except Exception: cfg = {}
+    if cfg.get('files') is False: return None
+    pl = cfg.get('places', {}); U = GLib.UserDirectory
+    m = [(GLib.get_user_special_dir(d) + '/', pl.get(k, True)) for k, d in (('Desktop', U.DIRECTORY_DESKTOP), ('Documents', U.DIRECTORY_DOCUMENTS),
+         ('Downloads', U.DIRECTORY_DOWNLOAD), ('Music', U.DIRECTORY_MUSIC), ('Pictures', U.DIRECTORY_PICTURES), ('Videos', U.DIRECTORY_VIDEOS))
+         if GLib.get_user_special_dir(d)]
+    other = pl.get('Other', True)
+    def ok(p):
+        for pre, on in m:
+            if p.startswith(pre): return on
+        return other
+    return ok
+
+
 def search(q):
     q = q.strip()
     if len(q) < 2: return []
+    ok = allowed()
+    if ok is None: return []
     out = []
     try:
         r = subprocess.run(['plocate', '-i', '-l', '400', '--', q], capture_output=True, text=True, timeout=4)
@@ -46,7 +67,7 @@ def search(q):
     except Exception: pass
     res = []
     for p in sorted(dict.fromkeys(out), key=lambda p: (not p.startswith(HOME), '/.' in p, q.lower() not in os.path.basename(p).lower(), len(p))):
-        if '/proc/' in p or not os.path.exists(p): continue
+        if '/proc/' in p or not ok(p) or not os.path.exists(p): continue
         res.append(p)
         if len(res) >= 200: break
     return res

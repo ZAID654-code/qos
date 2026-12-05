@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 1.07
+- **New app: Notes.** Every note gets an emoji and a cover. Bold, italic, underline, strike, H1/H2, bigger text, code, highlight, bullets, checklists, date; undo/redo; word and character count with "Edited 5 min ago"; search; pin to top; Trash Bin with restore; export to Markdown. Saves as you type.
+- **Music, rebuilt.** Plays the songs in your Music folder: Songs, Albums, Artists, Folders, Favourites, Recent and Queue, with Play, Shuffle and Sort. Big Now Playing view, **live synced lyrics** that follow the song (click a line to jump there; lyrics come from a .lrc next to the song or are found online for you), mini player in the sidebar, shuffle and repeat, and it shows on the lock screen and the bar. "Stream anything" is still there for every song free online.
+- **QOS Settings › Search & Index**: the search shortcuts, show files in search on or off, and which folders search may look in (Desktop, Documents, Downloads, Music, Pictures, Videos, other). The launcher and QOS Search follow it. Refresh the index with one button.
+- **QOS Settings › About**: big QOS logo, rename your device, hardware model, processor, graphics, desktop, and memory and disk bars.
+- **Launcher footer**: your picture and name, plus Files, QOS Settings and Power buttons.
+- New QOS logo and Notes icon.
+
 ## 1.06
 - **Every effect is on again by default** (wobbly windows, desktop icons, 3D cube, Coverflow, magic lamp, window glide).
 - **Performance button in quick settings**: one tap pauses every heavy effect and the glass blur when your PC lags; tap again and they all come back exactly as they were.

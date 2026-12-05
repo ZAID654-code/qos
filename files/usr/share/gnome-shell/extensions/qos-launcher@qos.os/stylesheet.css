@@ -75,3 +75,13 @@
 .qos-emoji-row { spacing: 6px; padding: 4px 6px; }
 .qos-emoji { font-size: 26px; min-width: 52px; min-height: 52px; border-radius: 16px; transition-duration: 140ms; }
 .qos-emoji:hover, .qos-emoji:focus { background-color: rgba(255,255,255,0.14); }
+
+/* footer: you + Files / Settings / Power */
+.qos-launcher-foot { margin-top: 8px; padding: 10px 6px 2px 6px; spacing: 10px; border-top: 1px solid rgba(255,255,255,0.10); }
+.qos-foot-avatar { width: 36px; height: 36px; border-radius: 999px; background-color: rgba(155,92,255,0.85); background-image: none; box-shadow: 0 0 0 2px rgba(255,255,255,0.18); }
+.qos-foot-initial { color: white; font-weight: 800; font-size: 15px; }
+.qos-foot-name { font-weight: 700; font-size: 13.5px; }
+.qos-foot-host { font-size: 11px; color: rgba(255,255,255,0.55); }
+.qos-foot-btn { width: 34px; height: 34px; border-radius: 999px; background-color: rgba(255,255,255,0.08); transition-duration: 160ms; }
+.qos-foot-btn:hover { background-color: rgba(255,255,255,0.18); }
+.qos-foot-btn:active { background-color: rgba(255,255,255,0.26); }

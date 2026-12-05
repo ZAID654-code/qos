@@ -127,7 +127,7 @@ class Launcher {
         this._backdrop.connect('button-press-event', () => { this.close(); return Clutter.EVENT_STOP; });
         this._backdrop.connect('touch-event', () => { this.close(); return Clutter.EVENT_STOP; });
 
-        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: COLS * 110 + 44, height: 560});
+        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: COLS * 110 + 44, height: 616});
         this.actor.set_pivot_point(0, 1);
         frost(this.actor, shaderPath);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
@@ -166,9 +166,52 @@ class Launcher {
         this._scroll = new St.ScrollView({x_expand: true, y_expand: true, hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true});
         if (this._scroll.set_child) this._scroll.set_child(this._grid); else this._scroll.add_actor(this._grid);
         this.actor.add_child(this._scroll);
+        this.actor.add_child(this._footer());
 
         Main.layoutManager.uiGroup.add_child(this._backdrop);
         Main.layoutManager.uiGroup.add_child(this.actor);
+    }
+
+    // bottom strip: you (avatar + name) on the left, Files / QOS Settings / Power on the right
+    _footer() {
+        const foot = new St.BoxLayout({style_class: 'qos-launcher-foot', x_expand: true});
+        this._avatar = new St.Bin({style_class: 'qos-foot-avatar', y_align: Clutter.ActorAlign.CENTER});
+        foot.add_child(this._avatar);
+        const who = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+        const real = GLib.get_real_name();
+        who.add_child(new St.Label({style_class: 'qos-foot-name', text: real && real !== 'Unknown' ? real : GLib.get_user_name()}));
+        who.add_child(new St.Label({style_class: 'qos-foot-host', text: GLib.get_host_name()}));
+        foot.add_child(who);
+        const btn = (icon, tip, fn) => {
+            const b = new St.Button({style_class: 'qos-foot-btn', can_focus: true, reactive: true, accessible_name: tip,
+                child: new St.Icon({icon_name: icon, icon_size: 16})});
+            b.connect('clicked', () => { this.close(); fn(); });
+            b.set_pivot_point(0.5, 0.5);
+            b.connect('notify::hover', () => b.ease({scale_x: b.hover ? 1.08 : 1, scale_y: b.hover ? 1.08 : 1, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_BACK}));
+            foot.add_child(b);
+        };
+        const run = (...argv) => { try { Gio.Subprocess.new(argv, Gio.SubprocessFlags.NONE); } catch (e) { logError(e); } };
+        btn('system-file-manager-symbolic', 'Files', () => {
+            const a = Shell.AppSystem.get_default().lookup_app('org.gnome.Nautilus.desktop');
+            if (a) a.activate(); else run('xdg-open', GLib.get_home_dir());
+        });
+        btn('emblem-system-symbolic', 'QOS Settings', () => run('qos-appearance'));
+        btn('system-shutdown-symbolic', 'Power', () => run('gnome-session-quit', '--power-off'));
+        return foot;
+    }
+
+    _face() {
+        const user = GLib.get_user_name();
+        for (const p of [GLib.get_home_dir() + '/.face', `/var/lib/AccountsService/icons/${user}`]) {
+            if (GLib.file_test(p, GLib.FileTest.EXISTS)) {
+                this._avatar.set_child(null);
+                this._avatar.style = `background-image: url("file://${p}"); background-size: cover;`;
+                return;
+            }
+        }
+        this._avatar.style = null;
+        this._avatar.set_child(new St.Label({text: (GLib.get_real_name() || user).trim().charAt(0).toUpperCase(), style_class: 'qos-foot-initial',
+            x_align: Clutter.ActorAlign.CENTER, y_align: Clutter.ActorAlign.CENTER}));
     }
 
     _apps() {
@@ -291,7 +334,28 @@ class Launcher {
     }
 
     // Index: files in your home folder (plocate), shown under the apps
+    // QOS Settings › Search & Index: ~/.config/qos/index.json {files: bool, places: {Desktop: bool, ...}}
+    _indexOk() {
+        let cfg = {};
+        try {
+            const [, b] = GLib.file_get_contents(GLib.get_user_config_dir() + '/qos/index.json');
+            cfg = JSON.parse(new TextDecoder().decode(b));
+        } catch (_e) {}
+        if (cfg.files === false) return null;
+        const places = cfg.places ?? {};
+        const D = GLib.UserDirectory, map = [];
+        for (const [k, d] of [['Desktop', D.DIRECTORY_DESKTOP], ['Documents', D.DIRECTORY_DOCUMENTS], ['Downloads', D.DIRECTORY_DOWNLOAD],
+            ['Music', D.DIRECTORY_MUSIC], ['Pictures', D.DIRECTORY_PICTURES], ['Videos', D.DIRECTORY_VIDEOS]]) {
+            const path = GLib.get_user_special_dir(d);
+            if (path) map.push([path + '/', places[k] !== false]);
+        }
+        const other = places.Other !== false;
+        return f => { for (const [pre, on] of map) if (f.startsWith(pre)) return on; return other; };
+    }
+
     _files(q) {
+        const allow = this._indexOk();
+        if (!allow) return;
         const token = this._fileToken = (this._fileToken ?? 0) + 1;
         if (this._fileTimer) GLib.source_remove(this._fileTimer);
         this._fileTimer = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 140, () => {
@@ -306,7 +370,7 @@ class Launcher {
                 if (token !== this._fileToken || !this._open) return;
                 const home = GLib.get_home_dir() + '/';
                 const hits = (out ?? '').split('\n').filter(f => f.startsWith(home) && !f.slice(home.length).split('/').some(x => x.startsWith('.')))
-                    .filter(f => GLib.path_get_basename(f).toLowerCase().includes(q))
+                    .filter(f => GLib.path_get_basename(f).toLowerCase().includes(q) && allow(f))
                     .sort((a, b) => a.length - b.length).slice(0, 6);
                 if (!hits.length) return;
                 this._grid.add_child(new St.Label({style_class: 'qos-launcher-section', text: 'Files'}));
@@ -396,9 +460,10 @@ class Launcher {
     open(src) {
         if (this._open) return;
         this._open = true;
+        this._face();
         const mon = Main.layoutManager.primaryMonitor;
         const sf = St.ThemeContext.get_for_stage(global.stage).scale_factor; // HiDPI: size in real pixels
-        this.actor.set_size((6 * 106 + 72) * sf, 580 * sf);
+        this.actor.set_size((6 * 106 + 72) * sf, 636 * sf);
         this._backdrop.set_size(global.stage.width, global.stage.height);
         try { // Appearance › Additional settings: blur on/off + strength
             const e = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'effects.json']))[1]));

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Notes
+Comment=Quick notes with emoji, covers and rich text
+Exec=qos-notes
+Icon=qos-notes
+Terminal=false
+Categories=Office;Utility;TextEditor;
+Keywords=notes;note;write;memo;journal;todo;
+StartupWMClass=os.qos.Notes

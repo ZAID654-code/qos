@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """QOS Appearance (c) 2026 Zaid. System mode, taskbar, lock screen designer, accent colour, wallpaper."""
-import gi, json, os, subprocess, sys
+import gi, json, os, re, subprocess, sys
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('Gdk', '4.0')
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk
 
@@ -86,6 +86,11 @@ CSS = b'''
 .tile-green { background: linear-gradient(135deg, #5fe08a, #2fae5f); }
 .navigation-sidebar > row:selected .side-tile { box-shadow: 0 0 0 2px alpha(white, 0.55); }
 .navigation-sidebar > row.qos-sep, .navigation-sidebar > row.qos-sep:hover { background: none; min-height: 0; padding: 0; margin: 2px 8px; }
+.about-logo { -gtk-icon-shadow: 0 14px 30px alpha(black, 0.30); }
+.about-name { font-size: 34px; font-weight: 900; letter-spacing: 1px; }
+.about-ver { font-weight: 700; opacity: 0.6; padding: 2px 12px; border-radius: 999px; background: alpha(currentColor, 0.08); }
+.index-hero { padding: 18px; border-radius: 22px; background: linear-gradient(135deg, alpha(@accent_bg_color, 0.18), alpha(@accent_bg_color, 0.04)); border: 1px solid alpha(@accent_bg_color, 0.25); }
+.index-demo { padding: 10px 14px; border-radius: 999px; background: alpha(@window_bg_color, 0.75); box-shadow: 0 6px 18px alpha(black, 0.10); }
 .keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
 .hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
 .hero-name { color: white; font-size: 26pt; font-weight: 800; text-shadow: 0 2px 12px alpha(black, 0.45); }
@@ -304,14 +309,14 @@ def apply_theme_core(t):
 
 
 TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'bluetooth': 'blue',
-        'display': 'teal', 'sound': 'red', 'power': 'green', 'notifications': 'red', 'apps': 'slate', 'keys': 'slate', 'updates': 'green', 'about': 'slate'}
+        'display': 'teal', 'sound': 'red', 'power': 'green', 'notifications': 'red', 'apps': 'slate', 'keys': 'slate', 'index': 'blue', 'updates': 'green', 'about': 'slate'}
 KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'appearance': 'dark light mode accent background wallpaper',
             'taskbar': 'bar dock panel position compact floating auto hide', 'lock': 'lock screen clock font layout password login',
             'effects': 'blur glass corners radius animation motion speed battery saver', 'network': 'wifi internet ip qr',
             'bluetooth': 'headphones devices pair', 'display': 'brightness night light screen text size scale',
             'sound': 'volume speaker microphone audio', 'power': 'battery charge limit sleep performance saver',
             'notifications': 'do not disturb dnd banners', 'apps': 'default browser music office pdf startup',
-            'keys': 'keyboard shortcuts hotkeys', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer'}
+            'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer'}
 
 
 class Win(Adw.ApplicationWindow):
@@ -321,7 +326,7 @@ class Win(Adw.ApplicationWindow):
                 ('network', 'Wi-Fi & Network', 'network-wireless-symbolic'), ('bluetooth', 'Bluetooth', 'bluetooth-active-symbolic'),
                 ('display', 'Display', 'video-display-symbolic'), ('sound', 'Sound', 'audio-speakers-symbolic'),
                 ('power', 'Power & Battery', 'battery-good-symbolic'), ('notifications', 'Notifications', 'preferences-system-notifications-symbolic'),
-                ('apps', 'Default Apps', 'view-app-grid-symbolic'), ('keys', 'Shortcuts', 'input-keyboard-symbolic'),
+                ('apps', 'Default Apps', 'view-app-grid-symbolic'), ('keys', 'Shortcuts', 'input-keyboard-symbolic'), ('index', 'Search & Index', 'system-search-symbolic'),
                 ('updates', 'Updates', 'software-update-available-symbolic'), None, ('about', 'About QOS', 'help-about-symbolic')]
 
     def __init__(self, app):
@@ -382,7 +387,7 @@ class Win(Adw.ApplicationWindow):
         build = {'themes': self.themes_page, 'appearance': self.main_page, 'taskbar': self.taskbar_page, 'lock': self.lock_page,
                  'effects': self.effects_page, 'about': self.about_page, 'network': self.network_page, 'bluetooth': self.bt_page,
                  'display': self.display_page, 'sound': self.sound_page, 'power': self.power_page, 'notifications': self.notif_page,
-                 'apps': self.apps_page, 'keys': self.keys_page, 'updates': self.updates_page}[key]
+                 'apps': self.apps_page, 'keys': self.keys_page, 'index': self.index_page, 'updates': self.updates_page}[key]
         self.nav.replace([build()])
         self.split.set_show_content(True)
 
@@ -752,33 +757,140 @@ class Win(Adw.ApplicationWindow):
     # ---------- about
     def about_page(self):
         page = Adw.PreferencesPage()
-        g = Adw.PreferencesGroup()
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, halign=Gtk.Align.CENTER, margin_top=18, margin_bottom=10)
-        logo = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); logo.set_pixel_size(96); box.append(logo)
-        box.append(Gtk.Label(label=f'QOS Beta {qos_version()}', css_classes=['title-1'])); box.append(Gtk.Label(label='Made by Zaid · github.com/ZAID654-code/qos', css_classes=['dim-label']))
-        g.add(box); page.add(g)
-        info = Adw.PreferencesGroup()
         def out(*a):
-            try: return subprocess.run(list(a), capture_output=True, text=True, timeout=5).stdout.strip()
+            try: return subprocess.run(list(a), capture_output=True, text=True, timeout=3).stdout.strip()
             except Exception: return ''
+        def rd(p):
+            try: return open(p).read().strip()
+            except OSError: return ''
+        g = Adw.PreferencesGroup()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, margin_top=22, margin_bottom=14)
+        logo = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); logo.set_pixel_size(132); logo.add_css_class('about-logo'); box.append(logo)
+        box.append(Gtk.Label(label='QOS', css_classes=['about-name']))
+        box.append(Gtk.Label(label=f'Beta {qos_version()}', css_classes=['about-ver']))
+        g.add(box); page.add(g)
         osr = {}
         try:
             for line in open('/etc/os-release'):
                 k, _, v = line.strip().partition('='); osr[k] = v.strip('"')
         except OSError: pass
-        mem = ''
-        try: mem = f"{int(open('/proc/meminfo').readline().split()[1]) / 1048576:.1f} GiB"
-        except Exception: pass
         cpu = ''
         try: cpu = next(l.split(':', 1)[1].strip() for l in open('/proc/cpuinfo') if l.startswith('model name'))
         except Exception: pass
-        st = os.statvfs('/'); disk = f"{st.f_bavail * st.f_frsize / 1e9:.0f} GB free of {st.f_blocks * st.f_frsize / 1e9:.0f} GB"
-        for k, v in (('Device name', GLib.get_host_name()), ('Base system', osr.get('PRETTY_NAME', 'Linux')), ('Desktop', 'GNOME ' + out('gnome-shell', '--version').replace('GNOME Shell ', '')),
-                     ('Processor', cpu), ('Memory', mem), ('Disk', disk)):
-            r = Adw.ActionRow(title=k, subtitle=v or '—'); r.add_css_class('property'); info.add(r)
+        cpu = re.sub(r'\((R|TM)\)|CPU|Processor|\d+-Core', '', cpu, flags=re.I); cpu = re.sub(r'\s+', ' ', cpu).strip()
+        cores = os.cpu_count() or 0
+        gpu = ''
+        for line in out('lspci').splitlines():
+            if re.search(r'VGA|3D controller|Display controller', line):
+                g_ = line.split(': ', 1)[-1]; g_ = re.sub(r'\(rev [^)]*\)', '', g_).replace('Corporation', '').strip()
+                gpu = (gpu + ' + ' if gpu else '') + re.sub(r'\s+', ' ', g_)
+        model = ' '.join(x for x in (rd('/sys/class/dmi/id/sys_vendor'), rd('/sys/class/dmi/id/product_name')) if x and 'O.E.M' not in x and 'To be filled' not in x)
+        info = Adw.PreferencesGroup(title='This computer')
+        name = Adw.EntryRow(title='Device name', text=GLib.get_host_name(), show_apply_button=True)
+        def rename(r):
+            new = re.sub(r'[^A-Za-z0-9-]', '-', r.get_text().strip())[:60]
+            if new and new != GLib.get_host_name():
+                run_bg('hostnamectl', 'set-hostname', new); self.toast_msg(f'Device name: {new}')
+        name.connect('apply', rename); info.add(name)
+        for k, v in (('Operating system', f"QOS Beta {qos_version()} · {osr.get('PRETTY_NAME', 'Linux')}"), ('Hardware model', model),
+                     ('Processor', f'{cpu} × {cores}' if cpu else ''), ('Graphics', gpu),
+                     ('Desktop', ' · '.join(x for x in ('GNOME ' + out('gnome-shell', '--version').replace('GNOME Shell ', ''), (os.environ.get('XDG_SESSION_TYPE') or '').title()) if x.strip()))):
+            if not v: continue
+            r = Adw.ActionRow(title=k, subtitle=v, subtitle_selectable=True); r.add_css_class('property'); info.add(r)
         page.add(info)
+        use = Adw.PreferencesGroup(title='Usage')
+        mi = {}
+        try:
+            for l in open('/proc/meminfo'):
+                k, v = l.split(':'); mi[k] = int(v.split()[0])
+        except Exception: pass
+        def bar_row(title, used, total, unit='GB'):
+            r = Adw.ActionRow(title=title, subtitle=f'{used:.1f} {unit} used of {total:.1f} {unit}')
+            lb = Gtk.LevelBar(min_value=0, max_value=1, value=min(1, used / total) if total else 0, valign=Gtk.Align.CENTER, width_request=180)
+            lb.add_offset_value('low', 0.6); lb.add_offset_value('high', 0.85); lb.add_offset_value('full', 1.0)
+            r.add_suffix(lb); use.add(r)
+        if mi.get('MemTotal'):
+            tot = mi['MemTotal'] / 1048576; bar_row('Memory', tot - mi.get('MemAvailable', 0) / 1048576, tot)
+        st = os.statvfs('/'); tot = st.f_blocks * st.f_frsize / 1e9
+        bar_row('Disk', tot - st.f_bavail * st.f_frsize / 1e9, tot)
+        page.add(use)
+        more = Adw.PreferencesGroup()
+        for t, sub, uri in (('QOS on GitHub', 'github.com/ZAID654-code/qos', 'https://github.com/ZAID654-code/qos'),):
+            r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_suffix(Gtk.Image(icon_name='adw-external-link-symbolic'))
+            r.connect('activated', lambda *_a, u=uri: Gio.AppInfo.launch_default_for_uri(u, None)); more.add(r)
+        page.add(more)
+        foot = Adw.PreferencesGroup(); foot.add(Gtk.Label(label='Made by Zaid', css_classes=['dim-label', 'caption'], margin_top=6)); page.add(foot)
         tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
         return Adw.NavigationPage(title='About QOS', child=tv)
+
+    # ---------- search & index (launcher + QOS Search read ~/.config/qos/index.json)
+    def index_page(self):
+        page = Adw.PreferencesPage()
+        path = os.path.join(GLib.get_user_config_dir(), 'qos', 'index.json')
+        try: cfg = json.load(open(path))
+        except Exception: cfg = {}
+        cfg.setdefault('files', True); cfg.setdefault('places', {})
+        def save():
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, 'w') as f: json.dump(cfg, f, indent=1)
+        hero = Adw.PreferencesGroup()
+        hb = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=['index-hero'])
+        top = Gtk.Box(spacing=12)
+        tile = Gtk.Box(css_classes=['side-tile', 'tile-blue'], valign=Gtk.Align.CENTER, halign=Gtk.Align.START, hexpand=False); tile.set_size_request(44, 44)
+        tile.append(Gtk.Image(icon_name='system-search-symbolic', pixel_size=22, hexpand=True, halign=Gtk.Align.CENTER))
+        top.append(tile)
+        tv_ = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER)
+        tv_.append(Gtk.Label(label='Search & Index', xalign=0, css_classes=['title-2']))
+        tv_.append(Gtk.Label(label='Find apps, files, answers and settings from one box.', xalign=0, css_classes=['dim-label'], wrap=True))
+        top.append(tv_); hb.append(top)
+        demo = Gtk.Box(spacing=8, css_classes=['index-demo'], margin_top=10)
+        demo.append(Gtk.Image(icon_name='system-search-symbolic', opacity=0.6))
+        demo.append(Gtk.Label(label='12*8, 5 km to mi, :fire, timer 5, report.pdf …', xalign=0, css_classes=['dim-label'], hexpand=True))
+        hb.append(demo); hero.add(hb); page.add(hero)
+
+        kb = Adw.PreferencesGroup(title='Open search')
+        for t, k, cmd in (('Launcher', 'Super', None), ('QOS Search window', 'Alt + Space', 'qos-index'), ('All shortcuts', 'Super + /', None)):
+            r = Adw.ActionRow(title=t, activatable=bool(cmd))
+            r.add_suffix(Gtk.Label(label=k, css_classes=['keycap']))
+            if cmd: r.connect('activated', lambda *_a, c=cmd: run_bg(c))
+            elif k == 'Super + /': r.set_activatable(True); r.connect('activated', lambda *_: self.goto('keys'))
+            kb.add(r)
+        page.add(kb)
+
+        fg = Adw.PreferencesGroup(title='File search', description='Turn off to keep files out of the launcher and QOS Search.')
+        fs = Adw.SwitchRow(title='Show files in search results', active=cfg['files']); fg.add(fs)
+        page.add(fg)
+        loc = Adw.PreferencesGroup(title='Search locations')
+        U = GLib.UserDirectory; rows = []
+        for key, d, icon in (('Desktop', U.DIRECTORY_DESKTOP, 'user-desktop-symbolic'), ('Documents', U.DIRECTORY_DOCUMENTS, 'folder-documents-symbolic'),
+                             ('Downloads', U.DIRECTORY_DOWNLOAD, 'folder-download-symbolic'), ('Music', U.DIRECTORY_MUSIC, 'folder-music-symbolic'),
+                             ('Pictures', U.DIRECTORY_PICTURES, 'folder-pictures-symbolic'), ('Videos', U.DIRECTORY_VIDEOS, 'folder-videos-symbolic'),
+                             ('Other', None, 'folder-symbolic')):
+            p = GLib.get_user_special_dir(d) if d is not None else None
+            sub = p.replace(GLib.get_home_dir(), '~', 1) if p else 'Everything else in your home folder'
+            r = Adw.SwitchRow(title=os.path.basename(p) if p else 'Other folders', subtitle=sub, active=cfg['places'].get(key, True))
+            r.add_prefix(Gtk.Image(icon_name=icon))
+            r.connect('notify::active', lambda w, _p, k=key: (cfg['places'].__setitem__(k, w.get_active()), save()))
+            loc.add(r); rows.append(r)
+        def files_on(w, _p):
+            cfg['files'] = w.get_active(); save()
+            for r in rows: r.set_sensitive(cfg['files'])
+        fs.connect('notify::active', files_on); files_on(fs, None)
+        page.add(loc)
+        mg = Adw.PreferencesGroup(title='Index')
+        r = Adw.ActionRow(title='Refresh the file index', subtitle='New files show up right away; this catches everything else')
+        b = Gtk.Button(label='Refresh', valign=Gtk.Align.CENTER, css_classes=['pill'])
+        def refresh(*_):
+            b.set_sensitive(False); b.set_label('Refreshing…')
+            def done(pid, status, *_a):
+                b.set_sensitive(True); b.set_label('Refresh'); self.toast_msg('Index refreshed' if status == 0 else 'Index not refreshed')
+            try:
+                pid, *_x = GLib.spawn_async(['pkexec', 'updatedb'], flags=GLib.SpawnFlags.SEARCH_PATH | GLib.SpawnFlags.DO_NOT_REAP_CHILD)
+                GLib.child_watch_add(GLib.PRIORITY_DEFAULT, pid, done)
+            except GLib.Error: done(0, 1)
+        b.connect('clicked', refresh); r.add_suffix(b); mg.add(r); page.add(mg)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(page)
+        return Adw.NavigationPage(title='Search & Index', child=tv)
 
     # ---------- main page (mirrors Settings › Appearance)
     def main_page(self):

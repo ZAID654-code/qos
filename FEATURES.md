@@ -1,4 +1,4 @@
-# QOS Beta 1.06 — 100 features
+# QOS Beta 1.07 — 106 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -119,3 +119,11 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 98. Lite mode (background helpers off) + a Performance button in quick settings that pauses heavy effects in one tap
 99. Daily update check with a notification; `qos-switch-update` keeps your settings
 100. `qos-switch-undo` puts Ubuntu back exactly as it was
+
+## New in 1.07
+101. Notes app: emoji + cover per note, rich text toolbar, word count, search, pin, Trash Bin, Markdown export
+102. Music plays your own songs: Songs, Albums, Artists, Folders, Favourites, Recent, Queue, Play/Shuffle/Sort
+103. Live synced lyrics in Music (.lrc or found online), click a line to jump, big Now Playing view
+104. QOS Settings › Search & Index: file search on/off and which folders search looks in
+105. QOS Settings › About: rename device, model, processor, graphics, memory and disk bars
+106. Launcher footer: your picture and name, Files, QOS Settings, Power

@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Name=Music
-Comment=Every song, free: search and play anything
+Comment=Your songs with live lyrics — or stream anything free
 Exec=qos-music
 Icon=qos-music
 Terminal=false

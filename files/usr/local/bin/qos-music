@@ -1,163 +1,861 @@
 #!/usr/bin/python3
-"""QOS Music (c) 2026 Zaid. Every song, free, in a light window: YouTube Music in a slim QOS frame.
-No Spotify, nothing to import. Keeps playing when you close the window (Ctrl+Q quits).
-Your sign-in is kept in ~/.local/share/qos-music."""
-import gi, os, sys
-gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1'); gi.require_version('WebKit', '6.0')
-from gi.repository import Gtk, Adw, Gio, GLib, WebKit
+"""QOS Music (c) 2026 Zaid.
+Library: plays the songs in your Music folder (Songs, Albums, Artists, Folders, Favourites, Recent, Queue),
+with a big Now Playing view and live synced lyrics (.lrc next to the song, or fetched from lrclib.net).
+Stream: every song, free, through YouTube Music in a slim frame (loaded only when you open it).
+Keeps playing when you close the window (Ctrl+Q quits). Shows up on the lock screen and the bar (MPRIS)."""
+import gi, os, sys, json, random, re, threading, hashlib, time, urllib.request, urllib.parse
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+gi.require_version('Gst', '1.0'); gi.require_version('GstPbutils', '1.0')
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf, Pango, Gst, GstPbutils
 
 APP_ID = 'os.qos.Music'
-HOME = 'https://music.youtube.com/'
+HOME_URL = 'https://music.youtube.com/'
 ALLOWED = ('music.youtube.com', 'accounts.google.com', 'accounts.youtube.com', 'www.google.com', 'consent.youtube.com', 'consent.google.com', 'myaccount.google.com')
 DATA = os.path.join(GLib.get_user_data_dir(), 'qos-music')
 CACHE = os.path.join(GLib.get_user_cache_dir(), 'qos-music')
+ART = os.path.join(CACHE, 'art'); LYR = os.path.join(CACHE, 'lyrics')
+EXT = ('.mp3', '.flac', '.ogg', '.oga', '.opus', '.m4a', '.aac', '.wav', '.wma', '.alac', '.aiff')
+MUSIC = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_MUSIC) or os.path.expanduser('~/Music')
 
 CSS = '''
-window.qos-music { background: #0b0f16; }
-.qos-music headerbar { background: rgba(14,18,26,0.92); box-shadow: none; border-bottom: 1px solid rgba(255,255,255,0.06); min-height: 42px; }
-.qos-music headerbar button { border-radius: 999px; min-width: 30px; min-height: 30px; }
-.qos-music .title { font-weight: 800; letter-spacing: 0.2px; }
-.qos-music .load { min-height: 2px; }
-.qos-music .load trough { background: transparent; min-height: 2px; }
-.qos-music .load progress { background: linear-gradient(90deg, #7aa7ff, #b98bff); min-height: 2px; border-radius: 2px; }
+.qm { background: linear-gradient(160deg, alpha(@accent_bg_color,0.10), transparent 45%), @window_bg_color; }
+.qm-side { background: alpha(@window_fg_color, 0.035); border-right: 1px solid alpha(@window_fg_color, 0.06); }
+.qm-nav { background: transparent; }
+.qm-nav row { border-radius: 12px; margin: 1px 8px; padding: 7px 10px; transition: background 160ms ease; }
+.qm-nav row:selected { background: @accent_bg_color; color: @accent_fg_color; }
+.qm-navsep { margin: 8px 18px 2px; font-size: 0.78em; font-weight: 800; opacity: 0.45; letter-spacing: 0.6px; }
+.qm-mini { margin: 8px; padding: 8px; border-radius: 16px; background: alpha(@window_fg_color, 0.06); }
+.qm-mini:hover { background: alpha(@window_fg_color, 0.10); }
+.qm-h { font-size: 26px; font-weight: 800; }
+.qm-sub { opacity: 0.55; }
+.qm-pill { border-radius: 999px; padding: 6px 16px; font-weight: 700; }
+.qm-list { background: transparent; }
+.qm-list row { border-radius: 12px; padding: 6px 10px; margin: 1px 12px; transition: background 140ms ease; }
+.qm-list row:hover { background: alpha(@window_fg_color, 0.05); }
+.qm-list row.playing { background: alpha(@accent_bg_color, 0.16); }
+.qm-list row.playing .qm-t { color: @accent_color; }
+.qm-t { font-weight: 650; }
+.qm-dim { opacity: 0.55; font-size: 0.9em; }
+.qm-num { opacity: 0.45; font-feature-settings: "tnum"; min-width: 26px; }
+.qm-art { border-radius: 10px; }
+.qm-ph { border-radius: 10px; background: linear-gradient(135deg, alpha(@accent_bg_color,0.85), #ff6fa8); color: white; }
+.qm-card { border-radius: 18px; padding: 8px; transition: background 160ms ease, transform 160ms ease; }
+.qm-card:hover { background: alpha(@window_fg_color, 0.06); }
+.qm-bar { background: alpha(@window_bg_color, 0.82); border-top: 1px solid alpha(@window_fg_color, 0.07); padding: 8px 14px; }
+.qm-bar button { border-radius: 999px; min-width: 34px; min-height: 34px; }
+.qm-play { min-width: 44px; min-height: 44px; background: @accent_bg_color; color: @accent_fg_color; box-shadow: 0 6px 18px alpha(@accent_bg_color, 0.45); }
+.qm-bar button:checked { color: @accent_color; background: alpha(@accent_bg_color, 0.14); }
+.qm-time { font-feature-settings: "tnum"; opacity: 0.6; font-size: 0.85em; min-width: 40px; }
+.qm-now-t { font-size: 28px; font-weight: 800; }
+.qm-now-a { font-size: 16px; opacity: 0.65; }
+.qm-bigart { border-radius: 26px; box-shadow: 0 30px 60px alpha(black, 0.35); }
+.qm-lyr { background: transparent; }
+.qm-lyr row { background: transparent; padding: 6px 40px; border-radius: 16px; }
+.qm-lyr row:hover { background: alpha(@window_fg_color, 0.04); }
+.qm-line { font-size: 22px; font-weight: 750; opacity: 0.32; transition: opacity 300ms ease; }
+.qm-line.past { opacity: 0.5; }
+.qm-line.cur { opacity: 1; font-size: 30px; color: @accent_color; }
+.qm-static { font-size: 19px; font-weight: 600; opacity: 0.85; }
 '''
 
-# small page tweaks: QOS fonts and rounded art, hide the "get the app" nags
-PAGE_CSS = '''
-ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer, tp-yt-paper-dialog.ytmusic-popup-container:has(ytmusic-mealbar-promo-renderer) { display: none !important; }
-ytmusic-two-row-item-renderer img, ytmusic-responsive-list-item-renderer img, #thumbnail img { border-radius: 12px !important; }
-ytmusic-player-bar { border-top: 1px solid rgba(255,255,255,0.06) !important; }
-* { scroll-behavior: smooth; }
-'''
+
+def fmt(sec):
+    sec = int(max(0, sec or 0)); return f'{sec // 60}:{sec % 60:02d}'
+
+
+def h(s): return hashlib.md5(s.encode('utf-8', 'ignore')).hexdigest()[:16]
+
+
+# ---------------------------------------------------------------- library
+class Library:
+    def __init__(self):
+        for d in (DATA, CACHE, ART, LYR): os.makedirs(d, exist_ok=True)
+        self.idx_path = os.path.join(CACHE, 'library.json')
+        try:
+            with open(self.idx_path) as f: self.idx = json.load(f)
+        except Exception: self.idx = {}
+        self.songs = list(self.idx.values())
+
+    def scan(self, done):
+        def work():
+            Gst.init(None)
+            disc = GstPbutils.Discoverer.new(4 * Gst.SECOND)
+            seen, out, changed = set(), {}, False
+            for root, dirs, files in os.walk(MUSIC, followlinks=True):
+                dirs[:] = [d for d in dirs if not d.startswith('.')]
+                for fn in files:
+                    if not fn.lower().endswith(EXT): continue
+                    p = os.path.join(root, fn)
+                    try: mt = int(os.path.getmtime(p))
+                    except OSError: continue
+                    seen.add(p)
+                    old = self.idx.get(p)
+                    if old and old.get('mtime') == mt: out[p] = old; continue
+                    out[p] = self._read(disc, p, mt); changed = True
+            if set(self.idx) - seen: changed = True
+            self.idx = out
+            if changed:
+                try:
+                    with open(self.idx_path + '.tmp', 'w') as f: json.dump(out, f)
+                    os.replace(self.idx_path + '.tmp', self.idx_path)
+                except OSError: pass
+            GLib.idle_add(done, list(out.values()), changed)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _read(self, disc, p, mt):
+        base = os.path.splitext(os.path.basename(p))[0]
+        s = {'path': p, 'mtime': mt, 'title': base, 'artist': '', 'album': '', 'track': 0, 'dur': 0, 'art': '',
+             'folder': os.path.dirname(p), 'added': mt}
+        m = re.match(r'^\s*(?:(\d+)[\s.\-_]+)?(?:(.+?)\s+-\s+)?(.+)$', base)  # "01 - Artist - Title"
+        if m:
+            if m.group(1): s['track'] = int(m.group(1))
+            if m.group(2): s['artist'] = m.group(2)
+            s['title'] = m.group(3)
+        try:
+            info = disc.discover_uri(Gst.filename_to_uri(p))
+            s['dur'] = info.get_duration() / Gst.SECOND
+            tags = info.get_tags()
+            if tags:
+                for key, k in (('title', 'title'), ('artist', 'artist'), ('album', 'album')):
+                    ok, v = tags.get_string(key)
+                    if ok and v.strip(): s[k] = v.strip()
+                ok, v = tags.get_uint('track-number')
+                if ok: s['track'] = v
+                ok, lyr = tags.get_string('lyrics')
+                if ok and lyr.strip(): s['lyrics'] = lyr
+                for tag in ('image', 'preview-image'):
+                    ok, smp = tags.get_sample_index(tag, 0)
+                    if ok and smp:
+                        buf = smp.get_buffer(); data = buf.extract_dup(0, buf.get_size())
+                        ap = os.path.join(ART, h((s['artist'] or '') + '|' + (s['album'] or p)) + '.img')
+                        if not os.path.exists(ap):
+                            with open(ap, 'wb') as f: f.write(data)
+                        s['art'] = ap; break
+        except Exception:
+            pass
+        if not s['art']:
+            for c in ('cover.jpg', 'folder.jpg', 'front.jpg', 'cover.png', 'folder.png', 'album.jpg', 'Cover.jpg', 'Folder.jpg'):
+                cp = os.path.join(s['folder'], c)
+                if os.path.exists(cp): s['art'] = cp; break
+        s['artist'] = s['artist'] or 'Unknown artist'
+        s['album'] = s['album'] or os.path.basename(s['folder']) or 'Unknown album'
+        return s
+
+
+# ---------------------------------------------------------------- art helpers
+_thumbs = {}
+
+
+def texture(path, size):
+    key = (path, size)
+    if key in _thumbs: return _thumbs[key]
+    t = None
+    try:
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, size, size, True)
+        t = Gdk.Texture.new_for_pixbuf(pb)
+    except Exception: pass
+    if len(_thumbs) > 600: _thumbs.clear()
+    _thumbs[key] = t
+    return t
+
+
+def art_widget(song, size, cls='qm-art'):
+    t = texture(song['art'], size) if song and song.get('art') else None
+    if t:
+        p = Gtk.Picture(paintable=t, content_fit=Gtk.ContentFit.COVER, css_classes=[cls], overflow=Gtk.Overflow.HIDDEN, can_shrink=True)
+        p.set_size_request(size, size); p.set_halign(Gtk.Align.CENTER); p.set_valign(Gtk.Align.CENTER)
+        return p
+    b = Gtk.Box(css_classes=['qm-ph', cls], halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+    b.set_size_request(size, size)
+    b.append(Gtk.Image(icon_name='audio-x-generic-symbolic', pixel_size=max(14, size // 3), hexpand=True, vexpand=True))
+    return b
+
+
+# ---------------------------------------------------------------- lyrics
+def parse_lrc(text):
+    lines = []
+    for raw in text.splitlines():
+        stamps = re.findall(r'\[(\d+):(\d+(?:\.\d+)?)\]', raw)
+        words = re.sub(r'\[[^\]]*\]', '', raw).strip()
+        for mm, ss in stamps: lines.append((int(mm) * 60 + float(ss), words))
+    lines.sort(key=lambda x: x[0])
+    return lines
+
+
+def find_lyrics(song, cb):
+    """cb(synced:list[(t,line)] or None, plain:str or None) — local .lrc, tag, cache, then lrclib.net."""
+    base = os.path.splitext(song['path'])[0]
+    for ext in ('.lrc', '.LRC'):
+        if os.path.exists(base + ext):
+            try: return cb(parse_lrc(open(base + ext, errors='ignore').read()) or None, None)
+            except OSError: pass
+    cp = os.path.join(LYR, h(song['artist'] + '|' + song['title']) + '.json')
+    if os.path.exists(cp):
+        try:
+            d = json.load(open(cp)); return cb(parse_lrc(d.get('synced') or '') or None, d.get('plain'))
+        except Exception: pass
+    if song.get('lyrics'): return cb(None, song['lyrics'])
+    if song['artist'] == 'Unknown artist' or not Gio.NetworkMonitor.get_default().get_network_available():
+        return cb(None, None)
+
+    def work():
+        d = {}
+        try:
+            q = urllib.parse.urlencode({'artist_name': song['artist'], 'track_name': song['title'],
+                                        'album_name': song['album'], 'duration': int(song.get('dur') or 0)})
+            req = urllib.request.Request('https://lrclib.net/api/get?' + q, headers={'User-Agent': 'QOS-Music/1.07'})
+            with urllib.request.urlopen(req, timeout=6) as r: j = json.load(r)
+            d = {'synced': j.get('syncedLyrics') or '', 'plain': j.get('plainLyrics') or ''}
+        except Exception: d = {}
+        if d:
+            try: json.dump(d, open(cp, 'w'))
+            except OSError: pass
+        GLib.idle_add(lambda: (cb(parse_lrc(d.get('synced') or '') or None, d.get('plain') or None), False)[1])
+    threading.Thread(target=work, daemon=True).start()
+
+
+# ---------------------------------------------------------------- MPRIS
+MPRIS_XML = '''<node>
+<interface name="org.mpris.MediaPlayer2"><method name="Raise"/><method name="Quit"/>
+<property name="CanQuit" type="b" access="read"/><property name="CanRaise" type="b" access="read"/>
+<property name="HasTrackList" type="b" access="read"/><property name="Identity" type="s" access="read"/>
+<property name="DesktopEntry" type="s" access="read"/><property name="SupportedUriSchemes" type="as" access="read"/>
+<property name="SupportedMimeTypes" type="as" access="read"/></interface>
+<interface name="org.mpris.MediaPlayer2.Player"><method name="Next"/><method name="Previous"/><method name="Pause"/>
+<method name="PlayPause"/><method name="Stop"/><method name="Play"/>
+<method name="Seek"><arg direction="in" type="x"/></method>
+<method name="SetPosition"><arg direction="in" type="o"/><arg direction="in" type="x"/></method>
+<property name="PlaybackStatus" type="s" access="read"/><property name="Metadata" type="a{sv}" access="read"/>
+<property name="Volume" type="d" access="readwrite"/><property name="Position" type="x" access="read"/>
+<property name="Rate" type="d" access="read"/><property name="MinimumRate" type="d" access="read"/><property name="MaximumRate" type="d" access="read"/>
+<property name="CanGoNext" type="b" access="read"/><property name="CanGoPrevious" type="b" access="read"/>
+<property name="CanPlay" type="b" access="read"/><property name="CanPause" type="b" access="read"/>
+<property name="CanSeek" type="b" access="read"/><property name="CanControl" type="b" access="read"/></interface></node>'''
+
+
+class Mpris:
+    def __init__(self, win):
+        self.w = win; self.conn = None
+        self.node = Gio.DBusNodeInfo.new_for_xml(MPRIS_XML)
+        Gio.bus_own_name(Gio.BusType.SESSION, 'org.mpris.MediaPlayer2.qos_music', Gio.BusNameOwnerFlags.NONE,
+                         self._acquired, None, None)
+
+    def _acquired(self, conn, _name):
+        self.conn = conn
+        for iface in self.node.interfaces:
+            conn.register_object('/org/mpris/MediaPlayer2', iface, self._call, self._get, None)
+
+    def _call(self, conn, sender, path, iface, method, params, inv):
+        w = self.w
+        {'Raise': w.present, 'Quit': lambda: w.get_application().quit(), 'Next': w.next, 'Previous': w.prev,
+         'Pause': lambda: w.set_playing(False), 'Play': lambda: w.set_playing(True), 'PlayPause': w.toggle,
+         'Stop': lambda: w.set_playing(False),
+         'Seek': lambda: w.seek(w.position() + params.unpack()[0] / 1e6),
+         'SetPosition': lambda: w.seek(params.unpack()[1] / 1e6)}.get(method, lambda: None)()
+        inv.return_value(None)
+
+    def _get(self, conn, sender, path, iface, prop):
+        w = self.w; s = w.cur
+        v = {'CanQuit': GLib.Variant('b', True), 'CanRaise': GLib.Variant('b', True), 'HasTrackList': GLib.Variant('b', False),
+             'Identity': GLib.Variant('s', 'Music'), 'DesktopEntry': GLib.Variant('s', 'os.qos.Music'),
+             'SupportedUriSchemes': GLib.Variant('as', ['file']), 'SupportedMimeTypes': GLib.Variant('as', ['audio/mpeg', 'audio/flac']),
+             'PlaybackStatus': GLib.Variant('s', 'Playing' if w.playing else ('Paused' if s else 'Stopped')),
+             'Metadata': self.meta(), 'Volume': GLib.Variant('d', w.volume), 'Position': GLib.Variant('x', int(w.position() * 1e6)),
+             'Rate': GLib.Variant('d', 1.0), 'MinimumRate': GLib.Variant('d', 1.0), 'MaximumRate': GLib.Variant('d', 1.0),
+             'CanGoNext': GLib.Variant('b', True), 'CanGoPrevious': GLib.Variant('b', True), 'CanPlay': GLib.Variant('b', True),
+             'CanPause': GLib.Variant('b', True), 'CanSeek': GLib.Variant('b', True), 'CanControl': GLib.Variant('b', True)}
+        return v.get(prop)
+
+    def meta(self):
+        s = self.w.cur
+        if not s: return GLib.Variant('a{sv}', {'mpris:trackid': GLib.Variant('o', '/org/mpris/MediaPlayer2/TrackList/NoTrack')})
+        d = {'mpris:trackid': GLib.Variant('o', '/os/qos/Music/' + h(s['path'])),
+             'xesam:title': GLib.Variant('s', s['title']), 'xesam:artist': GLib.Variant('as', [s['artist']]),
+             'xesam:album': GLib.Variant('s', s['album']), 'mpris:length': GLib.Variant('x', int((s.get('dur') or 0) * 1e6)),
+             'xesam:url': GLib.Variant('s', Gst.filename_to_uri(s['path']))}
+        if s.get('art'): d['mpris:artUrl'] = GLib.Variant('s', 'file://' + s['art'])
+        return GLib.Variant('a{sv}', d)
+
+    def changed(self, *props):
+        if not self.conn: return
+        vals = {p: self._get(None, None, None, None, p) for p in props}
+        self.conn.emit_signal(None, '/org/mpris/MediaPlayer2', 'org.freedesktop.DBus.Properties', 'PropertiesChanged',
+                              GLib.Variant('(sa{sv}as)', ('org.mpris.MediaPlayer2.Player', vals, [])))
+
+
+# ---------------------------------------------------------------- window
+NAV = [('songs', 'Songs', 'audio-x-generic-symbolic'), ('albums', 'Albums', 'media-optical-symbolic'),
+       ('artists', 'Artists', 'avatar-default-symbolic'), ('folders', 'Folders', 'folder-music-symbolic'),
+       (None, 'YOUR MUSIC', None),
+       ('favs', 'Favourites', 'starred-symbolic'), ('recent', 'Recent', 'document-open-recent-symbolic'),
+       ('queue', 'Queue', 'view-list-symbolic'), (None, 'EVERYTHING ELSE', None),
+       ('stream', 'Stream anything', 'network-wireless-symbolic')]
 
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='Music', default_width=1180, default_height=760)
-        self.add_css_class('qos-music')
+        self.add_css_class('qm')
+        Gst.init(None)
+        self.lib = Library()
+        st = self._load_state()
+        self.favs = set(st.get('favs', [])); self.recent = st.get('recent', [])
+        self.volume = st.get('volume', 0.8); self.shuffle = st.get('shuffle', False); self.repeat = st.get('repeat', 'off')
+        self.queue, self.qi, self.cur, self.playing = [], -1, None, False
+        self.lyrics, self.lyr_rows, self.lyr_i = None, [], -1
+        self.sort = 'title'; self.page = 'songs'; self._seeking = False; self._web = None; self._idle_quit = 0
+
+        self.pl = Gst.ElementFactory.make('playbin', 'p')
+        fake = Gst.ElementFactory.make('fakesink', None); self.pl.set_property('video-sink', fake)
+        self.pl.set_property('volume', self.volume)
+        bus = self.pl.get_bus(); bus.add_signal_watch(); bus.connect('message', self._bus)
+
+        # sidebar
+        self.search = Gtk.SearchEntry(placeholder_text='Search', margin_start=10, margin_end=10, margin_bottom=8)
+        self.search.connect('search-changed', lambda *_: self.show(self.page if self.page in ('songs', 'favs', 'recent') else 'songs'))
+        self.nav = Gtk.ListBox(css_classes=['qm-nav'])
+        self.nav.set_header_func(None)
+        for key, label, icon in NAV:
+            r = Gtk.ListBoxRow(); r.key = key
+            if key is None:
+                r.set_selectable(False); r.set_activatable(False)
+                r.set_child(Gtk.Label(label=label, xalign=0, css_classes=['qm-navsep']))
+            else:
+                b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0))
+                r.set_child(b)
+            self.nav.append(r)
+        self.nav.connect('row-selected', lambda _l, r: r and r.key and self.show(r.key))
+
+        self.mini = Gtk.Button(css_classes=['flat', 'qm-mini'], visible=False)
+        self.mini.connect('clicked', lambda *_: self.show('now'))
+        mb = Gtk.Box(spacing=10); self.mini_art = Gtk.Box(); mb.append(self.mini_art)
+        mv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+        self.mini_t = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-t'])
+        self.mini_a = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim'])
+        mv.append(self.mini_t); mv.append(self.mini_a); mb.append(mv); self.mini.set_child(mb)
+
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qm-side'], width_request=236)
+        sh = Adw.HeaderBar(show_end_title_buttons=False); sh.set_title_widget(Adw.WindowTitle(title='Music'))
+        rescan = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Look for new songs')
+        rescan.connect('clicked', lambda *_: self.rescan(True)); sh.pack_end(rescan)
+        side.append(sh); side.append(self.search)
+        side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        side.append(self.mini)
+
+        # main
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE, transition_duration=220, vexpand=True, hexpand=True)
+        self.list_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); self.stack.add_named(self.list_page, 'list')
+        self.grid_page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); self.stack.add_named(self.grid_page, 'grid')
+        self.stack.add_named(self._build_now(), 'now')
+        self.stack.add_named(self._build_lyrics(), 'lyrics')
+        self.stream_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); self.stack.add_named(self.stream_box, 'stream')
+
+        mh = Adw.HeaderBar(show_start_title_buttons=False); self.mtitle = Adw.WindowTitle(title='Songs'); mh.set_title_widget(self.mtitle)
+        self.back = Gtk.Button(icon_name='go-previous-symbolic', visible=False); self.back.connect('clicked', lambda *_: self._go_back())
+        mh.pack_start(self.back)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        self.toast = Adw.ToastOverlay(child=self.stack, vexpand=True)
+        main.append(mh); main.append(self.toast); main.append(self._build_bar())
+
+        root = Gtk.Box(); root.append(side); root.append(main)
+        self.set_content(root)
+
+        kc = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
+        for acc, fn in (('<Ctrl>space', self.toggle), ('<Ctrl>Right', self.next), ('<Ctrl>Left', self.prev),
+                        ('<Ctrl>f', self.search.grab_focus), ('<Ctrl>l', lambda: self.show('lyrics')),
+                        ('<Ctrl>s', lambda: self.shuf_btn.set_active(not self.shuf_btn.get_active()))):
+            kc.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(acc),
+                                         action=Gtk.CallbackAction.new(lambda *_a, f=fn: (f(), True)[1])))
+        self.add_controller(kc)
         self.connect('close-request', self._on_close)
-        self._idle_quit = 0
+        self.mpris = Mpris(self)
+        self.nav.select_row(self.nav.get_row_at_index(0))
+        self.rescan(False)
+        GLib.timeout_add(250, self._tick)
 
-        os.makedirs(DATA, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
-        session = WebKit.NetworkSession.new(DATA, CACHE)
-        cm = session.get_cookie_manager()
-        cm.set_persistent_storage(os.path.join(DATA, 'cookies.sqlite'), WebKit.CookiePersistentStorage.SQLITE)
-        cm.set_accept_policy(WebKit.CookieAcceptPolicy.NO_THIRD_PARTY)
+    # ---------- state
+    def _load_state(self):
+        try:
+            with open(os.path.join(DATA, 'state.json')) as f: return json.load(f)
+        except Exception: return {}
 
-        ucm = WebKit.UserContentManager()
-        ucm.add_style_sheet(WebKit.UserStyleSheet.new(PAGE_CSS, WebKit.UserContentInjectedFrames.TOP_FRAME,
-                                                  WebKit.UserStyleLevel.USER, None, None))
-        self.web = WebKit.WebView(network_session=session, user_content_manager=ucm)
-        s = self.web.get_settings()
-        s.set_enable_media_stream(False)
-        s.set_enable_webgl(False)
-        s.set_enable_developer_extras(False)
-        s.set_hardware_acceleration_policy(WebKit.HardwareAccelerationPolicy.NEVER if os.environ.get('QOS_MUSIC_SOFT') else WebKit.HardwareAccelerationPolicy.ALWAYS)
-        self.web.set_background_color(_rgba('#0b0f16'))
-        self.web.connect('decide-policy', self._policy)
-        self.web.connect('create', self._new_window)
-        self.web.connect('notify::estimated-load-progress', self._progress)
-        self.web.connect('notify::title', lambda w, _p: self._title.set_subtitle(_clean(w.get_title())))
-        self.web.connect('load-failed', self._failed)
-        self.web.connect('notify::is-playing-audio', self._audio_changed)
+    def _save_state(self):
+        try:
+            with open(os.path.join(DATA, 'state.json'), 'w') as f:
+                json.dump({'favs': sorted(self.favs), 'recent': self.recent[:100], 'volume': self.volume,
+                           'shuffle': self.shuffle, 'repeat': self.repeat}, f)
+        except OSError: pass
 
-        hb = Adw.HeaderBar()
-        self._title = Adw.WindowTitle(title='Music', subtitle='')
-        hb.set_title_widget(self._title)
-        back = Gtk.Button(icon_name='go-previous-symbolic', tooltip_text='Back')
-        back.connect('clicked', lambda *_: self.web.go_back())
-        home = Gtk.Button(icon_name='go-home-symbolic', tooltip_text='Home')
-        home.connect('clicked', lambda *_: self.web.load_uri(HOME))
-        search = Gtk.Button(icon_name='system-search-symbolic', tooltip_text='Search (Ctrl+F)')
-        search.connect('clicked', lambda *_: self.focus_search())
-        hb.pack_start(back); hb.pack_start(home); hb.pack_end(search)
+    def rescan(self, loud):
+        if loud: self.toast.add_toast(Adw.Toast(title='Looking for songs in your Music folder…', timeout=2))
+        def done(songs, changed):
+            self.lib.songs = songs
+            if changed or loud: self.show(self.page if self.page not in ('now', 'lyrics', 'stream') else 'songs', keep=True)
+            if loud: self.toast.add_toast(Adw.Toast(title=f'{len(songs)} songs', timeout=2))
+            return False
+        self.lib.scan(done)
 
-        self._bar = Gtk.ProgressBar(css_classes=['load'])
-        self._toast = Adw.ToastOverlay(child=self.web)
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        box.append(hb); box.append(self._bar); box.append(self._toast)
-        self._toast.set_vexpand(True)
-        self.set_content(box)
-        self.web.load_uri(HOME)
+    # ---------- views
+    def songs_sorted(self, songs):
+        k = {'title': lambda s: s['title'].lower(), 'artist': lambda s: (s['artist'].lower(), s['album'].lower(), s['track']),
+             'album': lambda s: (s['album'].lower(), s['track']), 'added': lambda s: -s.get('added', 0),
+             'length': lambda s: s.get('dur', 0)}[self.sort]
+        return sorted(songs, key=k)
 
-    def _on_close(self, *_):
-        # playing: keep the music going in the background. Not playing: really quit and free the memory.
-        if self.web.is_playing_audio():
-            self.set_visible(False); return True
-        self.get_application().quit(); return False
+    def _filter(self, songs):
+        q = self.search.get_text().lower().strip()
+        if not q: return songs
+        return [s for s in songs if q in s['title'].lower() or q in s['artist'].lower() or q in s['album'].lower()]
 
-    def _audio_changed(self, *_):
-        # closed window + music stopped for 10 minutes = quit and free the memory
-        if self._idle_quit: GLib.source_remove(self._idle_quit); self._idle_quit = 0
-        if not self.web.is_playing_audio() and not self.get_visible():
-            self._idle_quit = GLib.timeout_add_seconds(600, lambda: (self.get_application().quit(), False)[1])
+    def show(self, key, keep=False):
+        if key in ('now', 'lyrics'):
+            if not self.cur: self.toast.add_toast(Adw.Toast(title='Play a song first', timeout=2)); return
+            self.prev_page = self.page if self.page not in ('now', 'lyrics') else getattr(self, 'prev_page', 'songs')
+            self.page = key; self.back.set_visible(True)
+            self.mtitle.set_title('Lyrics' if key == 'lyrics' else 'Now Playing'); self.mtitle.set_subtitle('')
+            self.stack.set_visible_child_name(key); self.lyr_btn.set_active(key == 'lyrics'); return
+        self.page = key; self.back.set_visible(False); self.lyr_btn.set_active(False)
+        S = self.lib.songs
+        if key == 'stream': return self._stream()
+        if key == 'songs': self._list('Songs', self._filter(self.songs_sorted(S)), sortable=True)
+        elif key == 'favs': self._list('Favourites', self._filter(self.songs_sorted([s for s in S if s['path'] in self.favs])), sortable=True,
+                                       empty=('starred-symbolic', 'No favourites yet', 'Tap the star next to a song'))
+        elif key == 'recent':
+            by = {s['path']: s for s in S}
+            self._list('Recent', self._filter([by[p] for p in self.recent if p in by]),
+                       empty=('document-open-recent-symbolic', 'Nothing played yet', 'Songs you play show up here'))
+        elif key == 'queue':
+            self._list('Queue', self.queue, queue=True, empty=('view-list-symbolic', 'Queue is empty', 'Play something to fill it'))
+        elif key == 'albums':
+            groups = {}
+            for s in S: groups.setdefault((s['album'], s['artist']), []).append(s)
+            self._grid('Albums', [(a, ar, sorted(v, key=lambda x: x['track'])) for (a, ar), v in sorted(groups.items(), key=lambda kv: kv[0][0].lower())])
+        elif key == 'artists':
+            groups = {}
+            for s in S: groups.setdefault(s['artist'], []).append(s)
+            self._grid('Artists', [(ar, f'{len(v)} songs', self.songs_sorted(v)) for ar, v in sorted(groups.items(), key=lambda kv: kv[0].lower())], round_=True)
+        elif key == 'folders':
+            groups = {}
+            for s in S: groups.setdefault(s['folder'], []).append(s)
+            self._grid('Folders', [(os.path.basename(f) or f, f.replace(os.path.expanduser('~'), '~'), sorted(v, key=lambda x: (x['track'], x['title'])))
+                                   for f, v in sorted(groups.items())])
 
-    def focus_search(self):
-        self.web.evaluate_javascript("(document.querySelector('ytmusic-search-box')||{}).click&&document.querySelector('ytmusic-search-box').click();"
-                                     "setTimeout(()=>{const i=document.querySelector('ytmusic-search-box input');if(i)i.focus();},120);",
-                                     -1, None, None, None, None, None)
+    def _go_back(self):
+        if self.page in ('now', 'lyrics'):
+            p = getattr(self, 'prev_page', 'songs'); sub = getattr(self, '_detail', None)
+            if p == 'detail' and sub: self._list(*sub[0], **sub[1]); self.page = 'detail'; self.back.set_visible(True); return
+            self._select_nav(p if p != 'detail' else 'songs'); self.show(p if p != 'detail' else 'songs')
+        else:
+            self._select_nav(getattr(self, '_parent', 'songs')); self.show(getattr(self, '_parent', 'songs'))
 
-    def play_pause(self):
-        self.web.evaluate_javascript("const b=document.querySelector('#play-pause-button');if(b)b.click();",
-                                     -1, None, None, None, None, None)
+    def _select_nav(self, key):
+        i = 0
+        while (r := self.nav.get_row_at_index(i)) is not None:
+            if r.key == key: self.nav.select_row(r); return
+            i += 1
+
+    def _clear(self, box):
+        while (c := box.get_first_child()) is not None: box.remove(c)
+
+    def _empty(self, icon, title, desc, action=None):
+        sp = Adw.StatusPage(icon_name=icon, title=title, description=desc, vexpand=True)
+        if action:
+            b = Gtk.Button(label=action[0], css_classes=['pill', 'suggested-action'], halign=Gtk.Align.CENTER)
+            b.connect('clicked', action[1]); sp.set_child(b)
+        return sp
+
+    def _list(self, title, songs, sortable=False, queue=False, empty=None, header_art=None):
+        self.mtitle.set_title(title); self.mtitle.set_subtitle('')
+        box = self.list_page; self._clear(box)
+        if not songs:
+            if empty is None and not self.lib.songs:
+                box.append(self._empty('folder-music-symbolic', 'Your Music folder is empty',
+                                       f'Put songs in {MUSIC.replace(os.path.expanduser("~"), "~")} and they show up here — or stream anything for free.',
+                                       ('Stream anything', lambda *_: (self._select_nav('stream'), self.show('stream')))))
+            else:
+                e = empty or ('system-search-symbolic', 'No songs found', 'Try another search')
+                box.append(self._empty(*e))
+            self.stack.set_visible_child_name('list'); return
+        head = Gtk.Box(spacing=16, margin_start=24, margin_end=24, margin_top=18, margin_bottom=12)
+        if header_art: head.append(art_widget(header_art, 120))
+        hv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.END, hexpand=True)
+        hv.append(Gtk.Label(label=title, xalign=0, css_classes=['qm-h'], ellipsize=Pango.EllipsizeMode.END))
+        tot = sum(s.get('dur', 0) for s in songs)
+        hv.append(Gtk.Label(label=f'{len(songs)} songs · {int(tot // 3600)} h {int(tot % 3600 // 60)} min' if tot >= 3600 else f'{len(songs)} songs · {int(tot // 60)} min',
+                            xalign=0, css_classes=['qm-sub']))
+        btns = Gtk.Box(spacing=8, margin_top=8)
+        pb = Gtk.Button(css_classes=['suggested-action', 'qm-pill']); pb.set_child(Adw.ButtonContent(icon_name='media-playback-start-symbolic', label='Play'))
+        pb.connect('clicked', lambda *_: self.play_list(songs, 0, shuffle=False))
+        sb = Gtk.Button(css_classes=['qm-pill']); sb.set_child(Adw.ButtonContent(icon_name='media-playlist-shuffle-symbolic', label='Shuffle'))
+        sb.connect('clicked', lambda *_: self.play_list(songs, random.randrange(len(songs)), shuffle=True))
+        btns.append(pb); btns.append(sb)
+        if sortable:
+            dd = Gtk.DropDown.new_from_strings(['Title', 'Artist', 'Album', 'Recently added', 'Length'])
+            keys = ['title', 'artist', 'album', 'added', 'length']; dd.set_selected(keys.index(self.sort))
+            dd.set_tooltip_text('Sort')
+            dd.connect('notify::selected', lambda d, _p: (setattr(self, 'sort', keys[d.get_selected()]), self.show(self.page)))
+            btns.append(dd)
+        if queue:
+            cb = Gtk.Button(label='Clear', css_classes=['qm-pill']); cb.connect('clicked', lambda *_: self._clear_queue()); btns.append(cb)
+        hv.append(btns); head.append(hv); box.append(head)
+
+        lb = Gtk.ListBox(css_classes=['qm-list'], selection_mode=Gtk.SelectionMode.NONE)
+        self.rows = {}
+        LIMIT = 1500  # keep huge folders light; search narrows it down
+        for i, s in enumerate(songs[:LIMIT]):
+            r = Gtk.ListBoxRow(); r.song = s
+            b = Gtk.Box(spacing=12)
+            b.append(Gtk.Label(label=str(i + 1), css_classes=['qm-num'], xalign=1))
+            b.append(art_widget(s, 40))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
+            v.append(Gtk.Label(label=s['title'], xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-t']))
+            v.append(Gtk.Label(label=s['artist'], xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim']))
+            b.append(v)
+            al = Gtk.Label(label=s['album'], xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim'], width_chars=18, max_width_chars=24)
+            b.append(al)
+            fav = Gtk.ToggleButton(icon_name='starred-symbolic' if s['path'] in self.favs else 'non-starred-symbolic',
+                                   active=s['path'] in self.favs, css_classes=['flat', 'circular'], tooltip_text='Favourite', valign=Gtk.Align.CENTER)
+            fav.connect('toggled', lambda w, s=s: self.set_fav(s, w.get_active(), w))
+            b.append(fav)
+            b.append(Gtk.Label(label=fmt(s.get('dur')), css_classes=['qm-time'], xalign=1))
+            r.set_child(b); lb.append(r); self.rows.setdefault(s['path'], []).append(r)
+            if self.cur and s['path'] == self.cur['path']: r.add_css_class('playing')
+        lb.connect('row-activated', lambda _l, r: self.play_list(songs, songs.index(r.song)) if not queue else self.play_index(songs.index(r.song)))
+        sc = Gtk.ScrolledWindow(child=lb, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        box.append(sc)
+        self.stack.set_visible_child_name('list')
+
+    def _grid(self, title, items, round_=False):
+        self.mtitle.set_title(title); self.mtitle.set_subtitle(f'{len(items)}')
+        box = self.grid_page; self._clear(box)
+        if not items:
+            box.append(self._empty('folder-music-symbolic', 'Nothing here yet', 'Add songs to your Music folder',
+                                   ('Stream anything', lambda *_: (self._select_nav('stream'), self.show('stream')))))
+            self.stack.set_visible_child_name('grid'); return
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, homogeneous=True, max_children_per_line=8, min_children_per_line=2,
+                         column_spacing=6, row_spacing=6, margin_start=16, margin_end=16, margin_top=14, margin_bottom=16, valign=Gtk.Align.START)
+        parent = self.page
+        for name, sub, songs in items:
+            b = Gtk.Button(css_classes=['flat', 'qm-card'])
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            first = next((s for s in songs if s.get('art')), songs[0])
+            aw = art_widget(first, 150); v.append(aw)
+            if round_: aw.set_css_classes(aw.get_css_classes() + ['circular'])
+            v.append(Gtk.Label(label=name, xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-t'], max_width_chars=16))
+            v.append(Gtk.Label(label=sub, xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim'], max_width_chars=16))
+            b.set_child(v)
+
+            def open_(_b, name=name, songs=songs, first=first):
+                self._parent = parent; self.page = 'detail'
+                args = ((name, songs), {'header_art': first})
+                self._detail = args; self._list(*args[0], **args[1]); self.back.set_visible(True)
+            b.connect('clicked', open_)
+            fb.append(b)
+        box.append(Gtk.ScrolledWindow(child=fb, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.stack.set_visible_child_name('grid')
+
+    # ---------- now playing + lyrics
+    def _build_now(self):
+        self.now_bg = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, spacing=10)
+        self.now_art = Gtk.Box(halign=Gtk.Align.CENTER, margin_bottom=14)
+        self.now_t = Gtk.Label(css_classes=['qm-now-t'], ellipsize=Pango.EllipsizeMode.END, max_width_chars=34)
+        self.now_a = Gtk.Label(css_classes=['qm-now-a'], ellipsize=Pango.EllipsizeMode.END, max_width_chars=44)
+        self.now_line = Gtk.Label(css_classes=['qm-dim'], wrap=True, justify=Gtk.Justification.CENTER, max_width_chars=50, margin_top=10)
+        for w in (self.now_art, self.now_t, self.now_a, self.now_line): self.now_bg.append(w)
+        lb = Gtk.Button(label='Show lyrics', css_classes=['qm-pill'], halign=Gtk.Align.CENTER, margin_top=6)
+        lb.connect('clicked', lambda *_: self.show('lyrics')); self.now_bg.append(lb)
+        return self.now_bg
+
+    def _build_lyrics(self):
+        self.lyr_list = Gtk.ListBox(css_classes=['qm-lyr'], selection_mode=Gtk.SelectionMode.NONE, margin_top=160, margin_bottom=260)
+        self.lyr_list.connect('row-activated', lambda _l, r: getattr(r, 't', None) is not None and self.seek(r.t))
+        self.lyr_sc = Gtk.ScrolledWindow(child=self.lyr_list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        self.lyr_status = Adw.StatusPage(icon_name='format-justify-center-symbolic', title='Finding lyrics…', vexpand=True)
+        self.lyr_stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.CROSSFADE)
+        self.lyr_stack.add_named(self.lyr_sc, 'lines'); self.lyr_stack.add_named(self.lyr_status, 'status')
+        return self.lyr_stack
+
+    def _set_lyrics(self, song, synced, plain):
+        if song is not self.cur: return
+        self._clear(self.lyr_list); self.lyr_rows = []; self.lyr_i = -1
+        self.lyrics = synced
+        if synced:
+            for t, line in synced:
+                r = Gtk.ListBoxRow(); r.t = t
+                l = Gtk.Label(label=line or '♪', wrap=True, justify=Gtk.Justification.CENTER, css_classes=['qm-line'], max_width_chars=40)
+                r.set_child(l); self.lyr_list.append(r); self.lyr_rows.append(l)
+            self.lyr_stack.set_visible_child_name('lines')
+        elif plain:
+            for line in plain.splitlines():
+                r = Gtk.ListBoxRow(activatable=False)
+                r.set_child(Gtk.Label(label=line, wrap=True, justify=Gtk.Justification.CENTER, css_classes=['qm-static'], max_width_chars=48))
+                self.lyr_list.append(r)
+            self.lyr_stack.set_visible_child_name('lines')
+        else:
+            self.lyr_status.set_title('No lyrics for this song')
+            self.lyr_status.set_description('Put a .lrc file with the same name next to the song for synced lyrics.')
+            self.lyr_stack.set_visible_child_name('status')
+        self.now_line.set_label('')
+
+    def _lyrics_tick(self, pos):
+        if not self.lyrics: return
+        i = -1
+        for k, (t, _l) in enumerate(self.lyrics):
+            if t <= pos + 0.15: i = k
+            else: break
+        if i == self.lyr_i: return
+        if 0 <= self.lyr_i < len(self.lyr_rows):
+            self.lyr_rows[self.lyr_i].remove_css_class('cur'); self.lyr_rows[self.lyr_i].add_css_class('past')
+        self.lyr_i = i
+        if i < 0: return
+        lab = self.lyr_rows[i]; lab.remove_css_class('past'); lab.add_css_class('cur')
+        self.now_line.set_label(self.lyrics[i][1])
+        if self.stack.get_visible_child_name() == 'lyrics':
+            GLib.idle_add(self._scroll_to, lab)
+
+    def _scroll_to(self, lab):
+        row = lab.get_parent()
+        ok, b = row.compute_bounds(self.lyr_list)
+        if not ok: return False
+        adj = self.lyr_sc.get_vadjustment()
+        target = max(0, b.get_y() + 160 - adj.get_page_size() * 0.38)
+        anim = Adw.TimedAnimation.new(self.lyr_sc, adj.get_value(), target, 450,
+                                      Adw.CallbackAnimationTarget.new(lambda v: adj.set_value(v)))
+        anim.set_easing(Adw.Easing.EASE_OUT_CUBIC); anim.play(); self._anim = anim
+        return False
+
+    # ---------- player bar
+    def _build_bar(self):
+        bar = Gtk.Box(spacing=10, css_classes=['qm-bar'])
+        self.bar_art = Gtk.Box()
+        info = Gtk.Button(css_classes=['flat'], width_request=220); info.connect('clicked', lambda *_: self.show('now'))
+        ib = Gtk.Box(spacing=10); ib.append(self.bar_art)
+        iv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
+        self.bar_t = Gtk.Label(label='Not playing', xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-t'], max_width_chars=22)
+        self.bar_a = Gtk.Label(xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-dim'], max_width_chars=24)
+        iv.append(self.bar_t); iv.append(self.bar_a); ib.append(iv); info.set_child(ib)
+        bar.append(info)
+
+        mid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        ctr = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER)
+        self.shuf_btn = Gtk.ToggleButton(icon_name='media-playlist-shuffle-symbolic', active=self.shuffle, tooltip_text='Shuffle', css_classes=['flat'])
+        self.shuf_btn.connect('toggled', lambda b: (setattr(self, 'shuffle', b.get_active()), self._save_state()))
+        prev = Gtk.Button(icon_name='media-skip-backward-symbolic', css_classes=['flat'], tooltip_text='Previous'); prev.connect('clicked', lambda *_: self.prev())
+        self.play_btn = Gtk.Button(icon_name='media-playback-start-symbolic', css_classes=['qm-play', 'circular']); self.play_btn.connect('clicked', lambda *_: self.toggle())
+        nxt = Gtk.Button(icon_name='media-skip-forward-symbolic', css_classes=['flat'], tooltip_text='Next'); nxt.connect('clicked', lambda *_: self.next())
+        self.rep_btn = Gtk.ToggleButton(css_classes=['flat'], tooltip_text='Repeat'); self.rep_btn.connect('clicked', self._cycle_repeat)
+        self._repeat_ui()
+        for w in (self.shuf_btn, prev, self.play_btn, nxt, self.rep_btn): ctr.append(w)
+        mid.append(ctr)
+        sk = Gtk.Box(spacing=8)
+        self.t_pos = Gtk.Label(label='0:00', css_classes=['qm-time'], xalign=1); self.t_len = Gtk.Label(label='0:00', css_classes=['qm-time'], xalign=0)
+        self.scale = Gtk.Scale(orientation=Gtk.Orientation.HORIZONTAL, hexpand=True, draw_value=False)
+        self.scale.set_range(0, 1)
+        self.scale.connect('change-value', self._user_seek)
+        sk.append(self.t_pos); sk.append(self.scale); sk.append(self.t_len); mid.append(sk)
+        bar.append(mid)
+
+        right = Gtk.Box(spacing=4, valign=Gtk.Align.CENTER)
+        self.lyr_btn = Gtk.ToggleButton(icon_name='format-justify-center-symbolic', tooltip_text='Lyrics (Ctrl+L)', css_classes=['flat'])
+        self.lyr_btn.connect('clicked', lambda b: self.show('lyrics') if b.get_active() else self._go_back())
+        q = Gtk.Button(icon_name='view-list-symbolic', tooltip_text='Queue', css_classes=['flat'])
+        q.connect('clicked', lambda *_: (self._select_nav('queue'), self.show('queue')))
+        vol = Gtk.ScaleButton(icons=['audio-volume-muted-symbolic', 'audio-volume-high-symbolic', 'audio-volume-low-symbolic', 'audio-volume-medium-symbolic'])
+        vol.set_adjustment(Gtk.Adjustment(value=self.volume, lower=0, upper=1, step_increment=0.05))
+        vol.connect('value-changed', lambda _b, v: self._vol(v))
+        for w in (self.lyr_btn, q, vol): right.append(w)
+        bar.append(right)
+        return bar
+
+    def _vol(self, v):
+        self.volume = v; self.pl.set_property('volume', v); self._save_state(); self.mpris.changed('Volume')
+
+    def _cycle_repeat(self, b):
+        self.repeat = {'off': 'all', 'all': 'one', 'one': 'off'}[self.repeat]; self._repeat_ui(); self._save_state()
+
+    def _repeat_ui(self):
+        self.rep_btn.set_icon_name('media-playlist-repeat-song-symbolic' if self.repeat == 'one' else 'media-playlist-repeat-symbolic')
+        self.rep_btn.handler_block_by_func(self._cycle_repeat); self.rep_btn.set_active(self.repeat != 'off')
+        self.rep_btn.handler_unblock_by_func(self._cycle_repeat)
+        self.rep_btn.set_tooltip_text({'off': 'Repeat: off', 'all': 'Repeat: all', 'one': 'Repeat: this song'}[self.repeat])
+
+    # ---------- playback
+    def play_list(self, songs, i, shuffle=None):
+        if not songs: return
+        if shuffle is not None and shuffle != self.shuffle: self.shuf_btn.set_active(shuffle)
+        q = list(songs)
+        if self.shuffle:
+            first = q.pop(i); random.shuffle(q); q.insert(0, first); i = 0
+        self.queue = q; self.play_index(i)
+
+    def play_index(self, i):
+        if not (0 <= i < len(self.queue)): return
+        self.qi = i; s = self.queue[i]
+        if self._web: self._web.evaluate_javascript("document.querySelectorAll('video,audio').forEach(m=>m.pause())", -1, None, None, None, None, None)
+        self.pl.set_state(Gst.State.NULL)
+        self.pl.set_property('uri', Gst.filename_to_uri(s['path']))
+        self.pl.set_state(Gst.State.PLAYING)
+        old = self.cur; self.cur = s; self.playing = True
+        if s['path'] in self.recent: self.recent.remove(s['path'])
+        self.recent.insert(0, s['path']); self._save_state()
+        self._now_ui(old)
+        self.lyrics = None; self.lyr_rows = []; self.lyr_status.set_title('Finding lyrics…'); self.lyr_status.set_description('')
+        self.lyr_stack.set_visible_child_name('status')
+        find_lyrics(s, lambda sy, pl, s=s: self._set_lyrics(s, sy, pl))
+        self.mpris.changed('Metadata', 'PlaybackStatus')
+
+    def _now_ui(self, old):
+        s = self.cur
+        for r in self.rows.get(old['path'], []) if old and hasattr(self, 'rows') else []: r.remove_css_class('playing')
+        for r in self.rows.get(s['path'], []) if hasattr(self, 'rows') else []: r.add_css_class('playing')
+        for box, size in ((self.bar_art, 44), (self.mini_art, 40), (self.now_art, 320)):
+            self._clear(box); box.append(art_widget(s, size, 'qm-bigart' if size > 100 else 'qm-art'))
+        self.bar_t.set_label(s['title']); self.bar_a.set_label(s['artist'])
+        self.mini_t.set_label(s['title']); self.mini_a.set_label(s['artist']); self.mini.set_visible(True)
+        self.now_t.set_label(s['title']); self.now_a.set_label(f"{s['artist']} — {s['album']}")
+        self.t_len.set_label(fmt(s.get('dur'))); self.scale.set_range(0, max(1, s.get('dur') or 1))
+        self.play_btn.set_icon_name('media-playback-pause-symbolic')
+        self.set_title(f"{s['title']} — {s['artist']}")
+
+    def set_playing(self, on):
+        if not self.cur:
+            if on and self.lib.songs: self.play_list(self.songs_sorted(self.lib.songs), 0)
+            return
+        self.pl.set_state(Gst.State.PLAYING if on else Gst.State.PAUSED); self.playing = on
+        self.play_btn.set_icon_name('media-playback-pause-symbolic' if on else 'media-playback-start-symbolic')
+        self.mpris.changed('PlaybackStatus'); self._idle_check()
+
+    def toggle(self): self.set_playing(not self.playing)
+
+    def next(self, auto=False):
+        if not self.queue: return
+        if auto and self.repeat == 'one': return self.play_index(self.qi)
+        i = self.qi + 1
+        if i >= len(self.queue):
+            if self.repeat == 'off' and auto:
+                self.set_playing(False); self.seek(0); return
+            i = 0
+        self.play_index(i)
+
+    def prev(self):
+        if not self.queue: return
+        if self.position() > 3: return self.seek(0)
+        self.play_index(max(0, self.qi - 1))
+
+    def position(self):
+        ok, p = self.pl.query_position(Gst.Format.TIME)
+        return p / Gst.SECOND if ok else 0
+
+    def seek(self, sec):
+        if not self.cur: return
+        self.pl.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH | Gst.SeekFlags.KEY_UNIT, int(max(0, sec) * Gst.SECOND))
+        self.lyr_i = -1
+        for l in self.lyr_rows: l.remove_css_class('cur'); l.remove_css_class('past')
+        if self.mpris.conn:
+            self.mpris.conn.emit_signal(None, '/org/mpris/MediaPlayer2', 'org.mpris.MediaPlayer2.Player', 'Seeked', GLib.Variant('(x)', (int(sec * 1e6),)))
+
+    def _user_seek(self, _s, _scroll, v):
+        self.seek(v); return False
+
+    def _tick(self):
+        if self.cur and self.playing:
+            p = self.position()
+            self.scale.set_value(p); self.t_pos.set_label(fmt(p))
+            self._lyrics_tick(p)
+        return True
+
+    def _bus(self, _b, m):
+        if m.type == Gst.MessageType.EOS: self.next(auto=True)
+        elif m.type == Gst.MessageType.ERROR:
+            err, _dbg = m.parse_error()
+            self.toast.add_toast(Adw.Toast(title=f"Can't play {self.cur['title'] if self.cur else 'this'} — skipping", timeout=3))
+            GLib.timeout_add(600, lambda: (self.next(), False)[1])
+        elif m.type == Gst.MessageType.DURATION_CHANGED or (m.type == Gst.MessageType.ASYNC_DONE and self.cur and not self.cur.get('dur')):
+            ok, d = self.pl.query_duration(Gst.Format.TIME)
+            if ok and self.cur:
+                self.cur['dur'] = d / Gst.SECOND; self.scale.set_range(0, max(1, self.cur['dur'])); self.t_len.set_label(fmt(self.cur['dur']))
+
+    def set_fav(self, s, on, btn=None):
+        (self.favs.add if on else self.favs.discard)(s['path']); self._save_state()
+        if btn: btn.set_icon_name('starred-symbolic' if on else 'non-starred-symbolic')
+
+    def _clear_queue(self):
+        self.queue = [self.cur] if self.cur else []; self.qi = 0 if self.cur else -1; self.show('queue')
+
+    # ---------- stream (YouTube Music, loaded on demand)
+    def _stream(self):
+        self.mtitle.set_title('Stream'); self.mtitle.set_subtitle('Every song, free')
+        if self._web is None:
+            try:
+                gi.require_version('WebKit', '6.0'); from gi.repository import WebKit
+            except (ValueError, ImportError):
+                self._clear(self.stream_box)
+                self.stream_box.append(self._empty('network-wireless-symbolic', 'Streaming needs WebKit', 'sudo apt install gir1.2-webkit-6.0'))
+                self.stack.set_visible_child_name('stream'); return
+            self._wk = WebKit
+            session = WebKit.NetworkSession.new(DATA, os.path.join(CACHE, 'web'))
+            cm = session.get_cookie_manager()
+            cm.set_persistent_storage(os.path.join(DATA, 'cookies.sqlite'), WebKit.CookiePersistentStorage.SQLITE)
+            cm.set_accept_policy(WebKit.CookieAcceptPolicy.NO_THIRD_PARTY)
+            ucm = WebKit.UserContentManager()
+            ucm.add_style_sheet(WebKit.UserStyleSheet.new(
+                'ytmusic-mealbar-promo-renderer, ytmusic-statement-banner-renderer { display: none !important; }'
+                ' ytmusic-two-row-item-renderer img, ytmusic-responsive-list-item-renderer img { border-radius: 12px !important; }',
+                WebKit.UserContentInjectedFrames.TOP_FRAME, WebKit.UserStyleLevel.USER, None, None))
+            web = WebKit.WebView(network_session=session, user_content_manager=ucm, vexpand=True)
+            s = web.get_settings(); s.set_enable_webgl(False); s.set_enable_media_stream(False)
+            web.connect('decide-policy', self._policy)
+            web.connect('create', lambda _w, a: (Gio.AppInfo.launch_default_for_uri(a.get_request().get_uri(), None), None)[1])
+            web.connect('notify::is-playing-audio', lambda w, _p: w.is_playing_audio() and self.playing and self.set_playing(False))
+            web.connect('load-failed', lambda w, *_a: (self.toast.add_toast(Adw.Toast(title='No internet — trying again soon', timeout=3)),
+                                                       GLib.timeout_add_seconds(6, lambda: (w.reload(), False)[1]), False)[2])
+            self._clear(self.stream_box); self.stream_box.append(web); web.load_uri(HOME_URL); self._web = web
+        self.stack.set_visible_child_name('stream')
 
     def _policy(self, web, decision, kind):
-        if kind != WebKit.PolicyDecisionType.NAVIGATION_ACTION:
-            return False
+        if kind != self._wk.PolicyDecisionType.NAVIGATION_ACTION: return False
         uri = decision.get_navigation_action().get_request().get_uri()
         host = GLib.Uri.parse(uri, GLib.UriFlags.NONE).get_host() if uri.startswith('http') else ''
-        if host and not any(host == h or host.endswith('.' + h) for h in ALLOWED) and not host.endswith('google.com'):
-            Gio.AppInfo.launch_default_for_uri(uri, None)  # anything else opens in the normal browser
-            decision.ignore(); return True
+        if host and not any(host == h_ or host.endswith('.' + h_) for h_ in ALLOWED) and not host.endswith('google.com'):
+            Gio.AppInfo.launch_default_for_uri(uri, None); decision.ignore(); return True
         return False
 
-    def _new_window(self, web, action):
-        uri = action.get_request().get_uri()
-        if uri:
-            Gio.AppInfo.launch_default_for_uri(uri, None)
-        return None
+    # ---------- lifecycle
+    def _audio_on(self): return self.playing or (self._web is not None and self._web.is_playing_audio())
 
-    def _progress(self, web, _p):
-        v = web.get_estimated_load_progress()
-        self._bar.set_fraction(v); self._bar.set_opacity(0 if v >= 1 else 1)
+    def _on_close(self, *_):
+        if self._audio_on():
+            self.set_visible(False); self._idle_check(); return True
+        self._save_state(); self.pl.set_state(Gst.State.NULL); self.get_application().quit(); return False
 
-    def _failed(self, web, _ev, uri, err):
-        self._toast.add_toast(Adw.Toast(title='No internet — Music will reload when you are back online', timeout=4))
-        GLib.timeout_add_seconds(6, lambda: (web.reload(), False)[1])
-        return False
-
-
-def _clean(t):
-    t = (t or '').replace(' - YouTube Music', '').strip()
-    return '' if t in ('YouTube Music', 'Music') else t
-
-
-def _rgba(hexs):
-    from gi.repository import Gdk
-    c = Gdk.RGBA(); c.parse(hexs); return c
+    def _idle_check(self):
+        if self._idle_quit: GLib.source_remove(self._idle_quit); self._idle_quit = 0
+        if not self._audio_on() and not self.get_visible():
+            self._idle_quit = GLib.timeout_add_seconds(600, lambda: (self.get_application().quit(), False)[1])
 
 
 class App(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.win = None
-        for name, keys, cb in (('quit', ['<Ctrl>q'], lambda *_: self.quit()),
-                               ('search', ['<Ctrl>f', '<Ctrl>k'], lambda *_: self.win and self.win.focus_search()),
-                               ('playpause', ['<Ctrl>space'], lambda *_: self.win and self.win.play_pause())):
+        for name, keys, cb in (('quit', ['<Ctrl>q'], lambda *_: self.quit()),):
             a = Gio.SimpleAction.new(name, None); a.connect('activate', cb); self.add_action(a)
             self.set_accels_for_action('app.' + name, keys)
 
     def do_startup(self):
         Adw.Application.do_startup(self)
-        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
         p = Gtk.CssProvider(); p.load_from_string(CSS)
-        Gtk.StyleContext.add_provider_for_display(__import__('gi.repository.Gdk', fromlist=['Gdk']).Display.get_default(), p, 800)
-        self.hold()  # stay alive (and keep playing) with the window closed
+        Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
+        self.hold()  # keep playing with the window closed
 
     def do_activate(self):
-        if not self.win:
-            self.win = Win(self)
+        if not self.win: self.win = Win(self)
         self.win.present()
+
+    def do_shutdown(self):
+        if self.win: self.win._save_state(); self.win.pl.set_state(Gst.State.NULL)
+        Adw.Application.do_shutdown(self)
 
 
 if __name__ == '__main__':
