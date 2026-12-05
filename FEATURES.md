@@ -1,4 +1,4 @@
-# QOS Beta 1.04 — 100 features
+# QOS Beta 1.05 — 100 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -71,7 +71,7 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 58. App launch burst from the launcher
 59. Windows open and close with a smooth glide
 60. Magic-lamp minimise
-61. Wobbly windows while dragging
+61. Wobbly windows while dragging (off by default for speed, one switch in QOS Settings › Effects)
 62. 3D desktop cube between workspaces
 63. Coverflow Alt+Tab
 64. Menus spring open and shrink when they close

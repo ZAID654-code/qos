@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 1.05
+- **Smoother**: the two heaviest add-ons are off by default — wobbly windows (redraws windows constantly while you drag) and desktop icons (a full-screen window behind everything). Turn them back on in QOS Settings › Effects.
+- **QOS Settings › Effects**: switches for window glide, magic lamp, wobbly windows, 3D cube, Coverflow Alt+Tab, desktop icons and desktop widgets.
+- **Fixed: QOS listened to every mouse move** (for the light/dark reveal). It now only listens while QOS Settings is the window you are using.
+- **Fixed: rounded screen corners stayed on top of fullscreen games and videos**, which stopped the fast fullscreen path. They hide in fullscreen now.
+- **Fixed: lock screen errors** (invalid positions while it was still being laid out) and a timer error from the launcher when locking.
+- Tested again on Ubuntu 26.04 GTK and in GNOME Shell: launcher, quick settings, calendar, notifications, volume pop-up, overview, app grid, search, light/dark reveal, lock screen with music.
+
 ## 1.04
 - **Fixed: windows opening and closing in flames.** The window-effects add-on burned every window by default; windows now open and close with a quick, smooth glide.
 - **Fixed: opening an app from the launcher opened a second window** when it was already running. It now brings the open one to the front.

@@ -500,7 +500,8 @@ export default class QosLauncher extends Extension {
         this._tries = 0;
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
             this._hook();
-            return ++this._tries < 30 ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+            if (++this._tries < 30) return GLib.SOURCE_CONTINUE;
+            this._poll = 0; return GLib.SOURCE_REMOVE;
         });
     }
 

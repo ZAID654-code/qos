@@ -206,12 +206,14 @@ export default class QosMotion extends Extension {
             });
 
             // 2. clock top-left, always visible
+            const ok = (...v) => v.every(Number.isFinite);
             const placeClock = () => {
                 if (!clock) return;
                 const m = mon();
                 const [cx, cy] = clock.get_transformed_position();
                 const tx = centered ? m.x + Math.round((m.width - clock.width) / 2) : m.x + 56;
                 const ty = centered ? m.y + Math.round(m.height * (qosl ? yFrac : 0.20)) : m.y + 40;
+                if (!ok(cx, cy, tx, ty, clock.width)) return;
                 clock._qosTx = clock.translation_x + tx - cx;
                 clock._qosTy = clock.translation_y + ty - cy;
             };
@@ -221,6 +223,7 @@ export default class QosMotion extends Extension {
                 const m = mon();
                 const [, sy] = d._stack.get_transformed_position();
                 const top = sy + prompt.allocation.y1;
+                if (!ok(top, prompt.height)) return;
                 prompt._qosTy = (m.y + m.height - 90 - prompt.height) - top;
             };
             // 3a. QOS: info chips under the clock (date · battery · weather)
@@ -294,12 +297,14 @@ export default class QosMotion extends Extension {
                 const m = mon();
                 const [, cy] = clock.get_transformed_position();
                 const y = chips ? chips.y + chips.height + 12 : cy + clock.height + 14;
+                if (!ok(y, media.width)) return;
                 media.set_position(m.x + Math.round((m.width - media.width) / 2), Math.round(y));
             };
             const placeChips = () => {
                 if (!chips || !clock || clock._qosTx === undefined) return;
                 const m = mon();
                 const [, cy] = clock.get_transformed_position();
+                if (!ok(cy, chips.width, clock.height)) return;
                 chips.set_position(m.x + Math.round((m.width - chips.width) / 2), Math.round(cy + clock.height + 14));
             };
             // 3b. notifications sit under the clock, like LunariaOS
@@ -309,16 +314,19 @@ export default class QosMotion extends Extension {
                 const m = mon();
                 const [nx, ny] = nb.get_transformed_position();
                 const [, cy] = clock.get_transformed_position();
+                if (!ok(nx, ny, cy, nb.width, clock.height)) return;
                 nb._qosTx = nb.translation_x + (centered ? m.x + Math.round((m.width - nb.width) / 2) : m.x + 48) - nx;
                 nb._qosTy = nb.translation_y + (cy + clock.height + 20 + (chips ? chips.height + 18 : 0) + (media ? media.height + 14 : 0)) - ny;
                 nb.translation_x = nb._qosTx; nb.translation_y = nb._qosTy;
             };
             const fix = () => {
-                if (clock && clock._qosTx !== undefined) {
-                    clock.visible = true;
-                    clock.set({opacity: 255, scale_x: 1, scale_y: 1, translation_x: clock._qosTx, translation_y: clock._qosTy});
+                if (clock) {
+                    clock.visible = true;   // always shown (GNOME hides it when the password box opens)
+                    clock.set({opacity: 255, scale_x: 1, scale_y: 1});
+                    if (Number.isFinite(clock._qosTx) && Number.isFinite(clock._qosTy)) clock.set({translation_x: clock._qosTx, translation_y: clock._qosTy});
+                    else GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { guard('lock place', () => { placeClock(); placeChips?.(); }); return GLib.SOURCE_REMOVE; });
                 }
-                if (prompt && prompt._qosTy !== undefined)
+                if (prompt && Number.isFinite(prompt._qosTy))
                     prompt.translation_y = prompt._qosTy + (prompt._qosAnim ?? 0);
             };
             if (clock) guard('lock clock', () => {
@@ -649,7 +657,7 @@ export default class QosMotion extends Extension {
                         cr.$dispose?.();
                     });
                     d.set_position(m.x + cx * (m.width - r), m.y + cy * (m.height - r));
-                    Main.layoutManager.addTopChrome(d, {affectsInputRegion: false, trackFullscreen: false});
+                    Main.layoutManager.addTopChrome(d, {affectsInputRegion: false, trackFullscreen: true}); // hidden over fullscreen games/videos
                     this._cornerActors.push(d);
                 }
             }
@@ -692,12 +700,20 @@ export default class QosMotion extends Extension {
         const qsm = Main.panel.statusArea.quickSettings?.menu;
         if (qsm) this._ids.push([qsm, qsm.connect('open-state-changed', (_m, open) => { if (open) hookQs(); })]);
         // 2. QOS Settings (mode cards, themes): take the picture on each click inside it
-        this._ids.push([global.stage, global.stage.connect('captured-event', (_a, ev) => {
-            if (ev.type() !== Clutter.EventType.BUTTON_PRESS) return Clutter.EVENT_PROPAGATE;
+        // (listen to clicks only while QOS Settings is the focused window: no work on other input)
+        let capId = 0;
+        const syncCapture = () => {
             const w = global.display.get_focus_window();
-            if (w && (w.get_wm_class() ?? '').toLowerCase().includes('qos.appearance')) { const [x, y] = ev.get_coords(); snap(x, y); }
-            return Clutter.EVENT_PROPAGATE;
-        })]);
+            const want = !!w && (w.get_wm_class() ?? '').toLowerCase().includes('qos.appearance');
+            if (want && !capId) capId = global.stage.connect('captured-event', (_a, ev) => {
+                if (ev.type() === Clutter.EventType.BUTTON_PRESS) { const [x, y] = ev.get_coords(); snap(x, y); }
+                return Clutter.EVENT_PROPAGATE;
+            });
+            else if (!want && capId) { global.stage.disconnect(capId); capId = 0; }
+        };
+        this._ids.push([global.display, global.display.connect('notify::focus-window', syncCapture)]);
+        this._uncap = () => { if (capId) { global.stage.disconnect(capId); capId = 0; } };
+        syncCapture();
         // 3. when the mode really changes, play the reveal over the old picture
         this._iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
         this._bgs = new Gio.Settings({schema_id: 'org.gnome.desktop.background'});
@@ -748,6 +764,7 @@ export default class QosMotion extends Extension {
 
     disable() {
         this._chargeCapsule?.destroy(); this._chargeCapsule = null;
+        this._uncap?.(); this._uncap = null;
         const si = this._settingsItem;
         if (si && si._qosOrig !== undefined) { si._settingsApp = si._qosOrig; try { si.child.gicon = si._qosOrig?.get_icon() ?? null; } catch (_e) {} delete si._qosOrig; }
         this._settingsItem = null;
