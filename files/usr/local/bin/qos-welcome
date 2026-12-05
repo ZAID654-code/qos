@@ -49,7 +49,7 @@ class Welcome(Adw.Application):
         dots = Adw.CarouselIndicatorDots(carousel=car)
 
         # 1 hello
-        car.append(self.page('Welcome to QOS Beta 1', 'Fast, beautiful and yours. Four quick steps and you are ready.', icon='/usr/share/pixmaps/qos-logo.svg'))
+        car.append(self.page('Welcome to QOS Beta ' + (next((l.split('=', 1)[1].strip().strip('"') for l in open('/etc/qos-release') if l.startswith('QOS_VERSION=')), '') if os.path.exists('/etc/qos-release') else ''), 'Fast, beautiful and yours. Four quick steps and you are ready.', icon='/usr/share/pixmaps/qos-logo.svg'))
         new = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER)
         new.append(Gtk.Label(label='Halo look · QOS lock screen · QOS Settings with themes · unlock and light/dark animations · Weather · Index · Music · Office', xalign=0))
         for line in ('Super+Shift+T   copy text from anywhere on screen (English + Arabic)',

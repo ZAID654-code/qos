@@ -1,4 +1,4 @@
-# QOS Beta 1 — features
+# QOS Beta 1.02 — features
 
 ## New in Beta 1: Lite mode + more animations
 - **Lite mode** (on by default, `qos lite off` to undo): stops background helpers nobody uses — Software's background updater, file indexer (Index uses its own fast search), contacts service, smartcard/tablet helpers, modem manager, network-printer discovery, crash reporters, Ubuntu ads. `qos lite status` shows memory and the biggest programs.

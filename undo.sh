@@ -24,3 +24,4 @@ fi
 [ -x /usr/local/bin/qos ] && /usr/local/bin/qos lite off --no-system >/dev/null 2>&1
 for u in ModemManager.service cups-browsed.service kerneloops.service whoopsie.service apport.service ubuntu-advantage-desktop-daemon.service motd-news.timer; do sudo systemctl enable "$u" >/dev/null 2>&1; done
 echo "Done. Log out and back in to see Ubuntu again. QOS apps stay installed (harmless); your files were never touched."
+systemctl --user disable --now qos-update-check.timer >/dev/null 2>&1; rm -f "$HOME/.config/systemd/user/qos-update-check."*

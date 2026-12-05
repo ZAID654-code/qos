@@ -217,6 +217,14 @@ def c_lite(a):
 
 
 # ---------------------------------------------------------------- appearance automation
+@cmd('version', 'qos version: which QOS you have')
+def c_version(_a):
+    v = '?'
+    try: v = next(l.split('=', 1)[1].strip().strip('"') for l in open('/etc/qos-release') if l.startswith('QOS_VERSION='))
+    except (OSError, StopIteration): pass
+    print(f'QOS Beta {v}')
+
+
 @cmd('autodark', 'qos autodark on|off: dark mode after sunset (19:00) and light at 07:00')
 def c_autodark(a):
     unit = HOME / '.config/systemd/user'
@@ -404,7 +412,8 @@ def c_info(_a):
     du = shutil.disk_usage('/')
     gpu = next((l.split(': ', 1)[1] for l in sh('lspci').splitlines() if 'VGA' in l or '3D' in l), '?') if have('lspci') else '?'
     up = int(float(Path('/proc/uptime').read_text().split()[0]) // 60)
-    print(f"""   ☾  QOS Beta 1  on {os_.get('PRETTY_NAME', '').strip('"')}
+    QV = next((l.split('=', 1)[1].strip().strip('"') for l in Path('/etc/qos-release').read_text().splitlines() if l.startswith('QOS_VERSION=')), '?') if Path('/etc/qos-release').exists() else '?'
+    print(f"""   ☾  QOS Beta {QV}  on {os_.get('PRETTY_NAME', '').strip('"')}
    CPU    {cpu}
    GPU    {gpu}
    RAM    {mem} GB

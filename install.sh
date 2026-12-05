@@ -300,6 +300,15 @@ qos_toolkit(){
 # undo command
 sudo install -m 755 "$HERE/undo.sh" /usr/local/bin/qos-switch-undo
 sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
+# version + what's new
+QV=$(cat "$HERE/VERSION" 2>/dev/null || echo 1.0)
+printf 'QOS_NAME="QOS"\nQOS_VERSION="%s"\nQOS_PRETTY_NAME="QOS Beta %s"\n' "$QV" "$QV" | sudo tee /etc/qos-release >/dev/null
+sudo install -D -m 644 "$HERE/CHANGELOG.md" /usr/share/qos/CHANGELOG.md
+# daily "is there a new QOS?" check (a notification, never updates by itself)
+U="$HOME/.config/systemd/user"; mkdir -p "$U"
+printf '[Unit]\nDescription=QOS update check\n[Service]\nType=oneshot\nExecStart=/usr/local/bin/qos-switch-update --check-quiet\n' > "$U/qos-update-check.service"
+printf '[Unit]\nDescription=QOS update check\n[Timer]\nOnStartupSec=10min\nOnUnitActiveSec=1d\nPersistent=true\n[Install]\nWantedBy=timers.target\n' > "$U/qos-update-check.timer"
+systemctl --user daemon-reload 2>/dev/null; systemctl --user enable --now qos-update-check.timer >/dev/null 2>&1 || true
 [ "$UPDATE" = 1 ] || qos_boot
 [ "$UPDATE" = 1 ] || qos_gtk
 ok "QOS files in place"
