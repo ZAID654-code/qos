@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 1.06
+- **Every effect is on again by default** (wobbly windows, desktop icons, 3D cube, Coverflow, magic lamp, window glide).
+- **Performance button in quick settings**: one tap pauses every heavy effect and the glass blur when your PC lags; tap again and they all come back exactly as they were.
+- **Snap layouts**: drag a window to an edge or a corner to tile it, then pick a second window to fill the rest (on/off in QOS Settings › Effects).
+- **Right-click the desktop**: Next wallpaper, Themes, QOS Settings, Light or dark — right on the desktop.
+- QOS Settings › Effects explains: everything on, "Performance" when you need speed.
+
 ## 1.05
 - **Smoother**: the two heaviest add-ons are off by default — wobbly windows (redraws windows constantly while you drag) and desktop icons (a full-screen window behind everything). Turn them back on in QOS Settings › Effects.
 - **QOS Settings › Effects**: switches for window glide, magic lamp, wobbly windows, 3D cube, Coverflow Alt+Tab, desktop icons and desktop widgets.

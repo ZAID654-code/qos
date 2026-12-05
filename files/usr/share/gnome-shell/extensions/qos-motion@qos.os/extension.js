@@ -10,6 +10,7 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as BoxPointer from 'resource:///org/gnome/shell/ui/boxpointer.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
+import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 
 const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick, with a small overshoot
@@ -69,6 +70,8 @@ export default class QosMotion extends Extension {
         guard('effects', () => this._effects());
         guard('mode reveal', () => this._modeReveal());
         guard('settings button', () => this._settingsButton());
+        guard('performance toggle', () => this._perfToggle());
+        guard('desktop menu', () => this._desktopMenu());
     }
 
     // ---- speed: Calm / Normal / Snappy for every GNOME animation
@@ -762,9 +765,69 @@ export default class QosMotion extends Extension {
         console.log('QOS: quick settings gear opens QOS Settings');
     }
 
+    // ---- quick settings: "Performance" — every heavy effect off in one tap, back on in one tap
+    _perfToggle() {
+        const HEAVY = ['compiz-windows-effect@hermes83.github.com', 'desktop-cube@schneegans.github.com', 'CoverflowAltTab@palatis.blogspot.com',
+            'compiz-alike-magic-lamp-effect@hermes83.github.com', 'burn-my-windows@schneegans.github.com', 'ding@rastersoft.com'];
+        const file = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'performance.json']);
+        const read = () => { try { return JSON.parse(new TextDecoder().decode(GLib.file_get_contents(file)[1])); } catch (_e) { return {}; } };
+        const write = d => { try { GLib.mkdir_with_parents(GLib.path_get_dirname(file), 0o755); GLib.file_set_contents(file, JSON.stringify(d)); } catch (_e) {} };
+        const effectsFile = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'effects.json']);
+        const setBlur = on => {
+            let e = {}; try { e = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(effectsFile)[1])); } catch (_e) {}
+            e.blur = on; try { GLib.file_set_contents(effectsFile, JSON.stringify(e, null, 1)); } catch (_e) {}
+        };
+        const toggle = new QuickSettings.QuickToggle({title: 'Performance', subtitle: 'Effects on', iconName: 'power-profile-performance-symbolic', toggleMode: true});
+        const sync = () => { toggle.subtitle = toggle.checked ? 'Effects paused' : 'Effects on'; };
+        toggle.checked = !!read().on; sync();
+        toggle.connect('notify::checked', () => {
+            const em = Main.extensionManager;
+            if (toggle.checked) {
+                const was = HEAVY.filter(u => em.lookup(u)?.state === 1 /* ACTIVE */);
+                write({on: true, was});
+                for (const u of was) { try { em.disableExtension(u); } catch (_e) {} }
+                setBlur(false);
+                Main.notify('Performance on', 'Heavy effects are paused. Tap Performance again to bring them back.');
+            } else {
+                const d = read();
+                for (const u of d.was ?? []) { try { em.enableExtension(u); } catch (_e) {} }
+                write({on: false}); setBlur(true);
+            }
+            sync();
+        });
+        const ind = this._perfInd = new QuickSettings.SystemIndicator();
+        ind.quickSettingsItems.push(toggle);
+        Main.panel.statusArea.quickSettings.addExternalIndicator(ind);
+    }
+
+    // ---- right-click the desktop: QOS menu (wallpaper, themes, QOS Settings, display)
+    _desktopMenu() {
+        const spawn = argv => { try { GLib.spawn_async(null, argv, null, GLib.SpawnFlags.SEARCH_PATH, null); } catch (e) { logError(e); } };
+        const decorate = actor => {
+            const menu = actor?._backgroundMenu;
+            if (!menu || menu._qos) return;
+            menu._qos = true;
+            menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem(), 0);
+            const items = [['Next wallpaper', () => spawn(['qos', 'wallpaper'])], ['Themes…', () => spawn(['qos-appearance', '--themes'])],
+                ['QOS Settings', () => spawn(['qos-appearance'])], ['Light or dark', () => spawn(['qos', 'dark'])]];
+            items.forEach(([label, cb]) => menu.addAction(label, cb, undefined));
+            // move our four to the top
+            for (let i = 0; i < 4; i++) { const it = menu._getMenuItems().at(-1); if (it) menu.moveMenuItem(it, 0); }
+        };
+        const hook = () => {
+            for (const bm of Main.layoutManager._bgManagers ?? []) {
+                decorate(bm.backgroundActor);
+                if (!bm._qosHooked) { bm._qosHooked = true; bm.connect('changed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { decorate(bm.backgroundActor); return GLib.SOURCE_REMOVE; })); }
+            }
+        };
+        hook();
+        this._ids.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { hook(); return GLib.SOURCE_REMOVE; }))]);
+    }
+
     disable() {
         this._chargeCapsule?.destroy(); this._chargeCapsule = null;
         this._uncap?.(); this._uncap = null;
+        if (this._perfInd) { this._perfInd.quickSettingsItems.forEach(i => i.destroy()); this._perfInd.destroy(); this._perfInd = null; }
         const si = this._settingsItem;
         if (si && si._qosOrig !== undefined) { si._settingsApp = si._qosOrig; try { si.child.gicon = si._qosOrig?.get_icon() ?? null; } catch (_e) {} delete si._qosOrig; }
         this._settingsItem = null;

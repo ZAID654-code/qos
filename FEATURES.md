@@ -1,4 +1,4 @@
-# QOS Beta 1.05 — 100 features
+# QOS Beta 1.06 — 100 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -71,7 +71,7 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 58. App launch burst from the launcher
 59. Windows open and close with a smooth glide
 60. Magic-lamp minimise
-61. Wobbly windows while dragging (off by default for speed, one switch in QOS Settings › Effects)
+61. Wobbly windows while dragging
 62. 3D desktop cube between workspaces
 63. Coverflow Alt+Tab
 64. Menus spring open and shrink when they close
@@ -116,6 +116,6 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 97. Desktop widgets: clock, weather, CPU, memory, battery, disk
 
 ## Light and safe
-98. Lite mode: background helpers nobody uses are off (`qos lite status` shows memory)
+98. Lite mode (background helpers off) + a Performance button in quick settings that pauses heavy effects in one tap
 99. Daily update check with a notification; `qos-switch-update` keeps your settings
 100. `qos-switch-undo` puts Ubuntu back exactly as it was

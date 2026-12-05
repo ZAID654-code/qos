@@ -278,19 +278,9 @@ qos_bmw(){ # window open/close: a quick, smooth glide (Burn My Windows used fire
   printf '[burn-my-windows-profile]\nfire-enable-effect=false\nglide-enable-effect=true\nglide-animation-time=220\n' > "$D/00-qos.conf"
   ok "Windows open and close with a smooth glide"
 }
-qos_smooth(){ # smoother on every PC: the two heaviest add-ons off (turn them back on in QOS Settings › Effects)
-  gnome-extensions disable compiz-windows-effect@hermes83.github.com 2>/dev/null
-  gnome-extensions disable ding@rastersoft.com 2>/dev/null
-  mkdir -p "$HOME/.config/qos"
-  python3 - "$HOME/.config/qos/effects.json" <<'PY'
-import json, sys
-p = sys.argv[1]
-try: d = json.load(open(p))
-except Exception: d = {}
-d['blurStrength'] = min(d.get('blurStrength', 5), 5)
-json.dump(d, open(p, 'w'), indent=1)
-PY
-  ok "Smooth: wobbly windows and desktop icons off (QOS Settings › Effects to turn them on)"
+qos_smooth(){ # every effect ON; if your PC lags, tap "Performance" in quick settings (or QOS Settings › Effects)
+  for e in compiz-windows-effect@hermes83.github.com ding@rastersoft.com tiling-assistant@ubuntu.com; do gnome-extensions enable "$e" 2>/dev/null; done
+  ok "All effects on · Snap layouts on · lagging? tap Performance in quick settings"
 }
 qos_toolkit(){
   qos_kb qos-ocr "Copy text from screen" "qos ocr" "<Super><Shift>t"
@@ -352,7 +342,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lunaria-v4" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v4 >> "$STATE/known-extensions"; qos_lunaria4; fi
   if ! grep -qx "silk-v1" "$STATE/known-extensions" 2>/dev/null; then echo silk-v1 >> "$STATE/known-extensions"; qos_silk; fi
   if ! grep -qx "halo-v1" "$STATE/known-extensions" 2>/dev/null; then echo halo-v1 >> "$STATE/known-extensions"; qos_halo; fi
-  if ! grep -qx "smooth-v1" "$STATE/known-extensions" 2>/dev/null; then echo smooth-v1 >> "$STATE/known-extensions"; qos_smooth; fi
+  if ! grep -qx "fx-on-v1" "$STATE/known-extensions" 2>/dev/null; then echo fx-on-v1 >> "$STATE/known-extensions"; echo smooth-v1 >> "$STATE/known-extensions"; qos_smooth; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -393,7 +383,7 @@ if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-o
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions

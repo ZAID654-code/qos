@@ -1049,7 +1049,7 @@ class Win(Adw.ApplicationWindow):
         g.add(spin_switch('Screen corners', 'Rounds the corners of your screen (radius in pixels)', 'view-fullscreen-symbolic', 4, 160, 'cornerRadius', 20, 'corners', False))
         page.add(g)
 
-        gx = Adw.PreferencesGroup(title='Effects', description='Turn off anything that feels slow on your PC')
+        gx = Adw.PreferencesGroup(title='Effects', description='Everything is on. If your PC lags, tap "Performance" in quick settings to pause the heavy ones, or switch single effects off here')
         enabled = sh('gnome-extensions', 'list', '--enabled').split()
         for title, sub, uuid in (('Window glide', 'Windows glide open and closed', 'burn-my-windows@schneegans.github.com'),
                                  ('Magic-lamp minimise', 'Windows pour into the taskbar', 'compiz-alike-magic-lamp-effect@hermes83.github.com'),
@@ -1057,7 +1057,8 @@ class Win(Adw.ApplicationWindow):
                                  ('3D cube', 'Workspaces turn like a cube', 'desktop-cube@schneegans.github.com'),
                                  ('Coverflow Alt+Tab', 'Big 3D window switcher', 'CoverflowAltTab@palatis.blogspot.com'),
                                  ('Desktop icons', 'Files and Trash on the desktop', 'ding@rastersoft.com'),
-                                 ('Desktop widgets', 'Clock, weather and meters on the desktop', 'qos-widgets@qos.os')):
+                                 ('Desktop widgets', 'Clock, weather and meters on the desktop', 'qos-widgets@qos.os'),
+                                 ('Snap layouts', 'Drag a window to an edge or corner to tile it; pick a partner window to fill the rest', 'tiling-assistant@ubuntu.com')):
             if not sh('gnome-extensions', 'info', uuid): continue
             r = Adw.SwitchRow(title=title, subtitle=sub, active=uuid in enabled)
             r.connect('notify::active', lambda rr, _p, u=uuid: run_bg('gnome-extensions', 'enable' if rr.get_active() else 'disable', u)); gx.add(r)
