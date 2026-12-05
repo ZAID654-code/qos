@@ -60,8 +60,10 @@ export default class QosExtension extends Extension {
     _dndPill() {
         const settings = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
         const box = new St.BoxLayout({style: 'spacing: 6px;'});
-        box.add_child(new St.Icon({icon_name: 'action-unavailable-symbolic', icon_size: 14, y_align: Clutter.ActorAlign.CENTER}));
-        box.add_child(new St.Label({text: 'Do not disturb', y_align: Clutter.ActorAlign.CENTER}));
+        const dot = new St.Bin({style_class: 'qos-dnd-dot', y_align: Clutter.ActorAlign.CENTER,
+            child: new St.Icon({icon_name: 'list-remove-symbolic', icon_size: 12})});
+        box.add_child(dot);
+        box.add_child(new St.Label({text: 'Do not Disturb', y_align: Clutter.ActorAlign.CENTER}));
         const pill = this._dnd = new St.Button({style_class: 'qos-dnd-pill', child: box, can_focus: true, y_align: Clutter.ActorAlign.CENTER});
         pill.connect('clicked', () => settings.set_boolean('show-banners', true));
         const sync = (animate) => {
@@ -90,7 +92,7 @@ export default class QosExtension extends Extension {
         const set = () => {
             const now = GLib.DateTime.new_now_local();
             const use24 = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'}).get_string('clock-format') !== '12h';
-            lbl.text = now.format(use24 ? '%a %-d %H:%M' : '%a %-d %-I:%M %p');
+            lbl.text = now.format(use24 ? '%a %-d  %H:%M' : '%a %-d  %-I:%M %p');
         };
         this._clockId = wc.connect('notify::clock', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { set(); return GLib.SOURCE_REMOVE; }));
         this._clockWc = wc; set();

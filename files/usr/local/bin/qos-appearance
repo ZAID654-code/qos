@@ -311,7 +311,7 @@ def apply_theme_core(t):
     pal = t.get('pal')
     if pal:
         open(THEME_CSS, 'w').write(theme_css(pal))
-        dwrite(DTP + 'trans-gradient-top-color', f"'{pal[2]}'"); dwrite(DTP + 'trans-gradient-bottom-color', f"'{pal[3]}'"); dwrite(DTP + 'trans-bg-color', f"'{pal[3]}'")
+        dwrite(DTP + 'trans-gradient-top-color', "'#121a2a'"); dwrite(DTP + 'trans-gradient-bottom-color', "'#0a101c'"); dwrite(DTP + 'trans-bg-color', "'#0a101c'")  # bar: reference navy-black on every theme
     open(THEME_FILE, 'w').write(t['id'])
 
 

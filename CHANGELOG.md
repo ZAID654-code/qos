@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.20
+- **Bar colours like the reference**: navy-black floating bar with a brighter edge on every theme (themes no longer turn it grey or tinted).
+- **"Do not Disturb" pill** has the white round minus badge and a dark-to-red glow, exactly like the reference; clock reads "Sat 5  19:12".
+
 ## 1.19
 - **Taskbar like the reference**: floating rounded bar; slim song pill with art + title (controls slide in when you hover); red "Do not disturb" pill; status pill; clock as "Sat 21 22:57"; no keyboard-layout label, no bell and no notification counter.
 

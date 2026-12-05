@@ -460,3 +460,7 @@
   border: 1px solid rgba(255,255,255,0.22); font-weight: 500; font-size: 10pt; min-height: 26px; }
 .panel-button.qos-status-pill, .qos-activity-bar { border-color: rgba(255,255,255,0.22); background-color: rgba(255,255,255,0.04); }
 #panel .clock-display .clock { font-weight: 500; }
+.qos-dnd-dot { width: 18px; height: 18px; border-radius: 999px; background-color: #ffffff; }
+.qos-dnd-dot StIcon { color: #b3121c; }
+.qos-dnd-pill { background-gradient-start: rgba(30,10,14,0.6); background-gradient-end: rgba(190,24,34,0.85); font-weight: 500; }
+#panel .clock-display .clock { font-weight: 600; }
