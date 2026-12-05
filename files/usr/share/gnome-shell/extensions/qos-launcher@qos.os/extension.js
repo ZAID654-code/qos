@@ -309,6 +309,49 @@ class Launcher {
                 spawn(['qos', 'timer', `${n}${u}`, ...(label ? [label] : [])]); this.close();
             }, true);
         }
+        // quick note: "note buy milk" → straight into QOS Notes
+        const nt = /^note[:\s]+(.+)$/i.exec(raw);
+        if (nt) {
+            answered = true;
+            row('qos-notes', `Add a note: "${nt[1]}"`, 'Saved in Notes', () => { spawn(['qos-notes', '--add', nt[1]]); this.close(); Main.notify('Note saved', nt[1]); }, true);
+        }
+        // reminder: "remind me in 20m to call mum", "remind 1h stretch"
+        const rm = /^remind(?:\s+me)?\s+(?:in\s+)?(\d+)\s*(s|sec|m|min|h|hr)\b\s*(?:to\s+)?(.*)$/i.exec(raw);
+        if (rm) {
+            answered = true;
+            const u = rm[2][0].toLowerCase(), what = rm[3].trim() || 'Reminder';
+            row('alarm-symbolic', `Remind me in ${rm[1]}${u}: ${what}`, 'A notification pops up, even with every app closed', () => {
+                spawn(['systemd-run', '--user', '--quiet', `--on-active=${rm[1]}${u}`, 'notify-send', '-a', 'Reminder', '-u', 'critical', '-i', 'alarm-symbolic', what]);
+                Main.notify('Reminder set', `${what} · in ${rm[1]}${u}`); this.close();
+            }, true);
+        }
+        // open a folder or a website directly: "~/Downloads", "/etc", "github.com"
+        if (/^(~|\/)/.test(raw)) {
+            const path = raw.replace(/^~/, GLib.get_home_dir());
+            if (GLib.file_test(path, GLib.FileTest.EXISTS)) {
+                answered = true;
+                row('folder-symbolic', `Open ${raw}`, 'In Files', () => { this.close(); spawn(['qos-files', path]); }, true);
+            }
+        } else if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/\S*)?$/i.test(raw) && !/^\d+(\.\d+)*$/.test(raw)) {
+            answered = true;
+            row('web-browser-symbolic', `Go to ${raw}`, 'Opens in your browser', () => {
+                this.close();
+                try { Gio.AppInfo.launch_default_for_uri((/^https?:/.test(raw) ? '' : 'https://') + raw, global.create_app_launch_context(0, -1)); } catch (e) { logError(e); }
+            }, true);
+        }
+        // clipboard: "clip" shows what you copied (click to copy again)
+        if (low === 'clip' || low === 'clipboard') {
+            answered = true;
+            St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_c, txt) => {
+                if (!txt || !this._open) return;
+                const short = txt.length > 60 ? txt.slice(0, 60) + '…' : txt;
+                row('edit-paste-symbolic', short.replace(/\n/g, ' '), 'On your clipboard now · click to copy again', () => {
+                    St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, txt); this.close();
+                });
+            });
+            if (GLib.find_program_in_path('gpaste-client'))
+                row('view-list-symbolic', 'Clipboard history', 'Everything you copied lately', () => { this.close(); spawn(['gpaste-client', 'ui']); });
+        }
         // quick actions
         if (low.length >= 2) {
             for (const a of ACTIONS.filter(a => a.k.some(k => k.startsWith(low) || low === k)).slice(0, 3))

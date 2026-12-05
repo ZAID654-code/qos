@@ -1,5 +1,15 @@
 # QOS changelog
 
+## 1.32
+- **Launcher superpowers** (just type):
+  - `note buy milk` → saved straight into Notes (shows up instantly if Notes is open)
+  - `remind me in 20m to call mum` → a reminder notification later, even with every app closed
+  - `github.com` → opens the site; `~/Downloads` or `/etc` → opens the folder in Files
+  - `clip` → what is on your clipboard (click to copy again) + clipboard history
+  - (still there: maths, unit conversion, `:emoji`, `timer 10m tea`, quick actions like `dark`, `lock`, `wifi off`)
+- **Weather pill in the taskbar**: the current icon and temperature next to Do not Disturb; click to open Weather. Updates by itself every 30 minutes.
+- **Clock › Focus**: a focus timer with a progress ring — 25/5, 50/10 or 90/15 work/break blocks, a long break every 4 sessions, notifications between them, and Do not Disturb on while you work.
+
 ## 1.31
 - **Fixed (found by qos-doctor on a real PC): QOS effects were switched off on GNOME 50.** GNOME 50 removed a setting QOS used for the rounded screen corners, and the error stopped the whole Effects part: glass blur strength, rounded screen corners and live effect settings. They work again.
 - Fixed a GNOME 50 warning from the Clock alarms start-up entry.

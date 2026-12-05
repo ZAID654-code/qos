@@ -474,3 +474,6 @@
 .notification-banner .message-close-button { background-color: rgba(255,255,255,0.12); border-radius: 999px; color: #ffffff; }
 .notification-banner .message-icon-bin > StIcon, .notification-banner .message-icon-bin { border-radius: 999px; }
 .unlock-dialog .notification, .unlock-dialog .message { background-color: rgba(14, 22, 40, 0.72); border-radius: 18px; }
+.qos-wx-pill { color: #ffffff; font-weight: 600; font-size: 10pt; padding: 0 12px; margin: 8px 4px; min-height: 26px; border-radius: 999px;
+  background-color: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.22); }
+.qos-wx-pill:hover { background-color: rgba(255,255,255,0.14); }

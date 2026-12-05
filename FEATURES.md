@@ -1,4 +1,4 @@
-# QOS Beta 1.31 — 111 features
+# QOS Beta 1.32 — 115 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -132,3 +132,7 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 109. Calculator app with keyboard support
 110. Files app: Recents, Quick Access, Applications grid, Drives, Trash Bin, copy/paste
 111. Gallery app: all photos, favourites, duplicates, screenshots, albums, viewer
+112. Launcher quick notes ("note …")
+113. Launcher reminders ("remind me in 20m to …")
+114. Weather pill in the taskbar
+115. Clock › Focus timer with Do not Disturb

@@ -31,6 +31,7 @@ export default class QosExtension extends Extension {
         this._userCss();
         try { this._dndPill(); } catch (e) { logError(e, 'QOS focus pill'); }
         try { this._shortClock(); } catch (e) { logError(e, 'QOS clock'); }
+        try { this._weatherPill(); } catch (e) { logError(e, 'QOS weather pill'); }
         // the reference bar shows no keyboard-layout label and no bell next to the clock
         for (const a of [Main.panel.statusArea.keyboard?.container, Main.panel.statusArea.dateMenu?._indicator])
             if (a) { a.hide(); (this._hidden ??= []).push(a); }
@@ -82,6 +83,31 @@ export default class QosExtension extends Extension {
         const right = Main.panel._rightBox;
         right.insert_child_at_index(pill, 0);
         sync(false);
+    }
+
+    // weather in the bar: "☁ 6°" from the shared weather file (refreshed every 30 min); click opens Weather
+    _weatherPill() {
+        const lbl = new St.Label({text: '', y_align: Clutter.ActorAlign.CENTER});
+        const icon = new St.Icon({icon_size: 14, y_align: Clutter.ActorAlign.CENTER});
+        const box = new St.BoxLayout({style: 'spacing: 6px;'}); box.add_child(icon); box.add_child(lbl);
+        const pill = this._wx = new St.Button({style_class: 'qos-wx-pill', child: box, can_focus: true, y_align: Clutter.ActorAlign.CENTER, visible: false});
+        pill.connect('clicked', () => { try { Gio.Subprocess.new(['qos-weather'], Gio.SubprocessFlags.NONE); } catch (e) { logError(e); } });
+        const file = Gio.File.new_for_path(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']));
+        const KIND = c => [200, 386, 389, 392, 395].includes(c) ? 'weather-storm-symbolic'
+            : [179, 227, 230, 323, 326, 329, 332, 335, 338, 350, 368, 371, 374, 377].includes(c) ? 'weather-snow-symbolic'
+            : [143, 248, 260].includes(c) ? 'weather-fog-symbolic' : [116, 119, 122].includes(c) ? 'weather-overcast-symbolic'
+            : c >= 176 ? 'weather-showers-symbolic' : (new Date().getHours() < 6 || new Date().getHours() >= 18 ? 'weather-clear-night-symbolic' : 'weather-clear-symbolic');
+        const load = () => {
+            try {
+                const d = JSON.parse(new TextDecoder().decode(file.load_contents(null)[1]));
+                const cur = d.current_condition[0];
+                icon.icon_name = KIND(+cur.weatherCode); lbl.text = `${cur.temp_C}°`; pill.visible = true;
+            } catch (_e) { pill.visible = false; }
+        };
+        this._wxMon = file.monitor_file(Gio.FileMonitorFlags.NONE, null);
+        this._wxMon.connect('changed', (_m, _f, _o, ev) => { if (ev === Gio.FileMonitorEvent.CHANGES_DONE_HINT || ev === Gio.FileMonitorEvent.CREATED) load(); });
+        Main.panel._rightBox.insert_child_at_index(pill, 0);
+        load();
     }
 
     // bar clock like the reference: "Sat 21 22:57" (weekday, day, time; no month)
@@ -212,6 +238,7 @@ export default class QosExtension extends Extension {
         if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId);
         this._activity?.destroy(); this._activity = null;
         for (const a of this._hidden ?? []) a.show(); this._hidden = null;
+        this._wxMon?.cancel(); this._wxMon = null; this._wx?.destroy(); this._wx = null;
         if (this._clockId) { this._clockWc.disconnect(this._clockId); this._clockId = 0; Main.panel.statusArea.dateMenu?._clockDisplay && (Main.panel.statusArea.dateMenu._clockDisplay.text = this._clockWc.clock); }
         if (this._dndId) { this._dndSettings.disconnect(this._dndId); this._dndId = 0; }
         this._dnd?.destroy(); this._dnd = null; this._dndSettings = null;

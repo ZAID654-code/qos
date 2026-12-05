@@ -102,7 +102,8 @@ class Win(Adw.ApplicationWindow):
 
         self.nav = Gtk.ListBox(css_classes=['qs-nav'])
         for key, label, icon in (('world', 'World Clock', 'qos-globe-symbolic'), ('alarms', 'Alarms', 'qos-alarm-symbolic'),
-                                 ('stop', 'Stopwatch', 'qos-stopwatch-symbolic'), ('timer', 'Timer', 'qos-timer-symbolic')):
+                                 ('stop', 'Stopwatch', 'qos-stopwatch-symbolic'), ('timer', 'Timer', 'qos-timer-symbolic'),
+                                 ('focus', 'Focus', 'weather-clear-night-symbolic')):
             r = Gtk.ListBoxRow(); r.key = key
             b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0)); r.set_child(b)
             self.nav.append(r)
@@ -113,7 +114,7 @@ class Win(Adw.ApplicationWindow):
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_UP_DOWN, transition_duration=260, vexpand=True)
         self.stack.add_named(self._world(), 'world'); self.stack.add_named(self._alarms(), 'alarms')
-        self.stack.add_named(self._stop(), 'stop'); self.stack.add_named(self._timer(), 'timer')
+        self.stack.add_named(self._stop(), 'stop'); self.stack.add_named(self._timer(), 'timer'); self.stack.add_named(self._focus(), 'focus')
         self.hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         self.ptitle = Gtk.Label(css_classes=['qs-ptitle']); self.hb.set_title_widget(self.ptitle)
         self.add_btn = Gtk.Button(icon_name='list-add-symbolic', css_classes=['flat', 'circular'], tooltip_text='Add')
@@ -124,14 +125,14 @@ class Win(Adw.ApplicationWindow):
         root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
         self.set_content(root)
         self.nav.connect('row-selected', lambda _l, r: r and self.show(r.key))
-        start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer')), 'world')
-        i = ['world', 'alarms', 'stop', 'timer'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
+        start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer', 'focus')), 'world')
+        i = ['world', 'alarms', 'stop', 'timer', 'focus'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
         GLib.timeout_add(50, self._tick)
         sync_alarms(self.d)
 
     def show(self, key):
         self.stack.set_visible_child_name(key)
-        self.ptitle.set_label({'world': 'World Clock', 'alarms': 'Alarms', 'stop': 'Stopwatch', 'timer': 'Timer'}[key])
+        self.ptitle.set_label({'world': 'World Clock', 'alarms': 'Alarms', 'stop': 'Stopwatch', 'timer': 'Timer', 'focus': 'Focus'}[key])
         self.add_btn.set_visible(key in ('world', 'alarms'))
 
     # ---------- world clock
@@ -271,6 +272,56 @@ class Win(Adw.ApplicationWindow):
         run = self.tm_end is not None
         self.t_go.set_label('Pause' if run else 'Start'); self.t_go.set_css_classes(['ck-circle', 'destructive-action' if run else 'suggested-action'])
 
+    # ---------- focus (pomodoro): work blocks with Do not Disturb on, short breaks, a long break every 4
+    def _focus(self):
+        self.f_work, self.f_brk, self.f_n, self.f_phase, self.f_end, self.f_left = 25, 5, 0, 'work', None, 25 * 60
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=24, halign=Gtk.Align.CENTER)
+        self.f_ring = Gtk.DrawingArea(content_width=240, content_height=240); self.f_ring.set_draw_func(self._f_draw)
+        self.f_lbl = Gtk.Label(label='Focus', css_classes=['ck-sub'])
+        presets = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        for w, b in ((25, 5), (50, 10), (90, 15)):
+            bt = Gtk.Button(label=f'{w} / {b}', css_classes=['qs-pill']); bt.connect('clicked', lambda _b, w=w, b=b: self._f_set(w, b)); presets.append(bt)
+        btns = Gtk.Box(spacing=24, halign=Gtk.Align.CENTER)
+        self.f_go = Gtk.Button(label='Start', css_classes=['ck-circle', 'suggested-action']); self.f_go.connect('clicked', self._f_toggle)
+        sk = Gtk.Button(label='Skip', css_classes=['ck-circle']); sk.connect('clicked', lambda *_: self._f_next())
+        btns.append(sk); btns.append(self.f_go)
+        self.f_dnd = Gtk.CheckButton(label='Do not Disturb while focusing', active=True, halign=Gtk.Align.CENTER)
+        for w in (self.f_ring, self.f_lbl, presets, btns, self.f_dnd): box.append(w)
+        return box
+
+    def _f_set(self, w, b):
+        self.f_work, self.f_brk = w, b; self.f_phase = 'work'; self.f_end = None; self.f_left = w * 60
+        self.f_go.set_label('Start'); self._f_dnd(False); self.f_ring.queue_draw()
+
+    def _f_total(self): return (self.f_work if self.f_phase == 'work' else (self.f_brk * 3 if self.f_n and self.f_n % 4 == 0 else self.f_brk)) * 60
+
+    def _f_dnd(self, on):
+        if not self.f_dnd.get_active(): return
+        try: Gio.Settings.new('org.gnome.desktop.notifications').set_boolean('show-banners', not on)
+        except Exception: pass
+
+    def _f_toggle(self, *_):
+        if self.f_end: self.f_left = max(0, self.f_end - time.monotonic()); self.f_end = None; self.f_go.set_label('Start'); self._f_dnd(False)
+        else: self.f_end = time.monotonic() + self.f_left; self.f_go.set_label('Pause'); self._f_dnd(self.f_phase == 'work')
+
+    def _f_next(self):
+        if self.f_phase == 'work': self.f_n += 1; self.f_phase = 'break'; notify('Break time', 'Stand up, stretch, drink some water')
+        else: self.f_phase = 'work'; notify('Back to focus', f'{self.f_work} minutes')
+        self.f_left = self._f_total()
+        if self.f_end: self.f_end = time.monotonic() + self.f_left; self._f_dnd(self.f_phase == 'work')
+        self.f_ring.queue_draw()
+
+    def _f_draw(self, _a, cr, W, H):
+        import math
+        left = max(0, self.f_end - time.monotonic()) if self.f_end else self.f_left
+        frac = 1 - left / max(1, self._f_total()); cx, cy, r = W / 2, H / 2, min(W, H) / 2 - 12
+        cr.set_line_width(14); cr.set_source_rgba(0.5, 0.55, 0.65, 0.18); cr.arc(cx, cy, r, 0, 2 * math.pi); cr.stroke()
+        col = (0.17, 0.49, 1.0) if self.f_phase == 'work' else (0.18, 0.70, 0.43)
+        cr.set_source_rgb(*col); cr.set_line_cap(1); cr.arc(cx, cy, r, -math.pi / 2, -math.pi / 2 + 2 * math.pi * max(0.001, frac)); cr.stroke()
+        cr.select_font_face('DM Sans', 0, 0); cr.set_font_size(48); txt = f'{int(left) // 60:02d}:{int(left) % 60:02d}'
+        e = cr.text_extents(txt); fg = self.get_color(); cr.set_source_rgba(fg.red, fg.green, fg.blue, 1); cr.move_to(cx - e.width / 2 - e.x_bearing, cy + e.height / 2)
+        cr.show_text(txt)
+
     # ---------- tick
     def _tick(self):
         now = GLib.DateTime.new_now_local()
@@ -283,6 +334,10 @@ class Win(Adw.ApplicationWindow):
                 day = 'Today' if t.get_day_of_year() == now.get_day_of_year() else ('Tomorrow' if (t.get_day_of_year() - now.get_day_of_year()) % 365 == 1 else 'Yesterday')
                 sub.set_label(f'{day}, {"+" if diff >= 0 else ""}{diff} h')
         if self.sw_t0 and vis == 'stop': self.s_lbl.set_label(fmt(self._s_elapsed()))
+        if getattr(self, 'f_end', None):
+            if vis == 'focus': self.f_ring.queue_draw()
+            self.f_lbl.set_label(('Focus' if self.f_phase == 'work' else 'Break') + f' · session {self.f_n + (1 if self.f_phase == "work" else 0)}')
+            if time.monotonic() >= self.f_end: self._f_next(); self.present()
         if self.tm_end:
             left = max(0, self.tm_end - time.monotonic())
             self.t_lbl.set_label(f'{int(left) // 60:02d}:{int(left) % 60:02d}')

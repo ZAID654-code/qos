@@ -252,6 +252,18 @@ class Win(Adw.ApplicationWindow):
         GLib.timeout_add_seconds(30, lambda: (self._meta(), True)[1])
         self.connect('close-request', lambda *_: (self.flush(), False)[1])
         self.refill(select_first=True)
+        # quick notes from the launcher show up right away
+        self._mon = Gio.File.new_for_path(DIR).monitor_directory(Gio.FileMonitorFlags.NONE, None)
+        self._mon.connect('changed', self._external)
+
+    def _external(self, _m, f, _o, ev):
+        if ev != Gio.FileMonitorEvent.CHANGES_DONE_HINT or not f.get_basename().endswith('.json'): return
+        nid = f.get_basename()[:-5]
+        if nid in self.store.notes: return
+        try:
+            with open(f.get_path()) as fh: n = json.load(fh)
+            self.store.notes[n['id']] = n; self.refill()
+        except Exception: pass
 
     def _search_on(self):
         self.search.set_visible(True); self.search.grab_focus()
@@ -506,4 +518,7 @@ class App(Adw.Application):
 
 
 if __name__ == '__main__':
-    sys.exit(App().run(sys.argv))
+    if len(sys.argv) > 2 and sys.argv[1] == '--add':   # quick note from the launcher: "note buy milk"
+        text = ' '.join(sys.argv[2:]).strip()
+        Store().new(text[:40], '⚡', [[text + '\n', []]]); sys.exit(0)
+    sys.exit(App().run(sys.argv[:1]))
