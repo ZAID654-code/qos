@@ -1423,6 +1423,13 @@ class App(Adw.Application):
 
 
 if __name__ == '__main__':
+    if '--refresh-theme-css' in sys.argv:   # updates: rebuild theme.css only (wallpaper and your choices stay)
+        try: cur = open(THEME_FILE).read().strip()
+        except OSError: cur = 'halo-night'
+        th = next((t for t in THEMES if t['id'] == cur), THEMES[0])
+        if th.get('pal'):
+            os.makedirs(os.path.dirname(THEME_CSS), exist_ok=True); open(THEME_CSS, 'w').write(theme_css(th['pal']))
+        sys.exit(0)
     if '--apply-theme' in sys.argv:
         tid = sys.argv[sys.argv.index('--apply-theme') + 1]
         th = next((t for t in THEMES if t['id'] == tid), None)

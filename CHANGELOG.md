@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.23
+- Updating now rebuilds your theme colours, so the new reference look (navy notifications, bar, quick settings, launcher) shows right away. Your wallpaper and choices stay.
+- Full check: all 13 QOS app pages open with no errors; the shell (desktop, quick settings, calendar, launcher, notifications, volume pop-up, overview, app grid, lock and unlock) runs with no errors.
+
 ## 1.22
 - **Notifications like the reference**: navy glass card with round corners, bold name, time, small round close button; same style on the lock screen. Themes no longer tint them purple.
 - **QOS Settings › Lock Screen** now previews the reference layout by default (date + clock top-left, no "click to unlock" hint, clean wallpaper).

@@ -385,6 +385,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "apps-v2" "$STATE/known-extensions" 2>/dev/null; then echo apps-v2 >> "$STATE/known-extensions"; qos_apps2; fi
   if ! grep -qx "lunaria-v5" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v5 >> "$STATE/known-extensions"; qos_lunaria5; fi
   if ! grep -qx "files-v1" "$STATE/known-extensions" 2>/dev/null; then echo files-v1 >> "$STATE/known-extensions"; qos_files; fi
+  if ! grep -qx "theme-v2" "$STATE/known-extensions" 2>/dev/null; then echo theme-v2 >> "$STATE/known-extensions"; qos-appearance --refresh-theme-css >/dev/null 2>&1 && ok "Theme colours refreshed"; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -426,7 +427,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
