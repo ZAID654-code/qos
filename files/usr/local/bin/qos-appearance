@@ -34,7 +34,7 @@ THEMES = [
     {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': False},
     {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': False},
 ]
-LOCK_DEFAULT = {'size': 86, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': True, 'avatar': 'circle', 'field': 'pill', 'layout': 'qos', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': True}
+LOCK_DEFAULT = {'size': 60, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': False, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': False}
 LAYOUTS = [('qos', 'QOS'), ('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
 WORDS = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven']
@@ -61,7 +61,7 @@ CSS = b'''
 .accent { min-width: 26px; min-height: 26px; border-radius: 999px; padding: 0; }
 .accent.selected { box-shadow: 0 0 0 3px alpha(currentColor, 0.0), inset 0 0 0 3px white; }
 .lock-preview { border-radius: 16px; }
-.lock-shade { background: alpha(black, 0.25); border-radius: 16px; }
+.lock-shade { background: alpha(black, 0.04); border-radius: 16px; }
 .lock-time { color: white; }
 .lock-date { color: alpha(white, 0.9); font-weight: 600; }
 .lock-hint { color: alpha(white, 0.7); font-size: 9pt; }
@@ -76,7 +76,8 @@ CSS = b'''
 .pos-card { border-radius: 14px; padding: 4px; border: 3px solid transparent; }
 .pos-card.selected { border-color: #2f7cf6; }
 .pos-screen { border-radius: 10px; background: linear-gradient(135deg, #bfe0ff, #2f7cf6); }
-.pos-bar { background: #1f2630; border-radius: 6px; }
+.pos-bar { background: rgba(20,28,44,0.88); border-radius: 8px; }
+.pos-clip { border-radius: 12px; }
 .hero { border-radius: 22px; }
 .side-tile { min-width: 26px; min-height: 26px; border-radius: 8px; color: white; }
 .tile-pink { background: linear-gradient(135deg, #ff7eb3, #e0457f); } .tile-purple { background: linear-gradient(135deg, #b48cff, #7b4fe0); }
@@ -125,7 +126,7 @@ def theme_css(pal):
     ar, ag, ab = hex_rgb(acc)
     return f'''/* QOS Customization theme (generated) */
 .popup-menu-content, .candidate-popup-content, .datemenu-popover, .modal-dialog, .switcher-list, .osd-window,
-.end-session-dialog, .polkit-dialog, .run-dialog, .app-folder-dialog, .notification-banner, .qos-island .notification-banner {{
+.end-session-dialog, .polkit-dialog, .run-dialog, .app-folder-dialog {{
   background-gradient-start: rgba({r + 8},{g + 8},{b + 10},0.97); background-gradient-end: rgba({r},{g},{b},0.97); background-color: rgb({r},{g},{b}); }}
 .qos-frosted {{ background-color: rgba({r},{g},{b},0.58); }}
 .qos-widget {{ background-gradient-start: rgba({r + 8},{g + 8},{b + 12},0.62); background-gradient-end: rgba({r},{g},{b},0.62); }}
@@ -241,12 +242,13 @@ def battery_info():
 
 
 def dread(key):
-    r = subprocess.run(['dconf', 'read', key], capture_output=True, text=True)
-    return r.stdout.strip()
+    try: return subprocess.run(['dconf', 'read', key], capture_output=True, text=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.SubprocessError): return ''
 
 
 def dwrite(key, val):
-    subprocess.run(['dconf', 'write', key, val])
+    try: subprocess.run(['dconf', 'write', key, val], timeout=3)
+    except (OSError, subprocess.SubprocessError): pass
 
 
 def has_key(schema, key):
@@ -1128,10 +1130,16 @@ class Win(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup()
         cur = (dread(DTP + 'panel-position') or "'BOTTOM'").strip("'")
         row = Gtk.Box(spacing=14, halign=Gtk.Align.CENTER, margin_top=4, margin_bottom=8); self.pos_btns = {}
+        try:   # the cards show your own wallpaper with the bar on it, like the reference
+            wp = current_wall()
+            if wp and os.path.exists(wp):
+                pv = Gtk.CssProvider(); pv.load_from_string(f'.pos-screen {{ background-image: url("file://{wp}"); background-size: cover; background-position: center; }}')
+                Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), pv, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        except Exception: pass
         for key, label in (('BOTTOM', 'Bottom'), ('TOP', 'Top'), ('LEFT', 'Left'), ('RIGHT', 'Right')):
             col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             b = Gtk.Button(css_classes=['pos-card', 'flat'] + (['selected'] if key == cur else []))
-            ov = Gtk.Overlay(); scr = Gtk.Box(css_classes=['pos-screen'], width_request=110, height_request=72); ov.set_child(scr)
+            ov = Gtk.Overlay(overflow=Gtk.Overflow.HIDDEN, css_classes=['pos-clip']); scr = Gtk.Box(css_classes=['pos-screen'], width_request=128, height_request=96); ov.set_child(scr)
             vert = key in ('LEFT', 'RIGHT')
             bar = Gtk.Box(css_classes=['pos-bar'], width_request=14 if vert else -1, height_request=-1 if vert else 14,
                           halign={'LEFT': Gtk.Align.START, 'RIGHT': Gtk.Align.END}.get(key, Gtk.Align.FILL),
@@ -1360,14 +1368,14 @@ class Win(Adw.ApplicationWindow):
         d = self.lock
         fam = f"font-family: '{d['font']}';" if d.get('font') else ''
         scale = 0.42 * (0.55 if d.get('layout') == 'text' else 1)
-        wt = {'thin': 300, 'bold': 800, 'glass': 800}.get(d.get('clockStyle', 'thin'), 300) if d.get('layout', 'qos') == 'qos' else d['weight']
-        if d.get('layout', 'qos') == 'qos': scale *= 1.5
+        wt = {'thin': 300, 'bold': 800, 'glass': 800}.get(d.get('clockStyle', 'thin'), 300) if d.get('layout', 'classic') == 'qos' else d['weight']
+        if d.get('layout', 'classic') == 'qos': scale *= 1.5
         css = (f".lock-time {{ font-size: {max(14, int(d['size'] * scale))}pt; font-weight: {wt}; color: {d['color']}; {fam} line-height: 0.95; }}"
                f".lock-date {{ color: {d['color']}; opacity: 0.85; font-size: 11pt; }}"
                f".lock-avatar {{ border-radius: {'999px' if d['avatar'] == 'circle' else '12px'}; }}"
                f".lock-field {{ border-radius: {'999px' if d['field'] == 'pill' else '8px'}; }}")
         self.prev_css.load_from_data(css.encode(), -1) if Gtk.get_minor_version() < 12 else self.prev_css.load_from_string(css)
-        lay = d.get('layout', 'qos')
+        lay = d.get('layout', 'classic')
         self.p_time.set_label(time_text(lay))
         self.p_date.set_visible(d['date'] and lay != 'one'); self.p_hint.set_visible(d['hint'])
         col = self.p_time.get_parent()

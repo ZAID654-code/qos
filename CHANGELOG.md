@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.22
+- **Notifications like the reference**: navy glass card with round corners, bold name, time, small round close button; same style on the lock screen. Themes no longer tint them purple.
+- **QOS Settings › Lock Screen** now previews the reference layout by default (date + clock top-left, no "click to unlock" hint, clean wallpaper).
+- **QOS Settings › Taskbar**: the Bottom / Top / Left / Right cards show your own wallpaper with the bar on it, like the reference.
+- Fixed: QOS Settings could crash on a page when the dconf tool was missing.
+
 ## 1.21
 - **New app: Files** in the reference style: "Files" sidebar with Recents, Favorites (Home, Desktop, Downloads, Photos, Videos, Documents, Music), Applications, Drives (Computer and plugged-in disks) and Trash Bin. Recents shows Quick Access folders and your last used files; Applications is a grid of app tiles. Big blue folder grid or a list, thumbnails for pictures, back/forward, search, new folder, rename, copy/cut/paste, Move to Trash, Open with, Empty Trash, open in Terminal. It replaces GNOME Files on the taskbar (GNOME Files stays installed).
 
