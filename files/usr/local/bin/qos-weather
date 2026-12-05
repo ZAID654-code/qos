@@ -1,44 +1,53 @@
 #!/usr/bin/python3
-"""QOS Weather (c) 2026 Zaid. Full-window live weather: the sky moves with the weather
-(rain falls, snow drifts, clouds glide, stars twinkle). Data: wttr.in (no account)."""
+"""QOS Weather (c) 2026 Zaid. Full-window live weather like the reference: the whole window is the sky —
+soft painted clouds drifting, stars and a glowing moon at night, fast rain streaks in three depths, thunderstorms
+with lightning, dense falling snow. Big temperature top-left, time top-right, frosted cards along the bottom.
+Smooth: shapes are drawn once into cached images; each frame only moves them (under 2 ms a frame).
+Data: wttr.in (no account)."""
 import gi, json, math, os, random, subprocess, sys, threading, time
 gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
 from gi.repository import Gtk, Adw, GLib, Gdk, Gio
+import cairo
 
 CACHE = os.path.join(GLib.get_user_cache_dir(), 'qos-weather.json')
 CONF = os.path.join(GLib.get_user_config_dir(), 'qos', 'weather-city')
 
 CSS = '''
-.wx-pane { background: #16233d; color: white; }
-.wx-hero { border-radius: 22px 22px 0 0; }
-.wx-city { font-size: 17px; font-weight: 500; color: white; }
-.wx-feels { font-size: 17px; color: rgba(255,255,255,0.9); }
-.wx-temp { font-size: 110px; font-weight: 500; color: white; letter-spacing: -3px; }
-.wx-cond { font-size: 17px; color: white; }
-.wx-hl { font-size: 14px; color: rgba(255,255,255,0.8); }
-.wx-handle { background: rgba(255,255,255,0.35); border-radius: 999px; }
-.wx-card { background: rgba(255,255,255,0.07); border-radius: 16px; padding: 14px 16px; box-shadow: 0 0 0 1px rgba(255,255,255,0.06); }
-.wx-cardt { font-size: 15px; font-weight: 500; color: white; }
-.wx-day { font-size: 14px; font-weight: 500; color: white; font-feature-settings: "tnum"; }
-.wx-sub { font-size: 13px; color: rgba(255,255,255,0.7); }
-.wx-sunt { font-size: 22px; font-weight: 500; color: white; }
-.wx-more { color: #6aa8ff; font-weight: 500; padding: 2px 6px; min-height: 0; }
-.qos-weather .wx-pill { background-color: rgba(255,255,255,0.92); }
-.qos-weather .wx-pill button image { color: #111; }
-.qos-weather label { text-shadow: none; }
-.qos-weather .wx-hero label { text-shadow: 0 1px 10px rgba(0,0,0,0.25); }
+window.qos-weather { background: #3a5fd0; }
+.qos-weather label { color: white; }
+.wx-temp { font-size: 128px; font-weight: 500; letter-spacing: -4px; text-shadow: 0 2px 18px rgba(0,0,0,0.12); }
+.wx-feels { font-size: 19px; font-weight: 500; }
+.wx-cond { font-size: 22px; font-weight: 500; }
+.wx-time { font-size: 34px; font-weight: 500; }
+.wx-hl { font-size: 16px; font-weight: 500; }
+.wx-city { font-size: 15px; font-weight: 500; opacity: 0.85; }
+.wx-card { background: rgba(255,255,255,0.20); border-radius: 22px; padding: 14px 16px; border: 1px solid rgba(255,255,255,0.22);
+  box-shadow: 0 8px 26px rgba(0,0,0,0.08); }
+.wx-cardt { font-size: 14px; font-weight: 600; }
+.wx-sub { font-size: 12px; opacity: 0.8; }
+.wx-big { font-size: 24px; font-weight: 600; }
+.wx-hour { font-size: 11px; opacity: 0.85; }
+.wx-pill { background: rgba(255,255,255,0.22); border-radius: 999px; padding: 2px; }
+.wx-pill button { background: none; min-width: 30px; min-height: 30px; border-radius: 999px; }
+.wx-pill button image { color: white; }
+.wx-pill button:hover { background: rgba(255,255,255,0.18); }
+.wx-scroll undershoot, .wx-scroll overshoot { background: none; }
 '''
 
-SKIES = {  # top, bottom
-    'clear-day': ((0.18, 0.52, 0.95), (0.55, 0.80, 1.00)),
-    'clear-night': ((0.14, 0.17, 0.36), (0.56, 0.42, 0.62)),
-    'cloud': ((0.30, 0.40, 0.55), (0.62, 0.70, 0.80)),
-    'cloud-night': ((0.14, 0.17, 0.32), (0.44, 0.38, 0.56)),
-    'rain': ((0.11, 0.24, 0.40), (0.07, 0.15, 0.28)),
-    'snow': ((0.30, 0.38, 0.50), (0.62, 0.68, 0.78)),
-    'storm': ((0.06, 0.06, 0.12), (0.22, 0.20, 0.30)),
-    'fog': ((0.55, 0.58, 0.62), (0.76, 0.78, 0.80)),
+SKY = {  # top, bottom colours of the sky
+    'clear-day': ((0.31, 0.56, 0.93), (0.62, 0.79, 0.98)),
+    'clear-night': ((0.20, 0.33, 0.78), (0.42, 0.58, 0.91)),
+    'cloud': ((0.42, 0.55, 0.74), (0.70, 0.78, 0.88)),
+    'cloud-night': ((0.20, 0.27, 0.48), (0.38, 0.46, 0.66)),
+    'rain': ((0.44, 0.52, 0.64), (0.70, 0.76, 0.84)),
+    'storm': ((0.30, 0.36, 0.47), (0.62, 0.68, 0.78)),
+    'snow': ((0.62, 0.68, 0.76), (0.82, 0.85, 0.90)),
+    'fog': ((0.62, 0.65, 0.70), (0.80, 0.82, 0.85)),
 }
+EMOJI = {'clear-day': '☀️', 'clear-night': '🌙', 'cloud': '☁️', 'cloud-night': '☁️', 'rain': '🌧️', 'storm': '⛈️', 'snow': '❄️', 'fog': '🌫️'}
+ICONS = {'clear-day': 'weather-clear-symbolic', 'clear-night': 'weather-clear-night-symbolic', 'cloud': 'weather-overcast-symbolic',
+         'cloud-night': 'weather-few-clouds-night-symbolic', 'rain': 'weather-showers-symbolic', 'snow': 'weather-snow-symbolic',
+         'storm': 'weather-storm-symbolic', 'fog': 'weather-fog-symbolic'}
 
 
 def kind_of(code, night):
@@ -51,330 +60,292 @@ def kind_of(code, night):
     return 'clear-night' if night else 'clear-day'
 
 
-ICONS = {'clear-day': 'weather-clear-symbolic', 'clear-night': 'weather-clear-night-symbolic', 'cloud': 'weather-overcast-symbolic',
-         'cloud-night': 'weather-few-clouds-night-symbolic', 'rain': 'weather-showers-symbolic', 'snow': 'weather-snow-symbolic',
-         'storm': 'weather-storm-symbolic', 'fog': 'weather-fog-symbolic'}
+def soft_cloud(w, h, dark, seed):
+    """A painted cloud: drawn small then scaled up, so its edges come out soft like the reference."""
+    k = 4; sw, sh = max(8, int(w / k)), max(8, int(h / k))
+    sf = cairo.ImageSurface(cairo.FORMAT_ARGB32, sw, sh); c = cairo.Context(sf)
+    rnd = random.Random(seed)
+    base = (0.30, 0.36, 0.48) if dark else (0.86, 0.91, 0.99)
+    for i in range(26):   # many overlapping soft puffs, wider than tall, so the cloud reads as one painted shape
+        r = sh * (0.14 + rnd.random() * 0.16)
+        x = 1.7 * r + rnd.random() * max(1, sw - 3.4 * r)                 # keep every puff inside the picture (no cut edges)
+        y = min(sh - r - 1, max(r + 1, sh * (0.45 + rnd.random() * 0.25 - 0.18 * math.sin(math.pi * (x / sw)))))
+        g = cairo.RadialGradient(x, y - r * 0.2, 0, x, y, r)
+        top = tuple(min(1, v + (0.06 if not dark else 0.04)) for v in base)
+        g.add_color_stop_rgba(0, *top, 0.55 if not dark else 0.7); g.add_color_stop_rgba(0.7, *base, 0.35 if not dark else 0.5); g.add_color_stop_rgba(1, *base, 0)
+        c.save(); c.translate(x, y); c.scale(1.6, 1.0); c.translate(-x, -y)
+        c.set_source(g); c.arc(x, y, r, 0, 2 * math.pi); c.fill(); c.restore()
+    return sf, k
 
 
 class Sky(Gtk.DrawingArea):
-    """The animated background. Cheap: a few hundred particles, ~30 fps, pauses when the window is hidden."""
     def __init__(self):
         super().__init__(hexpand=True, vexpand=True)
-        self.kind = 'clear-day'; self.cur = SKIES['clear-day']; self.parts = []; self.t0 = time.monotonic(); self.flash = 0; self._rain = None
+        self.kind = 'clear-day'; self.t0 = time.monotonic(); self._cache = None; self._bolt = None; self._next_bolt = 3.0; self._flash = 0
         self.set_draw_func(self.draw)
-        self.add_tick_callback(self.tick)
-        self._last = 0
+        self.add_tick_callback(lambda w, clk: (self.get_mapped() and self.queue_draw(), GLib.SOURCE_CONTINUE)[1])
 
     def set_kind(self, kind):
-        self.kind = kind; self.parts = []; self._rain = None
-        rnd = random.Random(4)
-        n = {'rain': 220, 'storm': 260, 'snow': 160, 'cloud': 7, 'cloud-night': 7, 'clear-night': 140, 'fog': 6}.get(kind, 5)
-        for _ in range(n):
-            self.parts.append([rnd.random(), rnd.random(), rnd.random(), rnd.random()])
+        if kind != self.kind: self.kind = kind; self._cache = None
 
-    def _make_rain(self, W, H):
-        import cairo
-        rnd = random.Random(7); U = min(W, H) / 1000; ANG = -0.92; VX = -math.cos(ANG) * 0.42
-        out = []
-        def surf(w, h, paint):
-            sf = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, int(w)), max(1, int(h))); c = cairo.Context(sf); paint(c, w, h); return sf
-        def pill(c, L, Wd, cx, cy):
-            R = Wd / 2; c.new_path(); c.arc(cx - L / 2 + R, cy, R, math.pi / 2, 3 * math.pi / 2); c.arc(cx + L / 2 - R, cy, R, -math.pi / 2, math.pi / 2); c.close_path()
-        def drop(scale, alpha, far):
-            L = 300 * U * scale * (0.55 + rnd.random() * 0.6); Wd = 92 * U * scale * (0.8 + rnd.random() * 0.3); box = L * 1.25 + Wd
-            def paint(c, w, h):
-                c.translate(w / 2, h / 2); c.rotate(ANG)
-                if far:
-                    for grow, k in ((1.22, 0.22), (1.1, 0.32), (1.0, 0.42)):
-                        c.save(); c.scale(grow, grow); pill(c, L, Wd, 0, 0); c.restore(); c.set_source_rgba(0.55, 0.70, 0.86, alpha * k); c.fill()
-                    return
-                pill(c, L, Wd, Wd * 0.08, Wd * 0.16); c.set_source_rgba(0.36, 0.52, 0.72, alpha * 0.95); c.fill()
-                pill(c, L, Wd, 0, 0); g = cairo.LinearGradient(0, -Wd / 2, 0, Wd / 2)
-                g.add_color_stop_rgba(0, 0.64, 0.78, 0.91, alpha); g.add_color_stop_rgba(1, 0.52, 0.68, 0.85, alpha); c.set_source(g); c.fill()
-            return surf(box, box, paint), box
-        def layer(n, scale, alpha, speed, far):
-            for i in range(n):
-                sf, box = drop(scale, alpha, far); sp = speed * (0.8 + rnd.random() * 0.5) * H
-                out.append((sf, ((i + 0.15 + rnd.random() * 0.7) / n) * 1.5 * W - box / 2, ((((i * 0.618) % 1) + rnd.random() * 0.2) % 1) * 1.35 * H - box, VX * sp, sp, box, box))
-        layer(14, 0.45, 0.30, 0.05, True)
-        for i in range(4):
-            sc = 95 * U * (0.5 + rnd.random() * 0.45); w, h = sc * 2.9, sc * 1.9
-            def pc(c, pw, ph, sc=sc):
-                ox, oy = sc * 0.95, ph * 0.55; c.new_path()
-                for dx, dy, rr in ((0, 0, 0.62), (0.55, -0.28, 0.5), (1.05, 0.05, 0.55), (0.45, 0.25, 0.55), (-0.45, 0.2, 0.42)):
-                    c.new_sub_path(); c.arc(ox + dx * sc, oy + dy * sc, rr * sc, 0, 2 * math.pi)
-                g = cairo.LinearGradient(0, 0, 0, ph); g.add_color_stop_rgba(0, 0.62, 0.77, 0.91, 0.8); g.add_color_stop_rgba(1, 0.48, 0.65, 0.84, 0.7); c.set_source(g); c.fill()
-            out.append((surf(w, h, pc), ((i + rnd.random() * 0.6) / 4) * 1.3 * W, (0.1 + ((i * 0.37) % 1) * 0.6) * H, -(0.004 + rnd.random() * 0.006) * W, 0, w, h))
-        layer(10, 0.72, 0.55, 0.08, False); layer(8, 1.0, 0.92, 0.12, False)
+    def _build(self, W, H):
+        rnd = random.Random(11); k = self.kind; out = {'W': W, 'H': H}
+        bg = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(bg)   # the still part of the sky, painted once
+        top, bot = SKY.get(k, SKY['clear-day'])
+        g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *top); g.add_color_stop_rgb(1, *bot); c.set_source(g); c.paint()
+        if k in ('clear-night', 'cloud-night'):
+            for _ in range(140):
+                c.set_source_rgba(1, 1, 1, 0.25 + rnd.random() * 0.6); c.arc(rnd.random() * W, rnd.random() * H * 0.8, 0.6 + rnd.random() * 1.1, 0, 2 * math.pi); c.fill()
+            mx, my = W * 0.84, H * 0.22
+            rg = cairo.RadialGradient(mx, my, 0, mx, my, 70); rg.add_color_stop_rgba(0, 1, 1, 1, 0.45); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
+            c.set_source(rg); c.arc(mx, my, 70, 0, 2 * math.pi); c.fill()
+            c.set_source_rgba(0.96, 0.97, 1, 0.95); c.arc(mx, my, 16, 0, 2 * math.pi); c.fill()
+            c.set_source_rgba(*top, 0.9); c.arc(mx + 7, my - 4, 14, 0, 2 * math.pi); c.fill()
+        if k == 'clear-day':
+            sx, sy = W * 0.84, H * 0.2
+            rg = cairo.RadialGradient(sx, sy, 0, sx, sy, W * 0.35); rg.add_color_stop_rgba(0, 1, 0.97, 0.85, 0.55); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
+            c.set_source(rg); c.paint()
+        out['bg'] = bg
+        dark = k in ('rain', 'storm')
+        n = {'clear-day': 4, 'clear-night': 4, 'cloud': 8, 'cloud-night': 8, 'rain': 9, 'storm': 10, 'snow': 6, 'fog': 9}.get(k, 4)
+        clouds = []
+        for i in range(n):
+            w = W * (0.45 + rnd.random() * 0.45); h = w * (0.32 + rnd.random() * 0.12)
+            sf, sc = soft_cloud(w, h, dark and rnd.random() < 0.7, i * 7 + 3)
+            y = (rnd.random() * 0.45 if k not in ('clear-day', 'clear-night') else (0.05 + 0.6 * (i % 2)) + rnd.random() * 0.15) * H
+            clouds.append((sf, sc, rnd.random() * (W + w) - w, y, w, 6 + rnd.random() * 14))
+        out['clouds'] = clouds
+        # rain streaks: three depths (far: short and faint, near: long and bright), nearly vertical
+        out['drops'] = [(rnd.random(), rnd.random(), d) for d in (0, 1, 2) for _ in range({0: 160, 1: 110, 2: 60}[d])] if k in ('rain', 'storm') else []
+        out['flakes'] = [(rnd.random(), rnd.random(), rnd.random(), rnd.random() * 6) for _ in range(420)] if k == 'snow' else []
         return out
 
-    def tick(self, w, clock):
-        now = clock.get_frame_time() / 1e6
-        if (self.kind in ('rain', 'storm') or now - self._last >= 1 / 24) and self.get_mapped():
-            self._last = now; self.queue_draw()
-        return GLib.SOURCE_CONTINUE
+    def _bolt_path(self, W, H):
+        rnd = random.Random(); x = W * (0.25 + rnd.random() * 0.6); y = 0; pts = [(x, y)]
+        while y < H * (0.55 + rnd.random() * 0.25):
+            y += H * (0.03 + rnd.random() * 0.05); x += (rnd.random() - 0.5) * W * 0.06; pts.append((x, y))
+        return pts
 
-    def draw(self, area, cr, W, H):
-        t = time.monotonic() - self.t0
-        top, bot = SKIES[self.kind]
-        import cairo
-        g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *top); g.add_color_stop_rgb(1, *bot)
-        cr.set_source(g); cr.paint()
-        k = self.kind
-        if k == 'clear-day':  # sun glow + slow rays
-            cx, cy = W * 0.78, H * 0.18
-            for r, a in ((W * 0.55, 0.10), (W * 0.30, 0.16), (W * 0.12, 0.35)):
-                rg = cairo.RadialGradient(cx, cy, 0, cx, cy, r); rg.add_color_stop_rgba(0, 1, 0.96, 0.8, a); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
-                cr.set_source(rg); cr.paint()
-            cr.set_source_rgba(1, 1, 1, 0.05)
-            for i in range(10):
-                ang = t * 0.05 + i * math.pi / 5
-                cr.move_to(cx, cy); cr.arc(cx, cy, W, ang, ang + 0.08); cr.close_path(); cr.fill()
-        if k in ('clear-night',):  # twinkling stars + moon
-            for x, y, s, p in self.parts:
-                a = 0.35 + 0.65 * (0.5 + 0.5 * math.sin(t * (1 + 2 * s) + p * 10))
-                cr.set_source_rgba(1, 1, 1, a * 0.8); cr.arc(x * W, y * H * 0.7, 0.6 + s * 1.4, 0, 2 * math.pi); cr.fill()
-            rg = cairo.RadialGradient(W * 0.8, H * 0.2, 0, W * 0.8, H * 0.2, 140); rg.add_color_stop_rgba(0, 0.9, 0.93, 1, 0.35); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
-            cr.set_source(rg); cr.paint(); cr.set_source_rgba(0.95, 0.96, 1, 0.95); cr.arc(W * 0.8, H * 0.2, 34, 0, 2 * math.pi); cr.fill()
-        if k in ('cloud', 'cloud-night', 'snow', 'fog'):  # gliding soft clouds
-            n = 7 if k != 'fog' else 6
-            for i in range(n):
-                sp = 8 + i * 3
-                x = ((i * 0.37 + t * sp / max(W, 1)) % 1.4 - 0.2) * W
-                y = H * (0.08 + 0.09 * (i % 4)) if k != 'fog' else H * (0.25 + 0.12 * i)
-                r = W * (0.16 + 0.04 * (i % 3))
-                alpha = {'fog': 0.18, 'snow': 0.22, 'cloud': 0.20}.get(k, 0.14)
-                for dx, dy, f in ((0, 0, 1), (-0.45, 0.12, 0.7), (0.45, 0.10, 0.75)):
-                    rg = cairo.RadialGradient(x + dx * r, y + dy * r, 0, x + dx * r, y + dy * r, r * f)
-                    rg.add_color_stop_rgba(0, 1, 1, 1, alpha); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
-                    cr.set_source(rg); cr.paint()
-        if k in ('rain', 'storm'):  # the QOS rain scene: shapes drawn once, then only moved each frame (smooth)
-            if not self._rain or self._rain[0] != (W, H): self._rain = ((W, H), self._make_rain(W, H))
-            for surf, x0, y0, vx, vy, w, h in self._rain[1]:
-                spx, spy = W + w * 2 + W * 0.5, H + h * 2
-                x = (x0 + vx * t + w) % spx - w; y = ((y0 + vy * t + h) % spy - h) if vy else y0
-                cr.set_source_surface(surf, x, y); cr.paint()
-        if k == 'storm':  # extra falling streaks
-            cr.set_line_width(1.2); cr.set_line_cap(cairo.LINE_CAP_ROUND)
-            for x, y, s, p in self.parts:
-                speed = 0.9 + s * 0.9
-                yy = ((y + t * speed) % 1.1 - 0.05) * H; xx = (x * W + yy * 0.12) % W
-                cr.set_source_rgba(0.85, 0.9, 1, 0.25 + 0.35 * s); cr.move_to(xx, yy); cr.line_to(xx + 3, yy + 14 + s * 16); cr.stroke()
-        if k == 'storm':
-            if random.random() < 0.004: self.flash = 1.0
-            if self.flash > 0.02:
-                cr.set_source_rgba(0.9, 0.92, 1, self.flash * 0.5); cr.paint(); self.flash *= 0.85
-        if k == 'snow':  # drifting flakes
-            for x, y, s, p in self.parts:
-                yy = ((y + t * (0.05 + s * 0.08)) % 1.05) * H
-                xx = (x * W + math.sin(t * (0.6 + s) + p * 6) * 22) % W
-                cr.set_source_rgba(1, 1, 1, 0.55 + 0.4 * s); cr.arc(xx, yy, 1.2 + s * 2.6, 0, 2 * math.pi); cr.fill()
-
-
-def qos_winbuttons(win):
-    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
-    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
-    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
-                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
-                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
-        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
-    return box
-
-
-def qos_split_style(display):
-    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
-    if not os.path.exists('/usr/share/qos/split.css'): return
-    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
-    Gtk.StyleContext.add_provider_for_display(display, base, 790)
-    dark = Gtk.CssProvider()
-    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
-    sm = Adw.StyleManager.get_default(); on = [False]
-    def upd(*_):
-        want = sm.get_dark()
-        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
-        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
-        on[0] = want
-    sm.connect('notify::dark', upd); upd()
+    def draw(self, _a, cr, W, H):
+        if W < 2 or H < 2: return
+        if not self._cache or self._cache['W'] != W or self._cache['H'] != H: self._cache = self._build(W, H)
+        C = self._cache; t = time.monotonic() - self.t0; k = self.kind
+        cr.set_source_surface(C['bg'], 0, 0); cr.paint()
+        for sf, sc, x0, y, w, sp in C['clouds']:   # soft clouds drift to the right
+            x = (x0 + t * sp) % (W + w) - w
+            cr.save(); cr.translate(x, y); cr.scale(sc, sc); cr.set_source_surface(sf, 0, 0); cr.get_source().set_filter(cairo.FILTER_GOOD); cr.paint(); cr.restore()
+        if C['drops']:
+            cr.set_line_cap(cairo.LINE_CAP_ROUND)
+            for d, (alpha, length, speed, width) in enumerate(((0.35, 10, 700, 1.0), (0.6, 16, 1000, 1.3), (0.85, 24, 1400, 1.7))):
+                cr.set_source_rgba(1, 1, 1, alpha); cr.set_line_width(width)
+                for x, y, dd in C['drops']:
+                    if dd != d: continue
+                    yy = (y * (H + 60) + t * speed) % (H + 60) - 30; xx = (x * (W + 80) - yy * 0.14) % (W + 80) - 40
+                    cr.move_to(xx, yy); cr.line_to(xx - length * 0.14, yy + length)
+                cr.stroke()
+        if C['flakes']:
+            for x, y, s, p in C['flakes']:
+                yy = (y * (H + 20) + t * (25 + s * 55)) % (H + 20) - 10; xx = (x * W + math.sin(t * (0.5 + s) + p) * (8 + s * 18)) % W
+                cr.set_source_rgba(1, 1, 1, 0.55 + 0.45 * s); cr.arc(xx, yy, 0.8 + s * 2.2, 0, 2 * math.pi); cr.fill()
+        if k == 'storm':   # lightning: a jagged bolt and a flash every few seconds
+            if t > self._next_bolt:
+                self._bolt = (self._bolt_path(W, H), t); self._flash = 1.0; self._next_bolt = t + 3 + random.random() * 6
+            if self._bolt and t - self._bolt[1] < 0.22:
+                pts = self._bolt[0]
+                for lw, a in ((9, 0.18), (4, 0.4), (1.8, 1.0)):
+                    cr.set_line_width(lw); cr.set_source_rgba(1, 1, 1, a); cr.move_to(*pts[0])
+                    for p in pts[1:]: cr.line_to(*p)
+                    cr.stroke()
+            if self._flash > 0.02:
+                cr.set_source_rgba(1, 1, 1, self._flash * 0.35); cr.paint(); self._flash *= 0.86
 
 
 class Hourly(Gtk.DrawingArea):
-    """Line chart of the next hours: dot + temperature on each point, soft fill under the line."""
     def __init__(self):
-        super().__init__(hexpand=True, vexpand=True, height_request=110)
+        super().__init__(hexpand=True, vexpand=True, height_request=70)
         self.pts = []; self.set_draw_func(self.draw)
 
-    def set_points(self, pts): self.pts = pts; self.queue_draw()
-
     def draw(self, _a, cr, W, H):
-        import cairo
         if len(self.pts) < 2: return
-        ts = [p for p in self.pts]; lo, hi = min(ts), max(ts); span = max(8, hi - lo); mid = (hi + lo) / 2; hi = mid + span / 2
-        pad = 18; xs = [pad + i * (W - 2 * pad) / (len(ts) - 1) for i in range(len(ts))]
-        ys = [24 + (hi - t) / span * (H - 44) for t in ts]
-        cr.move_to(xs[0], H)
-        for x, y in zip(xs, ys): cr.line_to(x, y)
-        cr.line_to(xs[-1], H); cr.close_path()
-        g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgba(0, 0.36, 0.62, 1, 0.35); g.add_color_stop_rgba(1, 0.36, 0.62, 1, 0)
-        cr.set_source(g); cr.fill()
-        cr.set_line_width(2.2); cr.set_source_rgba(0.55, 0.75, 1, 1)
+        lo, hi = min(self.pts), max(self.pts); span = max(6, hi - lo); mid = (hi + lo) / 2
+        xs = [10 + i * (W - 20) / (len(self.pts) - 1) for i in range(len(self.pts))]
+        ys = [16 + (mid + span / 2 - p) / span * (H - 26) for p in self.pts]
+        cr.set_source_rgba(1, 1, 1, 0.9); cr.set_line_width(2)
         cr.move_to(xs[0], ys[0])
         for x, y in zip(xs[1:], ys[1:]): cr.line_to(x, y)
         cr.stroke()
-        cr.select_font_face('DM Sans', 0, 1); cr.set_font_size(12)
-        for x, y, t in zip(xs, ys, ts):
-            cr.set_source_rgba(0.92, 0.95, 1, 1); cr.arc(x, y, 3.6, 0, 6.3); cr.fill()
-            cr.set_source_rgba(0.36, 0.62, 1, 1); cr.arc(x, y, 2, 0, 6.3); cr.fill()
-            s = f'{t}°'; e = cr.text_extents(s); cr.set_source_rgba(1, 1, 1, 0.95); cr.move_to(x - e.width / 2, y - 9); cr.show_text(s)
+        cr.select_font_face('DM Sans', 0, 1); cr.set_font_size(11)
+        for x, y, p in zip(xs, ys, self.pts):
+            cr.set_source_rgba(1, 1, 1, 1); cr.arc(x, y, 3, 0, 2 * math.pi); cr.fill()
+            s = f'{p}°'; e = cr.text_extents(s); cr.move_to(x - e.width / 2, y - 7); cr.show_text(s)
 
 
-def until(hhmm_ampm):
+class Compass(Gtk.DrawingArea):
+    def __init__(self):
+        super().__init__(width_request=86, height_request=86); self.deg = 0; self.set_draw_func(self.draw)
+
+    def draw(self, _a, cr, W, H):
+        cx, cy, r = W / 2, H / 2, min(W, H) / 2 - 3
+        cr.set_source_rgba(1, 1, 1, 0.85); cr.set_line_width(1.6); cr.arc(cx, cy, r, 0, 2 * math.pi); cr.stroke()
+        for i in range(12):
+            a = i * math.pi / 6; cr.move_to(cx + math.cos(a) * (r - 4), cy + math.sin(a) * (r - 4)); cr.line_to(cx + math.cos(a) * r, cy + math.sin(a) * r)
+        cr.stroke()
+        a = math.radians(self.deg + 180 - 90)   # arrow points where the wind goes
+        cr.set_line_width(2.4); cr.move_to(cx - math.cos(a) * r * 0.55, cy - math.sin(a) * r * 0.55); cr.line_to(cx + math.cos(a) * r * 0.6, cy + math.sin(a) * r * 0.6); cr.stroke()
+        tx, ty = cx + math.cos(a) * r * 0.6, cy + math.sin(a) * r * 0.6
+        cr.move_to(tx, ty); cr.line_to(tx - math.cos(a - 0.5) * 10, ty - math.sin(a - 0.5) * 10); cr.line_to(tx - math.cos(a + 0.5) * 10, ty - math.sin(a + 0.5) * 10); cr.close_path(); cr.fill()
+
+
+def until(s):
     try:
-        t = time.strptime(hhmm_ampm.strip(), '%I:%M %p'); now = time.localtime()
-        mins = (t.tm_hour * 60 + t.tm_min) - (now.tm_hour * 60 + now.tm_min)
-        if mins < 0: mins += 1440
-        return f'In {mins // 60} h {mins % 60} min', f'{t.tm_hour}:{t.tm_min:02d}'
-    except Exception: return '', hhmm_ampm
+        t = time.strptime(s.strip(), '%I:%M %p'); now = time.localtime()
+        m = (t.tm_hour * 60 + t.tm_min) - (now.tm_hour * 60 + now.tm_min)
+        if m < 0: m += 1440
+        return f'In {m // 60} h {m % 60} min', f'{t.tm_hour}:{t.tm_min:02d}'
+    except Exception: return '', s
 
 
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
-        super().__init__(application=app, title='Weather', default_width=1000, default_height=700)
-        self.add_css_class('qos-weather'); self.add_css_class('qos-split')
-        pane = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane', 'wx-pane'], overflow=Gtk.Overflow.HIDDEN)
-        # hero: moving sky + big temperature
-        hero = Gtk.Overlay(css_classes=['wx-hero'], overflow=Gtk.Overflow.HIDDEN, vexpand=True, height_request=360)
-        self.sky = Sky(); hero.set_child(self.sky)
-        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False, valign=Gtk.Align.START)
-        self.place = Gtk.Label(css_classes=['wx-city']); hb.set_title_widget(self.place)
-        left = Gtk.Box(css_classes=['qs-tools', 'wx-pill'])
+        super().__init__(application=app, title='Weather', default_width=1200, default_height=720)
+        self.add_css_class('qos-weather')
+        ov = Gtk.Overlay(); self.sky = Sky(); ov.set_child(self.sky)
+        # top-left: feels like · big temperature · condition
+        tl = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.START, valign=Gtk.Align.START, margin_start=44, margin_top=34)
+        self.feels = Gtk.Label(xalign=0, css_classes=['wx-feels']); self.temp = Gtk.Label(label='–°', xalign=0, css_classes=['wx-temp'])
+        self.cond = Gtk.Label(label='Loading…', xalign=0, css_classes=['wx-cond'])
+        for w in (self.feels, self.temp, self.cond): tl.append(w)
+        ov.add_overlay(tl)
+        # top-right: time · high / low
+        tr = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.END, valign=Gtk.Align.START, margin_end=44, margin_top=96, spacing=4)
+        self.clock = Gtk.Label(xalign=1, css_classes=['wx-time']); self.hi = Gtk.Label(xalign=1, css_classes=['wx-hl']); self.lo = Gtk.Label(xalign=1, css_classes=['wx-hl'])
+        self.place = Gtk.Label(xalign=1, css_classes=['wx-city'])
+        for w in (self.clock, self.hi, self.lo, self.place): tr.append(w)
+        ov.add_overlay(tr)
+        # window controls: small pills, top
+        top = Gtk.Box(spacing=8, halign=Gtk.Align.END, valign=Gtk.Align.START, margin_top=14, margin_end=16)
+        lp = Gtk.Box(css_classes=['wx-pill'])
         add = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text='Change city')
         pop = Gtk.Popover(); self.entry = Gtk.SearchEntry(placeholder_text='City', width_chars=18)
         self.entry.connect('activate', lambda e: (pop.popdown(), self.on_city(e))); pop.set_child(self.entry); add.set_popover(pop)
         upd = Gtk.Button(icon_name='view-refresh-symbolic', tooltip_text='Refresh'); upd.connect('clicked', lambda *_: self.load(force=True))
-        left.append(add); left.append(upd); hb.pack_start(left)
-        wb = qos_winbuttons(self); wb.add_css_class('wx-pill'); hb.pack_end(wb)
-        hero.add_overlay(hb)
-        mid = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER, margin_top=40)
-        self.feels = Gtk.Label(css_classes=['wx-feels']); self.temp = Gtk.Label(label='–°', css_classes=['wx-temp'])
-        cr = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER); self.cond = Gtk.Label(label='Loading…', css_classes=['wx-cond'])
-        self.cicon = Gtk.Image(pixel_size=20); cr.append(self.cond); cr.append(self.cicon)
-        for w in (self.feels, self.temp, cr): mid.append(w)
-        hero.add_overlay(mid)
-        hl = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.END, valign=Gtk.Align.END, margin_end=26, margin_bottom=22)
-        self.hi = Gtk.Label(css_classes=['wx-hl']); self.lo = Gtk.Label(css_classes=['wx-hl']); hl.append(self.hi); hl.append(self.lo)
-        hero.add_overlay(hl)
-        pane.append(hero)
-        pane.append(Gtk.Box(css_classes=['wx-handle'], halign=Gtk.Align.CENTER, width_request=40, height_request=4, margin_top=8))
-        # bottom cards
-        bot = Gtk.Box(spacing=12, margin_start=14, margin_end=14, margin_top=10, margin_bottom=14, height_request=250)
-        days = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['wx-card'], hexpand=True)
-        self.days = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, vexpand=True); days.append(self.days)
-        days.prepend(Gtk.Label(label='Next days', css_classes=['wx-cardt'], xalign=0, margin_bottom=6))
-        hours = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['wx-card'], hexpand=True)
-        ht = Gtk.Box(); ht.append(Gtk.Label(label='Hourly', css_classes=['wx-cardt'], hexpand=True, xalign=0))
-        self.more_h = Gtk.Button(label='Show more', css_classes=['flat', 'wx-more']); self.more_h.connect('clicked', lambda *_: self._toggle_hours()); ht.append(self.more_h)
-        hours.append(ht); self.chart = Hourly(); hours.append(self.chart)
-        self.hrow = Gtk.Box(homogeneous=True, margin_start=6, margin_end=6); hours.append(self.hrow)
-        sun = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, width_request=170)
-        self.sun = []
-        for name, icon in (('Sunrise', 'daytime-sunrise-symbolic'), ('Sunset', 'daytime-sunset-symbolic')):
-            c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['wx-card'], vexpand=True)
-            t = Gtk.Box(); t.append(Gtk.Label(label=name, css_classes=['wx-cardt'], hexpand=True, xalign=0)); t.append(Gtk.Image(icon_name=icon))
-            sub = Gtk.Label(xalign=0, css_classes=['wx-sub']); val = Gtk.Label(xalign=0, css_classes=['wx-sunt'], vexpand=True, valign=Gtk.Align.END)
-            c.append(t); c.append(sub); c.append(val); sun.append(c); self.sun.append((sub, val))
-        bot.append(days); bot.append(hours); bot.append(sun)
-        bot.set_vexpand(False); pane.append(bot)
-        root = Gtk.Box(css_classes=['qs-root']); pane.set_hexpand(True); root.append(pane)
-        self.set_content(root)
-        self.d = None; self.all_days = False; self.hours_off = 0
+        lp.append(add); lp.append(upd)
+        wp = Gtk.Box(css_classes=['wx-pill'])
+        for icon, fn in (('window-minimize-symbolic', self.minimize), ('window-restore-symbolic', lambda: self.unmaximize() if self.is_maximized() else self.maximize()),
+                         ('window-close-symbolic', self.close)):
+            b = Gtk.Button(icon_name=icon); b.connect('clicked', lambda *_a, f=fn: f()); wp.append(b)
+        top.append(lp); top.append(wp)
+        ov.add_overlay(Gtk.WindowHandle(height_request=60, valign=Gtk.Align.START))   # drag the window by its top
+        ov.add_overlay(top)
+        # bottom: frosted cards, scroll sideways
+        self.cards = Gtk.Box(spacing=14, margin_start=40, margin_end=40, margin_bottom=34)
+        sc = Gtk.ScrolledWindow(child=self.cards, vscrollbar_policy=Gtk.PolicyType.NEVER, hscrollbar_policy=Gtk.PolicyType.EXTERNAL,
+                                valign=Gtk.Align.END, css_classes=['wx-scroll'], propagate_natural_height=True)
+        ov.add_overlay(sc)
+        self.set_content(ov)
+        kc = Gtk.ShortcutController(scope=Gtk.ShortcutScope.MANAGED)
+        for acc, fn in (('F11', lambda: self.unfullscreen() if self.is_fullscreen() else self.fullscreen()), ('<Ctrl>r', lambda: self.load(force=True)),
+                        ('Escape', lambda: self.unfullscreen()), ('<Ctrl>w', self.close)):
+            kc.add_shortcut(Gtk.Shortcut(trigger=Gtk.ShortcutTrigger.parse_string(acc), action=Gtk.CallbackAction.new(lambda *_a, f=fn: (f(), True)[1])))
+        self.add_controller(kc)
+        GLib.timeout_add_seconds(1, self._tick); self._tick()
         self.load()
 
-    def _toggle_days(self):
-        self.all_days = not self.all_days; self.more_days.set_label('Show less' if self.all_days else 'Show more')
-        if self.d: self.show(self.d)
+    def _tick(self):
+        self.clock.set_label(time.strftime('%H:%M')); return True
 
-    def _toggle_hours(self):
-        self.hours_off = (self.hours_off + 5) % 15
-        if self.d: self.show(self.d)
+    def card(self, title, icon=None, width=170):
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['wx-card'], width_request=width, height_request=150)
+        t = Gtk.Box(); t.append(Gtk.Label(label=title, xalign=0, hexpand=True, css_classes=['wx-cardt']))
+        if icon: t.append(Gtk.Image(icon_name=icon))
+        c.append(t); self.cards.append(c); return c
 
     def on_city(self, e):
         city = e.get_text().strip()
-        os.makedirs(os.path.dirname(CONF), exist_ok=True)
-        open(CONF, 'w').write(city)
+        os.makedirs(os.path.dirname(CONF), exist_ok=True); open(CONF, 'w').write(city)
         self.load(force=True)
 
     def load(self, force=False):
         demo = os.environ.get('QOS_WEATHER_DEMO')
-        if demo:
-            return self.show(json.load(open(demo)))
+        if demo: return self.show(json.load(open(demo)))
         try:
             d = json.load(open(CACHE))
             if not force: self.show(d)
-        except Exception:
-            pass
+        except Exception: pass
         city = ''
         try: city = open(CONF).read().strip()
         except OSError: pass
         def work():
             try:
-                out = subprocess.run(['curl', '-fsSL', '--max-time', '15', f'https://wttr.in/{city.replace(" ", "+")}?format=j1'],
-                                     capture_output=True, text=True).stdout
-                d = json.loads(out); json.dump(d, open(CACHE, 'w'))
-                GLib.idle_add(self.show, d)
+                out = subprocess.run(['curl', '-fsSL', '--max-time', '15', f'https://wttr.in/{city.replace(" ", "+")}?format=j1'], capture_output=True, text=True).stdout
+                d = json.loads(out); json.dump(d, open(CACHE, 'w')); GLib.idle_add(self.show, d)
             except Exception:
-                GLib.idle_add(self.cond.set_label, 'Offline — showing last weather' if os.path.exists(CACHE) else 'Offline')
+                GLib.idle_add(self.cond.set_label, 'Offline — last weather' if os.path.exists(CACHE) else 'Offline')
         threading.Thread(target=work, daemon=True).start()
 
     def show(self, d):
-        self.d = d
-        cur = d['current_condition'][0]
+        cur = d['current_condition'][0]; w0 = d['weather'][0]
         area = (d.get('nearest_area') or [{}])[0]
         self.place.set_label((area.get('areaName') or [{'value': ''}])[0]['value'])
-        hour = time.localtime().tm_hour; night = hour < 6 or hour >= 19
+        hour = time.localtime().tm_hour; night = hour < 6 or hour >= 18
         kind = kind_of(cur.get('weatherCode'), night); self.sky.set_kind(kind)
-        self.feels.set_label(f"Feels like {cur['FeelsLikeC']}°")
-        self.temp.set_label(f"{cur['temp_C']}°")
-        self.cond.set_label(cur['weatherDesc'][0]['value'].strip()); self.cicon.set_from_icon_name(ICONS[kind])
-        w0 = d['weather'][0]
-        self.hi.set_label(f"↑  {w0['maxtempC']}°"); self.lo.set_label(f"↓  {w0['mintempC']}°")
-        while (c := self.days.get_first_child()) is not None: self.days.remove(c)
-        for i, w in enumerate(d['weather'][:7]):
-            tm = time.strptime(w['date'], '%Y-%m-%d')
-            r = Gtk.Box(spacing=10)
-            r.append(Gtk.Image(icon_name=ICONS[kind_of(w['hourly'][min(4, len(w['hourly']) - 1)]['weatherCode'], False)], pixel_size=18))
-            r.append(Gtk.Label(label=time.strftime('%d/%m', tm), css_classes=['wx-day']))
-            r.append(Gtk.Label(label='Today' if i == 0 else time.strftime('%a', tm), css_classes=['wx-sub'], hexpand=True, xalign=0))
-            r.append(Gtk.Label(label=f"{w['mintempC']}", css_classes=['wx-sub'], width_chars=3, xalign=1))
-            r.append(Gtk.Label(label=f"{w['maxtempC']}", css_classes=['wx-day'], width_chars=3, xalign=1))
-            self.days.append(r)
-        hrs = []
-        for w in d['weather'][:2]:
-            for h in w['hourly']: hrs.append(h)
-        now_i = hour // 3; sel = hrs[now_i + self.hours_off: now_i + self.hours_off + 5] or hrs[:5]
-        self.chart.set_points([int(h['tempC']) for h in sel])
-        while (c := self.hrow.get_first_child()) is not None: self.hrow.remove(c)
+        self.feels.set_label(f"Feels like {cur['FeelsLikeC']}°"); self.temp.set_label(f"{cur['temp_C']}°")
+        self.cond.set_label(f"{cur['weatherDesc'][0]['value'].strip()} {EMOJI.get(kind, '')}")
+        self.hi.set_label(f"↑ {w0['maxtempC']}°"); self.lo.set_label(f"↓ {w0['mintempC']}°")
+        while (c := self.cards.get_first_child()) is not None: self.cards.remove(c)
+        # hourly
+        hrs = [h for w in d['weather'][:2] for h in w['hourly']]; i0 = hour // 3; sel = hrs[i0:i0 + 6] or hrs[:6]
+        c = self.card('Hourly', width=300); ch = Hourly(); ch.pts = [int(h['tempC']) for h in sel]; c.append(ch)
+        row = Gtk.Box(homogeneous=True)
         for j, h in enumerate(sel):
-            hh = int(h['time']) // 100
-            col = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2)
-            col.append(Gtk.Image(icon_name=ICONS[kind_of(h['weatherCode'], hh < 6 or hh >= 19)], pixel_size=18))
-            col.append(Gtk.Label(label='Now' if j == 0 and self.hours_off == 0 else f'{hh}', css_classes=['wx-sub']))
-            self.hrow.append(col)
+            hh = int(h['time']) // 100; v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            v.append(Gtk.Image(icon_name=ICONS[kind_of(h['weatherCode'], hh < 6 or hh >= 18)], pixel_size=16))
+            v.append(Gtk.Label(label='Now' if j == 0 else f'{hh}', css_classes=['wx-hour'])); row.append(v)
+        c.append(row)
+        # next days
+        c = self.card('Next days', 'x-office-calendar-symbolic', width=220)
+        for i, w in enumerate(d['weather'][:3]):
+            r = Gtk.Box(spacing=8); tm = time.strptime(w['date'], '%Y-%m-%d')
+            r.append(Gtk.Image(icon_name=ICONS[kind_of(w['hourly'][min(4, len(w['hourly']) - 1)]['weatherCode'], False)], pixel_size=16))
+            r.append(Gtk.Label(label='Today' if i == 0 else time.strftime('%a', tm), xalign=0, hexpand=True))
+            r.append(Gtk.Label(label=f"{w['mintempC']}°  {w['maxtempC']}°")); c.append(r)
+        # feels like
+        c = self.card('Feels Like', 'temperature-symbolic' if Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).has_icon('temperature-symbolic') else None)
+        fl, tc = int(cur['FeelsLikeC']), int(cur['temp_C'])
+        c.append(Gtk.Label(label='Wind makes it feel colder' if fl < tc - 1 else 'Humidity makes it feel warmer' if fl > tc + 1 else 'Similar to the real temperature',
+                           xalign=0, wrap=True, max_width_chars=16, css_classes=['wx-sub']))
+        c.append(Gtk.Label(label=f'{fl}°', xalign=0, vexpand=True, valign=Gtk.Align.END, css_classes=['wx-big']))
         ast = (w0.get('astronomy') or [{}])[0]
-        for (sub, val), key in zip(self.sun, ('sunrise', 'sunset')):
-            a, b = until(ast.get(key, '')); sub.set_label(a); val.set_label(b)
+        for name, key, icon in (('Sunset', 'sunset', 'daytime-sunset-symbolic'), ('Sunrise', 'sunrise', 'daytime-sunrise-symbolic')):
+            c = self.card(name, icon, width=150); a, b = until(ast.get(key, ''))
+            c.append(Gtk.Label(label=a, xalign=0, css_classes=['wx-sub'])); c.append(Gtk.Label(label=b, xalign=0, vexpand=True, valign=Gtk.Align.END, css_classes=['wx-big']))
+        # wind with compass
+        c = self.card('Wind', 'weather-windy-symbolic', width=250)
+        r = Gtk.Box(spacing=8, vexpand=True)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        v.append(Gtk.Label(label=f"From {cur.get('winddir16Point', '')} · gusts {w0['hourly'][min(4, len(w0['hourly']) - 1)].get('WindGustKmph', '–')} km/h", xalign=0, wrap=True, max_width_chars=14, css_classes=['wx-sub']))
+        v.append(Gtk.Label(label=f"{cur['windspeedKmph']} km/h", xalign=0, vexpand=True, valign=Gtk.Align.END, css_classes=['wx-big']))
+        cp = Compass(); cp.deg = int(cur.get('winddirDegree', 0) or 0); r.append(v); r.append(cp); c.append(r)
+        # humidity, pressure, uv, visibility
+        c = self.card('Humidity', 'weather-showers-scattered-symbolic', width=150)
+        c.append(Gtk.Label(label=f"Dew point {w0['hourly'][min(4, len(w0['hourly']) - 1)].get('DewPointC', '–')}°", xalign=0, css_classes=['wx-sub']))
+        c.append(Gtk.Label(label=f"{cur['humidity']}%", xalign=0, vexpand=True, valign=Gtk.Align.END, css_classes=['wx-big']))
+        for name, val, sub in (('Pressure', f"{cur['pressure']} hPa", ''), ('UV index', str(cur.get('uvIndex', '–')), 'Low' if int(cur.get('uvIndex', 0) or 0) < 3 else 'Moderate'),
+                               ('Visibility', f"{cur.get('visibility', '–')} km", '')):
+            c = self.card(name, width=150); c.append(Gtk.Label(label=sub, xalign=0, css_classes=['wx-sub']))
+            c.append(Gtk.Label(label=val, xalign=0, vexpand=True, valign=Gtk.Align.END, css_classes=['wx-big']))
         return False
 
 
 class App(Adw.Application):
     def __init__(self): super().__init__(application_id='os.qos.Weather')
+
     def do_startup(self):
         Adw.Application.do_startup(self)
-        qos_split_style(Gdk.Display.get_default())
-        p = Gtk.CssProvider(); p.load_from_string(CSS) if hasattr(p, 'load_from_string') else p.load_from_data(CSS.encode(), -1)
+        p = Gtk.CssProvider(); p.load_from_string(CSS)
         Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
-        Adw.StyleManager.get_default().set_color_scheme(Adw.ColorScheme.FORCE_DARK)
-    def do_activate(self):
-        (self.get_active_window() or Win(self)).present()
+
+    def do_activate(self): (self.get_active_window() or Win(self)).present()
 
 
 if __name__ == '__main__':

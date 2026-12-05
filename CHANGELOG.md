@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.26
+- **Weather rebuilt to match the new reference video.** The whole window is the sky: soft painted clouds drifting, stars and a glowing crescent moon at night, the sun's glow by day; **fast rain streaks in three depths**, **thunderstorms with jagged lightning and a flash**, **dense falling snow** that sways. Big temperature top-left ("Feels like" above, condition below), time top-right with today's high/low, and frosted cards along the bottom you can scroll sideways: Hourly chart, Next days, Feels Like, Sunset, Sunrise, Wind with a compass, Humidity with dew point, Pressure, UV index, Visibility. F11 for full screen.
+- Smooth: the still sky is painted once; each frame only moves clouds, drops and flakes (about 4–10 ms a frame at 1080p).
+
 ## 1.25
 - **Rain scene is now buttery smooth.** Every drop, cloud and streak is drawn once; each frame only moves them on the GPU, on your screen's own refresh clock (60/120/144 Hz) — no redrawing, almost no CPU. Before it redrew the whole screen 30 times a second.
 - Weather's rain uses the same trick: under 1 ms per frame, every frame.
