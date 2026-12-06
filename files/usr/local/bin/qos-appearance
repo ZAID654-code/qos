@@ -245,7 +245,10 @@ def theme_css(pal):
   background-gradient-direction: vertical; background-gradient-start: rgba({lt[0]},{lt[1]},{lt[2]},0.95); background-gradient-end: rgba({dk[0]},{dk[1]},{dk[2]},0.96); }}
 .qos-launcher.qos-sky {{ background-color: rgba({int(ar * 0.7)},{int(ag * 0.7)},{int(ab * 0.7)},0.70); }}
 .qos-frosted {{ background-color: rgba({r},{g},{b},0.58); }}
-.qos-widget {{ background-gradient-start: rgba({r + 8},{g + 8},{b + 12},0.62); background-gradient-end: rgba({r},{g},{b},0.62); }}
+.qos-widget {{ background-gradient-start: rgba({lt[0]},{lt[1]},{lt[2]},0.46); background-gradient-end: rgba({dk[0]},{dk[1]},{dk[2]},0.52); }}
+.qos-widget.qos-w-note {{ background-gradient-start: rgba(255,226,120,0.9); background-gradient-end: rgba(255,205,90,0.9); }}
+.quick-settings .quick-toggle:checked StLabel, .quick-settings .quick-toggle:checked StIcon, .quick-settings .quick-toggle:checked .quick-toggle-title {{ color: {acc}; }}
+.qos-widget.qos-w-sky {{ background-gradient-start: rgba(0,0,0,0); background-gradient-end: rgba(0,0,0,0); }}
 .message {{ background-color: rgba(255,255,255,0.16); }}
 .quick-toggle:checked, .quick-menu-toggle .quick-toggle:checked, .quick-menu-toggle:checked .quick-toggle-arrow, .qos-chip:checked,
 .calendar-today, .calendar .calendar-today {{ background-color: #ffffff; color: {acc}; }}

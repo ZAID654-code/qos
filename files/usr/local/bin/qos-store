@@ -1,0 +1,369 @@
+#!/usr/bin/python3
+"""QOS Store (c) 2026 Zaid. Thousands of free apps from Flathub in the QOS look: Discover, Trending, categories, search,
+one-tap Get / Open / Remove, Installed and Updates. Installs just for you, so no password is needed."""
+import gi, os, re, sys, json, html, hashlib, threading, subprocess, urllib.request, urllib.parse
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+
+APP_ID = 'os.qos.Store'
+API = 'https://flathub.org/api/v2'
+CACHE = os.path.join(GLib.get_user_cache_dir(), 'qos-store'); os.makedirs(CACHE, exist_ok=True)
+CATS = [('discover', 'Discover', 'starred-symbolic', None), ('trending', 'Trending', 'emblem-favorite-symbolic', None),
+        ('game', 'Games', 'applications-games-symbolic', 'game'), ('audiovideo', 'Music & Video', 'applications-multimedia-symbolic', 'audiovideo'),
+        ('graphics', 'Photo & Design', 'applications-graphics-symbolic', 'graphics'), ('office', 'Office', 'x-office-document-symbolic', 'office'),
+        ('network', 'Internet & Chat', 'web-browser-symbolic', 'network'), ('education', 'Learning', 'accessories-dictionary-symbolic', 'education'),
+        ('development', 'Developer', 'utilities-terminal-symbolic', 'development'), ('utility', 'Tools', 'applications-utilities-symbolic', 'utility'),
+        ('installed', 'Installed', 'emblem-ok-symbolic', None), ('updates', 'Updates', 'software-update-available-symbolic', None)]
+
+CSS = """
+.st-side-title { font-size: 26px; font-weight: 700; }
+.st-title { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+.st-sub { opacity: 0.72; }
+.st-card { border-radius: 22px; padding: 14px; background: alpha(white, 0.16); border: 1px solid alpha(white, 0.22); transition: background 160ms ease; }
+.st-card:hover { background: alpha(white, 0.24); }
+.st-name { font-weight: 700; font-size: 15px; }
+.st-sum { opacity: 0.75; font-size: 12.5px; }
+.st-hero { border-radius: 26px; padding: 22px 24px; color: white; background-image: linear-gradient(135deg, #3d7eff, #8a5cff); box-shadow: 0 12px 32px rgba(40, 60, 160, 0.30); }
+.st-hero label { color: white; }
+.st-hero button, .st-hero button label { background: white; color: #2b4fb8; }
+.st-hero-name { font-size: 26px; font-weight: 800; }
+.st-get { border-radius: 999px; padding: 4px 16px; font-weight: 700; min-height: 30px; }
+.st-search { border-radius: 999px; min-height: 38px; }
+.st-shot { border-radius: 16px; }
+.st-desc { font-size: 14.5px; }
+"""
+
+
+def fetch(url, data=None, cache_h=6):
+    """GET (or POST json) with a small disk cache so the Store opens instantly the second time."""
+    key = os.path.join(CACHE, hashlib.md5((url + json.dumps(data)).encode()).hexdigest() + '.json')
+    try:
+        if cache_h and os.path.exists(key) and os.path.getmtime(key) > GLib.get_real_time() / 1e6 - cache_h * 3600: return json.load(open(key))
+    except Exception: pass
+    req = urllib.request.Request(url, data=json.dumps(data).encode() if data is not None else None,
+                                 headers={'User-Agent': 'QOS-Store/1.0', **({'Content-Type': 'application/json'} if data is not None else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r: out = json.load(r)
+        json.dump(out, open(key, 'w')); return out
+    except Exception:
+        try: return json.load(open(key))   # offline: last copy
+        except Exception: return None
+
+
+def icon_file(url):
+    if not url: return None
+    p = os.path.join(CACHE, hashlib.md5(url.encode()).hexdigest() + (os.path.splitext(urllib.parse.urlparse(url).path)[1] or '.png'))
+    if not os.path.exists(p):
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': 'QOS-Store/1.0'})
+            with urllib.request.urlopen(req, timeout=20) as r: data = r.read()
+            open(p, 'wb').write(data)
+        except Exception: return None
+    return p
+
+
+def installed():
+    try:
+        out = subprocess.run(['flatpak', 'list', '--app', '--columns=application,name,version,installation'], capture_output=True, text=True, timeout=20).stdout
+        return {l.split('\t')[0]: l.split('\t') for l in out.splitlines() if l.strip()}
+    except Exception: return {}
+
+
+def ensure_flathub():
+    try: subprocess.run(['flatpak', 'remote-add', '--user', '--if-not-exists', 'flathub', 'https://dl.flathub.org/repo/flathub.flatpakrepo'], capture_output=True, timeout=60)
+    except Exception: pass
+
+
+def bg(work, done):
+    """Run work() in a thread, then done(result) on the main loop."""
+    def t():
+        r = work(); GLib.idle_add(lambda: (done(r), False)[1])
+    threading.Thread(target=t, daemon=True).start()
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='QOS Store', default_width=1100, default_height=720)
+        self.add_css_class('qos-split'); self.inst = {}; self.busy = {}; self._gen = 0
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=240, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False); sh.set_title_widget(Gtk.Label())
+        sh.pack_start(Gtk.Label(label='QOS Store', css_classes=['st-side-title'], margin_start=10)); side.append(sh)
+        self.nav = Gtk.ListBox(css_classes=['qs-nav'])
+        for key, name, icon, _c in CATS:
+            r = Gtk.ListBoxRow(); r.key = key; b = Gtk.Box(spacing=12, margin_top=8, margin_bottom=8, margin_start=10)
+            b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=name, xalign=0)); r.set_child(b); self.nav.append(r)
+        self.nav.connect('row-selected', lambda _l, r: r and self.show(r.key))
+        side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        self.back = Gtk.Button(icon_name='go-previous-symbolic', css_classes=['flat', 'circular'], visible=False); self.back.connect('clicked', lambda *_: self.show(self.cur))
+        self.search = Gtk.SearchEntry(placeholder_text='Search thousands of free apps', css_classes=['st-search'], width_request=420)
+        self.search.connect('activate', lambda e: self.do_search(e.get_text())); hb.set_title_widget(self.search)
+        hb.pack_start(self.back); hb.pack_end(qos_winbuttons(self))
+        self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=24, margin_end=24, margin_bottom=20)
+        self.scroll = Gtk.ScrolledWindow(child=self.body, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True); main.append(hb); main.append(self.scroll)
+        self.toast = Adw.ToastOverlay(child=main)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(self.toast); self.set_content(root)
+        kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
+        self.cur = 'discover'; self.nav.select_row(self.nav.get_row_at_index(0))
+        bg(lambda: (ensure_flathub(), installed())[1], lambda i: setattr(self, 'inst', i))
+
+    def _key(self, _c, kv, _code, st):
+        n = Gdk.keyval_name(kv)
+        if st & Gdk.ModifierType.CONTROL_MASK and n in ('f', 'F'): self.search.grab_focus(); return True
+        if n == 'Escape' and self.back.get_visible(): self.show(self.cur); return True
+        return False
+
+    def clear(self):
+        self._gen += 1
+        while (c := self.body.get_first_child()) is not None: self.body.remove(c)
+        self.scroll.get_vadjustment().set_value(0)
+
+    def later(self, work, done):
+        gen = self._gen
+        bg(work, lambda r: gen == self._gen and done(r))
+
+    def head(self, title, sub=None):
+        self.body.append(Gtk.Label(label=title, xalign=0, css_classes=['st-title'], margin_top=4))
+        if sub: self.body.append(Gtk.Label(label=sub, xalign=0, css_classes=['st-sub'], wrap=True))
+
+    def loading(self):
+        sp = Adw.Spinner(width_request=36, height_request=36, halign=Gtk.Align.CENTER, margin_top=60); self.body.append(sp); return sp
+
+    # ---------- pages
+    def show(self, key):
+        self.cur = key; self.back.set_visible(False); self.clear()
+        if key == 'installed': return self.page_installed()
+        if key == 'updates': return self.page_updates()
+        name, cat = next((n, c) for k, n, _i, c in CATS if k == key)
+        self.head(name, {'discover': 'The most loved free apps this month', 'trending': 'Climbing fast right now'}.get(key))
+        sp = self.loading()
+        url = (f'{API}/collection/popular?page=1&per_page=36' if key == 'discover' else f'{API}/collection/trending?page=1&per_page=36' if key == 'trending'
+               else f'{API}/collection/category/{cat}?page=1&per_page=48')
+        def done(d):
+            self.body.remove(sp)
+            hits = (d or {}).get('hits') or []
+            if not hits: return self.offline()
+            if key == 'discover': self.hero(hits[0]); hits = hits[1:]
+            self.grid(hits)
+        self.later(lambda: fetch(url), done)
+
+    def do_search(self, q):
+        q = q.strip()
+        if not q: return
+        self.clear(); self.back.set_visible(True); self.head(f'“{q}”'); sp = self.loading()
+        def done(d):
+            self.body.remove(sp); hits = (d or {}).get('hits') or []
+            if not hits: self.body.append(Gtk.Label(label='Nothing found — try another word', css_classes=['st-sub'], margin_top=30)); return
+            self.grid(hits)
+        self.later(lambda: fetch(f'{API}/search', {'query': q}, cache_h=1), done)
+
+    def offline(self):
+        st = Adw.StatusPage(icon_name='network-offline-symbolic', title='No internet', description='The Store needs the internet to show apps. Your installed apps still work.')
+        b = Gtk.Button(label='Try again', css_classes=['pill', 'suggested-action'], halign=Gtk.Align.CENTER); b.connect('clicked', lambda *_: self.show(self.cur)); st.set_child(b)
+        self.body.append(st)
+
+    def hero(self, a):
+        h = Gtk.Box(spacing=18, css_classes=['st-hero'], margin_top=6)
+        img = Gtk.Image(pixel_size=96); h.append(img); self.load_icon(img, a.get('icon'))
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER, hexpand=True)
+        v.append(Gtk.Label(label='APP OF THE MONTH', xalign=0, css_classes=['caption-heading']))
+        v.append(Gtk.Label(label=a.get('name', ''), xalign=0, css_classes=['st-hero-name']))
+        v.append(Gtk.Label(label=a.get('summary', ''), xalign=0, wrap=True))
+        h.append(v); h.append(self.get_btn(a, big=True))
+        g = Gtk.GestureClick(); g.connect('released', lambda *_: self.details(a)); h.add_controller(g); self.body.append(h)
+
+    def grid(self, hits):
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=2, max_children_per_line=4, column_spacing=12, row_spacing=12, homogeneous=True)
+        for a in hits:
+            if not a.get('app_id'): continue
+            c = Gtk.Box(spacing=12, css_classes=['st-card'])
+            img = Gtk.Image(pixel_size=56, valign=Gtk.Align.START); c.append(img); self.load_icon(img, a.get('icon'))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True)
+            v.append(Gtk.Label(label=a.get('name') or a['app_id'], xalign=0, css_classes=['st-name'], ellipsize=Pango.EllipsizeMode.END))
+            v.append(Gtk.Label(label=a.get('summary') or '', xalign=0, css_classes=['st-sum'], wrap=True, lines=2, ellipsize=Pango.EllipsizeMode.END, max_width_chars=26))
+            v.append(self.get_btn(a)); c.append(v)
+            g = Gtk.GestureClick(); g.connect('released', lambda *_x, a=a: self.details(a)); c.add_controller(g)
+            fb.append(c)
+        self.body.append(fb)
+
+    def load_icon(self, img, url):
+        img.set_from_icon_name('application-x-executable-symbolic')
+        def done(p):
+            if p:
+                try: img.set_from_paintable(Gdk.Texture.new_from_filename(p))
+                except Exception: pass
+        bg(lambda: icon_file(url), done)
+
+    # ---------- install / open / remove
+    def get_btn(self, a, big=False):
+        aid = a['app_id']; b = Gtk.Button(css_classes=['st-get'] + (['pill'] if big else []), halign=Gtk.Align.START, valign=Gtk.Align.CENTER)
+        def paint():
+            if aid in self.busy: b.set_label(self.busy[aid]); b.set_sensitive(False); b.remove_css_class('suggested-action'); return False
+            b.set_sensitive(True)
+            if aid in self.inst: b.set_label('Open'); b.remove_css_class('suggested-action')
+            else: b.set_label('Get'); b.add_css_class('suggested-action')
+            return False
+        paint(); b._paint = paint
+        b.connect('clicked', lambda *_: self.flatpak_run(aid) if aid in self.inst else self.install(a, b))
+        return b
+
+    def flatpak_run(self, aid):
+        subprocess.Popen(['flatpak', 'run', aid], start_new_session=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    def install(self, a, btn=None):
+        aid = a['app_id']; name = a.get('name') or aid; self.busy[aid] = 'Getting…'
+        if btn: btn._paint()
+        def work():
+            ensure_flathub()
+            try: p = subprocess.Popen(['flatpak', 'install', '--user', '-y', '--noninteractive', 'flathub', aid], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+            except OSError: return 1
+            for line in p.stdout:
+                m = re.search(r'(\d{1,3})%', line)
+                if m and btn: self.busy[aid] = f'{m.group(1)}%'; GLib.idle_add(btn._paint)
+            return p.wait()
+        def done(rc):
+            self.busy.pop(aid, None); self.inst = installed()
+            if btn: btn._paint()
+            if rc == 0:
+                t = Adw.Toast(title=f'✓ {name} is installed — it\'s in your launcher', button_label='Open', timeout=6)
+                t.connect('button-clicked', lambda *_: self.flatpak_run(aid)); self.toast.add_toast(t)
+                n = Gio.Notification.new(f'{name} is ready'); n.set_body('Find it in the launcher'); self.get_application().send_notification(None, n)
+            else: self.toast.add_toast(Adw.Toast(title=f"Couldn't install {name} — check the internet and the free space", timeout=6))
+        bg(work, done)
+
+    def remove(self, aid, name, after=None):
+        d = Adw.AlertDialog(heading=f'Remove {name}?', body='The app and its settings are removed from this PC.')
+        d.add_response('cancel', 'Cancel'); d.add_response('rm', 'Remove'); d.set_response_appearance('rm', Adw.ResponseAppearance.DESTRUCTIVE)
+        def r(_d, k):
+            if k != 'rm': return
+            self.busy[aid] = 'Removing…'
+            where = (self.inst.get(aid) or ['', '', '', 'user'])[-1]
+            def work(): return subprocess.run(['flatpak', 'uninstall', '-y', '--noninteractive', '--system' if where == 'system' else '--user', aid], capture_output=True).returncode
+            def done(rc):
+                self.busy.pop(aid, None); self.inst = installed()
+                self.toast.add_toast(Adw.Toast(title=f'{name} removed' if rc == 0 else f"Couldn't remove {name}", timeout=4))
+                if after: after()
+            bg(work, done)
+        d.connect('response', r); d.present(self)
+
+    # ---------- details
+    def details(self, a):
+        aid = a['app_id']; self.clear(); self.back.set_visible(True)
+        top = Gtk.Box(spacing=18, margin_top=8)
+        img = Gtk.Image(pixel_size=110); top.append(img); self.load_icon(img, a.get('icon'))
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, valign=Gtk.Align.CENTER, hexpand=True)
+        v.append(Gtk.Label(label=a.get('name') or aid, xalign=0, css_classes=['st-title']))
+        sub = Gtk.Label(label=a.get('summary') or '', xalign=0, css_classes=['st-sub'], wrap=True); v.append(sub)
+        btns = Gtk.Box(spacing=8, margin_top=6); btns.append(self.get_btn(a, big=True))
+        if aid in self.inst:
+            rm = Gtk.Button(label='Remove', css_classes=['pill', 'destructive-action']); rm.connect('clicked', lambda *_: self.remove(aid, a.get('name') or aid, lambda: self.details(a))); btns.append(rm)
+        v.append(btns); top.append(v); self.body.append(top)
+        sp = self.loading()
+        def done(d):
+            self.body.remove(sp)
+            if not d: return
+            if d.get('developer_name'): sub.set_label(f"{a.get('summary') or ''}\nby {d['developer_name']}")
+            shots = [s.get('sizes', {}) for s in (d.get('screenshots') or [])][:4]
+            if shots:
+                box = Gtk.Box(spacing=10); sc = Gtk.ScrolledWindow(child=box, vscrollbar_policy=Gtk.PolicyType.NEVER, height_request=260)
+                for sz in shots:
+                    url = sz.get('624x351') or sz.get('752x423') or next(iter(sz.values()), None)
+                    pic = Gtk.Picture(can_shrink=True, width_request=440, height_request=248, css_classes=['st-shot'], content_fit=Gtk.ContentFit.COVER); box.append(pic)
+                    bg(lambda url=url: icon_file(url), lambda p, pic=pic: p and pic.set_filename(p))
+                self.body.append(sc)
+            desc = re.sub(r'<li>', '• ', d.get('description') or ''); desc = re.sub(r'</(p|li)>', '\n', desc)
+            desc = html.unescape(re.sub(r'<[^>]+>', '', desc)).strip()
+            if desc: self.body.append(Gtk.Label(label=re.sub(r'\n{3,}', '\n\n', desc)[:3000], xalign=0, wrap=True, css_classes=['st-desc'], selectable=True))
+            facts = []
+            if d.get('project_license'): facts.append('Licence: ' + d['project_license'])
+            u = (d.get('urls') or {}).get('homepage')
+            if u: facts.append('Website: ' + u)
+            if facts: self.body.append(Gtk.Label(label='   ·   '.join(facts), xalign=0, css_classes=['st-sub'], wrap=True, selectable=True))
+        self.later(lambda: fetch(f'{API}/appstream/{aid}', cache_h=24), done)
+
+    # ---------- installed & updates
+    def page_installed(self):
+        self.head('Installed', 'Apps you got from the Store (and other Flatpak apps)'); sp = self.loading()
+        def done(inst):
+            self.body.remove(sp); self.inst = inst
+            if not inst: self.body.append(Gtk.Label(label='Nothing yet — get something from Discover', css_classes=['st-sub'], margin_top=30)); return
+            lb = Gtk.ListBox(css_classes=['boxed-list', 'qs-static'], selection_mode=Gtk.SelectionMode.NONE)
+            for aid, row in sorted(inst.items(), key=lambda x: (x[1][1] if len(x[1]) > 1 else x[0]).lower()):
+                name = row[1] if len(row) > 1 else aid
+                r = Adw.ActionRow(title=name, subtitle=' · '.join(x for x in (aid, row[2] if len(row) > 2 else '') if x))
+                r.add_prefix(Gtk.Image(icon_name=aid, pixel_size=40))
+                op = Gtk.Button(label='Open', valign=Gtk.Align.CENTER, css_classes=['pill']); op.connect('clicked', lambda *_x, i=aid: self.flatpak_run(i)); r.add_suffix(op)
+                rm = Gtk.Button(icon_name='user-trash-symbolic', valign=Gtk.Align.CENTER, css_classes=['flat', 'circular'], tooltip_text='Remove')
+                rm.connect('clicked', lambda *_x, i=aid, n=name: self.remove(i, n, lambda: self.show('installed'))); r.add_suffix(rm); lb.append(r)
+            self.body.append(lb)
+        self.later(installed, done)
+
+    def page_updates(self):
+        self.head('Updates', 'New versions of your Store apps'); sp = self.loading()
+        def work():
+            try: out = subprocess.run(['flatpak', 'remote-ls', '--updates', '--app', '--columns=application,name,version'], capture_output=True, text=True, timeout=90).stdout
+            except Exception: out = ''
+            return [l.split('\t') for l in out.splitlines() if l.strip()]
+        def done(ups):
+            self.body.remove(sp)
+            if not ups: self.body.append(Adw.StatusPage(icon_name='emblem-ok-symbolic', title='Everything is up to date')); return
+            b = Gtk.Button(label=f'Update all ({len(ups)})', css_classes=['pill', 'suggested-action'], halign=Gtk.Align.START); self.body.append(b)
+            lb = Gtk.ListBox(css_classes=['boxed-list', 'qs-static'], selection_mode=Gtk.SelectionMode.NONE)
+            for u in ups:
+                r = Adw.ActionRow(title=u[1] if len(u) > 1 else u[0], subtitle=(u[2] if len(u) > 2 else '') or u[0]); r.add_prefix(Gtk.Image(icon_name=u[0], pixel_size=36)); lb.append(r)
+            self.body.append(lb)
+            def upd(*_):
+                b.set_sensitive(False); b.set_label('Updating…')
+                bg(lambda: subprocess.run(['flatpak', 'update', '-y', '--noninteractive'], capture_output=True).returncode,
+                   lambda rc: (self.toast.add_toast(Adw.Toast(title='✓ All updated' if rc == 0 else 'Some updates failed — try again later', timeout=4)), self.show('updates')))
+            b.connect('clicked', upd)
+        self.later(work, done)
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_command_line(self, cl):
+        w = self.get_active_window() or Win(self); w.present()
+        a = [x for x in cl.get_arguments()[1:] if not x.startswith('-')]
+        if a: w.search.set_text(' '.join(a)); w.do_search(' '.join(a))   # qos-store spotify
+        return 0
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

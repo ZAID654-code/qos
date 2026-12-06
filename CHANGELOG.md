@@ -1,5 +1,21 @@
 # QOS changelog
 
+## 4.2 — QOS Store + a cleaner shell
+**QOS Store (new, on the taskbar)**
+1. **Thousands of free apps** (Flathub) in the QOS sky look: Discord, Spotify, Chrome, Steam, OBS, GIMP, Minecraft launchers, VS Code…
+2. **Discover** with an *App of the month*, **Trending**, and 8 categories: Games, Music & Video, Photo & Design, Office, Internet & Chat, Learning, Developer, Tools.
+3. **Search** (Ctrl+F), and from anywhere: type **`install spotify`** or **`get discord`** in the launcher.
+4. **One tap Get** with a live %; then **Open** — the app also appears in your launcher.
+5. **No password:** apps install just for you.
+6. **App pages:** screenshots, description, developer, licence, website, Remove.
+7. **Installed** (open or remove any Flatpak app) and **Updates** (update all with one tap).
+8. Opens instantly the second time (it keeps a small cache) and says so clearly when you're offline.
+
+**Shell fixes you'll see**
+9. **Quick settings:** the blurred square behind the panel is gone — the glass is now properly rounded (the same fix for the calendar pop-up).
+10. **Quick settings:** "on" tiles (white) now have blue titles and icons — no more white-on-white "Dark Style".
+11. **Widgets** take your theme colour (Settings › Appearance) and the sticky note stays yellow.
+
 ## 4.1 — QOS Drop Web: any phone, any distance
 1. **QOS Drop is now a website too:** https://project55541.websitepublisher.ai/drop.html — open it on **any** phone or computer (iPhone, Android, Windows, Mac), no app, no account.
 2. **Works 100 km away (or 10 000):** pick files → "Get a code" → the other person types the 6-letter code or scans the QR, anywhere in the world.

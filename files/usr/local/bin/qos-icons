@@ -26,7 +26,8 @@ qos-drop:localsend,org.localsend.localsend_app
 qos-index:system-search,preferences-system-search
 qos-hub:multitasking-view,org.gnome.Software,gnome-software
 qos-welcome:help,mintwelcome
-qos-import:org.gnome.DiskUtility,drive-removable-media"
+qos-import:org.gnome.DiskUtility,drive-removable-media
+qos-store:org.gnome.Software,gnome-software,system-software-install"
 
 map_icons(){ # $1 = theme folder: give every QOS app the theme's own icon for that kind of app
   local T="$1" A

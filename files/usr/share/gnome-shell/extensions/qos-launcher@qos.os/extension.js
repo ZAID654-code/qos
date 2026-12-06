@@ -585,6 +585,11 @@ class Launcher {
                 if (!n) row('document-open-recent-symbolic', 'No recent files yet', '', () => {}, true);
             } catch (_e) { row('document-open-recent-symbolic', 'No recent files yet', '', () => {}, true); }
         }
+        // "install spotify" / "get discord": find it in QOS Store
+        if ((m_ = /^(?:install|get|download)\s+(.{2,40})$/i.exec(raw.trim())) && !/^(update|qos)$/i.test(m_[1])) {
+            answered = true;
+            row('qos-store', `Get “${m_[1]}” from QOS Store`, 'Free apps — installs with one tap', () => { this.close(); spawn(['qos-store', m_[1]]); }, true);
+        }
         // "qr <link or text>": a QR code to scan with your phone's camera (needs qrencode)
         if ((m_ = /^qr\s+(.+)$/i.exec(raw.trim())) && GLib.find_program_in_path('qrencode')) {
             answered = true;

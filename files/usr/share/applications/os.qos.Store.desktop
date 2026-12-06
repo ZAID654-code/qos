@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Store
+GenericName=App Store
+Comment=Thousands of free apps: games, music, chat, office and more
+Exec=qos-store %U
+Icon=qos-store
+Terminal=false
+Categories=System;PackageManager;
+Keywords=store;apps;install;download;software;flathub;games;app store;
+StartupWMClass=os.qos.Store
