@@ -163,6 +163,15 @@ qos_calendar(){ # QOS Calendar takes GNOME Calendar's place on the taskbar
   qos-calendar --sync-reminders >/dev/null 2>&1 &
   ok "QOS Calendar: month, events, birthdays, reminders"
 }
+qos_lite21(){ # lighter: background helpers QOS doesn't need stop starting at login (each one is 30–150 MB of memory)
+  mkdir -p "$HOME/.config/autostart"; local n=0
+  for f in org.gnome.Software.desktop gnome-software-service.desktop org.gnome.Evolution-alarm-notify.desktop; do
+    [ -f "/etc/xdg/autostart/$f" ] || continue
+    printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' "$f" > "$HOME/.config/autostart/$f"; n=$((n+1))
+  done
+  qos_kb qos-monitor "QOS Monitor" "qos-monitor" "<Control><Shift>Escape"
+  ok "Lighter: $n background helpers no longer start at login (QOS Drop's receiver now uses ~40 MB instead of ~140 MB)"
+}
 qos_keys3(){ # Super+V clipboard history, Super+. emoji, Super+Shift+D QOS Drop (notification list stays on Super+M)
   gsettings set org.gnome.shell.keybindings toggle-message-tray "['<Super>m']" 2>/dev/null
   local Q='gdbus call --session --dest org.gnome.Shell --object-path /os/qos/Launcher --method os.qos.Launcher.Open'
@@ -453,6 +462,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "spaces-v1" "$STATE/known-extensions" 2>/dev/null; then echo spaces-v1 >> "$STATE/known-extensions"; qos_v137; fi
   if ! grep -qx "stable-v1" "$STATE/known-extensions" 2>/dev/null; then echo stable-v1 >> "$STATE/known-extensions"; qos_stable50; fi
   if ! grep -qx "cal-v1" "$STATE/known-extensions" 2>/dev/null; then echo cal-v1 >> "$STATE/known-extensions"; qos_calendar; fi
+  if ! grep -qx "lite21-v1" "$STATE/known-extensions" 2>/dev/null; then echo lite21-v1 >> "$STATE/known-extensions"; qos_lite21; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -502,7 +512,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -532,6 +542,7 @@ qos_keys3
 qos_v137
 qos_stable50
 qos_calendar
+qos_lite21
 TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null

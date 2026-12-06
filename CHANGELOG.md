@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 2.1 — Two new apps, and lighter
+- **New app: QOS Monitor** (Ctrl+Shift+Esc). What's using your processor and memory, grouped by app with their real icons, live graphs, a plain-English tip when something hogs the PC, and End for frozen apps. Reads the system directly — no extra libraries, very light.
+- **New app: QOS Recorder.** Voice memos with one big button (or Space), a live waveform, and small Opus files in Music › Recordings. Play, rename, send with QOS Drop, show in Files, delete.
+- **Lighter: QOS Drop's background receiver** now runs without the window toolkit: about **40 MB instead of ~140 MB**, all day. Incoming files ask with a notification (Accept / Decline); opening QOS Drop takes over as before.
+- **Lighter at login:** GNOME Software's background service and GNOME Calendar's alarm helper no longer start (QOS Calendar has its own reminders) — up to ~150 MB saved.
+- New icons for Monitor and Recorder.
+
 ## 2.0 — QOS 2.0
 The big one: 56 updates since 1.01, and QOS is now its own system from the boot menu to the login screen.
 - **New app: QOS Calendar.** A month you can flip with arrows or the mouse wheel, coloured events, all-day events, repeats (every week, month, or year for birthdays) and reminders that ring even when the app is closed. Today's card shows your weather. Keys: ← → months, T today, N new event, double-click a day to add. It takes GNOME Calendar's place on the taskbar.

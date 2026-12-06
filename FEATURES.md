@@ -1,4 +1,4 @@
-# QOS Beta 2.0 — 201 features
+# QOS Beta 2.1 — 208 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -250,3 +250,10 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 
 ## 2.0
 - QOS Calendar: month view, coloured events, all-day, repeats, reminders with the app closed, today's weather, keyboard shortcuts
+
+## 2.1
+- QOS Monitor (task manager, live graphs, End, tips)
+- QOS Recorder (voice memos)
+- Drop background receiver ~40 MB
+- Fewer background helpers at login
+- Ctrl+Shift+Esc opens QOS Monitor

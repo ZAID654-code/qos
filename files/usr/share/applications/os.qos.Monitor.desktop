@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Monitor
+GenericName=System Monitor
+Comment=What is using your processor and memory, app by app
+Exec=qos-monitor
+Icon=qos-monitor
+Terminal=false
+Categories=System;Monitor;
+Keywords=task;manager;process;cpu;memory;ram;slow;kill;end;
+StartupWMClass=os.qos.Monitor

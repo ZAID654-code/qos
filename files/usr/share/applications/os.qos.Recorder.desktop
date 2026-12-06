@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Recorder
+GenericName=Voice Recorder
+Comment=Record voice memos
+Exec=qos-recorder
+Icon=qos-recorder
+Terminal=false
+Categories=AudioVideo;Audio;Recorder;
+Keywords=voice;memo;record;microphone;audio;sound;
+StartupWMClass=os.qos.Recorder

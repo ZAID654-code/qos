@@ -1,0 +1,201 @@
+#!/usr/bin/python3
+"""QOS Recorder (c) 2026 Zaid. Voice memos: one big button, a live waveform, recordings saved in Music › Recordings (Opus, small files)."""
+import gi, os, sys, time, subprocess
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1"); gi.require_version("Gst", "1.0")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Gst
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Recorder'
+DIR = os.path.join(GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_MUSIC) or os.path.expanduser('~/Music'), 'Recordings')
+
+CSS = '''
+.rc-side-title { font-size: 26px; font-weight: 700; }
+.rc-time { font-size: 54px; font-weight: 300; font-feature-settings: "tnum"; letter-spacing: -1px; }
+.rc-rec { min-width: 86px; min-height: 86px; border-radius: 999px; background-image: linear-gradient(160deg, #ff6a6a, #e8366f); color: white;
+  box-shadow: 0 10px 26px rgba(232,54,111,0.40), inset 0 1px rgba(255,255,255,0.3); -gtk-icon-size: 30px; }
+.rc-rec.on { background-image: linear-gradient(160deg, #3d4456, #22262f); box-shadow: 0 10px 26px rgba(0,0,0,0.3); }
+.rc-sub { opacity: 0.6; }
+.rc-name { font-weight: 600; }
+'''
+
+
+def dur(s):
+    s = int(s); return f'{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}' if s >= 3600 else f'{s // 60}:{s % 60:02d}'
+
+
+class Wave(Gtk.DrawingArea):
+    """Live loudness as rounded bars scrolling left (from GStreamer's level meter)."""
+    def __init__(self):
+        super().__init__(height_request=120, hexpand=True); self.vals = [0.0] * 64; self.set_draw_func(self.draw)
+    def push(self, v): self.vals = self.vals[1:] + [v]; self.queue_draw()
+    def clear(self): self.vals = [0.0] * 64; self.queue_draw()
+    def draw(self, _a, cr, W, H):
+        rgba = self.get_color(); n = len(self.vals); bw = W / n
+        for i, v in enumerate(self.vals):
+            h = max(4, v * (H - 8)); x = i * bw + bw * 0.2; y = (H - h) / 2; w = bw * 0.6; r = min(w / 2, h / 2)
+            cr.set_source_rgba(0.91, 0.21, 0.44, 0.35 + 0.65 * (i / n))
+            cr.new_sub_path(); cr.arc(x + w - r, y + r, r, -1.57, 0); cr.arc(x + w - r, y + h - r, r, 0, 1.57); cr.arc(x + r, y + h - r, r, 1.57, 3.14); cr.arc(x + r, y + r, r, 3.14, 4.71); cr.close_path(); cr.fill()
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='QOS Recorder', default_width=900, default_height=600)
+        self.add_css_class('qos-split'); os.makedirs(DIR, exist_ok=True)
+        self.rec = None; self.t0 = 0; self.player = None; self.playing = None
+
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=320, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Recorder', css_classes=['rc-side-title'], margin_start=10))
+        side.append(sh)
+        self.list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        side.append(Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        fb = Gtk.Button(icon_name='folder-open-symbolic', css_classes=['flat', 'circular'], tooltip_text='Open the Recordings folder')
+        fb.connect('clicked', lambda *_: Gtk.FileLauncher(file=Gio.File.new_for_path(DIR)).launch(self, None, None)); hb.pack_start(fb)
+        hb.set_title_widget(Gtk.Label(label='New recording', css_classes=['qs-ptitle'])); hb.pack_end(qos_winbuttons(self))
+        c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, valign=Gtk.Align.CENTER, vexpand=True, margin_start=30, margin_end=30)
+        self.time = Gtk.Label(label='0:00', css_classes=['rc-time']); c.append(self.time)
+        self.wave = Wave(); c.append(self.wave)
+        self.btn = Gtk.Button(icon_name='media-record-symbolic', css_classes=['rc-rec', 'circular'], halign=Gtk.Align.CENTER, tooltip_text='Record (Space)')
+        self.btn.connect('clicked', lambda *_: self.toggle()); c.append(self.btn)
+        self.hint = Gtk.Label(label='Tap to record. Recordings are saved in Music › Recordings.', css_classes=['rc-sub']); c.append(self.hint)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True); main.append(hb); main.append(c)
+        self.toast = Adw.ToastOverlay(child=main)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(self.toast); self.set_content(root)
+        kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
+        self.fill()
+        self.connect('close-request', lambda *_: (self.stop() if self.rec else None, self._stop_play(), False)[2])
+
+    # ---------- recording
+    def toggle(self): self.stop() if self.rec else self.start()
+
+    def start(self):
+        self._stop_play()
+        name = time.strftime('Recording %Y-%m-%d %H.%M.%S') + '.ogg'; self.path = os.path.join(DIR, name)
+        src = 'pipewiresrc' if Gst.ElementFactory.find('pipewiresrc') else 'pulsesrc' if Gst.ElementFactory.find('pulsesrc') else 'autoaudiosrc'
+        try:
+            self.rec = Gst.parse_launch(f'{src} ! audioconvert ! audioresample ! level interval=60000000 post-messages=true ! audioconvert ! opusenc bitrate=64000 ! oggmux ! filesink location="{self.path}"')
+        except GLib.Error as e:
+            self.toast.add_toast(Adw.Toast(title=f'Can’t record: {e.message}')); self.rec = None; return
+        bus = self.rec.get_bus(); bus.add_signal_watch(); bus.connect('message', self._msg)
+        self.rec.set_state(Gst.State.PLAYING); self.t0 = time.monotonic()
+        self.btn.add_css_class('on'); self.btn.set_icon_name('media-playback-stop-symbolic'); self.hint.set_label('Recording… tap to stop')
+        GLib.timeout_add(250, self._tick)
+
+    def _msg(self, bus, m):
+        if m.type == Gst.MessageType.ELEMENT and m.get_structure().get_name() == 'level':
+            rms = m.get_structure().get_value('rms'); db = max(rms) if rms else -60
+            self.wave.push(max(0.0, min(1.0, (db + 55) / 50)))
+        elif m.type == Gst.MessageType.ERROR:
+            err, _d = m.parse_error(); self.toast.add_toast(Adw.Toast(title=f'Microphone problem: {err.message}')); self.stop(discard=True)
+
+    def _tick(self):
+        if not self.rec: return False
+        self.time.set_label(dur(time.monotonic() - self.t0)); return True
+
+    def stop(self, discard=False):
+        r = self.rec; self.rec = None
+        if not r: return
+        r.send_event(Gst.Event.new_eos()); r.get_bus().timed_pop_filtered(3 * Gst.SECOND, Gst.MessageType.EOS | Gst.MessageType.ERROR); r.set_state(Gst.State.NULL)
+        self.btn.remove_css_class('on'); self.btn.set_icon_name('media-record-symbolic'); self.hint.set_label('Saved. Tap to record again.'); self.wave.clear(); self.time.set_label('0:00')
+        if discard and os.path.exists(self.path): os.remove(self.path)
+        self.fill()
+
+    # ---------- list, play, rename, delete
+    def fill(self):
+        while (c := self.list.get_first_child()) is not None: self.list.remove(c)
+        items = sorted((os.path.join(DIR, f) for f in os.listdir(DIR) if f.lower().endswith(('.ogg', '.opus', '.m4a', '.mp3', '.wav'))), key=os.path.getmtime, reverse=True) if os.path.isdir(DIR) else []
+        if not items:
+            r = Gtk.ListBoxRow(activatable=False); r.set_child(Gtk.Label(label='Your recordings show up here.', css_classes=['dim-label'], margin_top=8, margin_bottom=8)); self.list.append(r)
+        for p in items:
+            r = Gtk.ListBoxRow(); b = Gtk.Box(spacing=8)
+            pl = Gtk.Button(icon_name='media-playback-pause-symbolic' if self.playing == p else 'media-playback-start-symbolic', css_classes=['circular'], valign=Gtk.Align.CENTER)
+            pl.connect('clicked', lambda _b, x=p: self.play(x)); b.append(pl)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+            v.append(Gtk.Label(label=os.path.splitext(os.path.basename(p))[0], xalign=0, ellipsize=3, css_classes=['rc-name']))
+            st = os.stat(p); v.append(Gtk.Label(label=f"{time.strftime('%d %b, %H:%M', time.localtime(st.st_mtime))} · {GLib.format_size(st.st_size)}", xalign=0, css_classes=['caption', 'dim-label']))
+            b.append(v)
+            mb = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER)
+            pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            for lab, fn in (('Rename', lambda x=p: self.rename(x)), ('Send with QOS Drop', lambda x=p: subprocess.Popen(['qos-drop', x])),
+                            ('Show in Files', lambda x=p: Gtk.FileLauncher(file=Gio.File.new_for_path(x)).open_containing_folder(self, None, None)),
+                            ('Delete', lambda x=p: self.delete(x))):
+                it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
+                it.connect('clicked', lambda _b, f=fn, pp=pop: (pp.popdown(), f())); pv.append(it)
+            pop.set_child(pv); mb.set_popover(pop); b.append(mb)
+            r.set_child(b); self.list.append(r)
+
+    def play(self, p):
+        if self.playing == p: self._stop_play(); self.fill(); return
+        self._stop_play()
+        self.player = Gst.ElementFactory.make('playbin', None); self.player.set_property('uri', Gst.filename_to_uri(p))
+        bus = self.player.get_bus(); bus.add_signal_watch(); bus.connect('message::eos', lambda *_: (self._stop_play(), self.fill()))
+        self.player.set_state(Gst.State.PLAYING); self.playing = p; self.fill()
+
+    def _stop_play(self):
+        if self.player: self.player.set_state(Gst.State.NULL); self.player = None
+        self.playing = None
+
+    def rename(self, p):
+        dlg = Adw.AlertDialog(heading='Rename recording'); e = Gtk.Entry(text=os.path.splitext(os.path.basename(p))[0], activates_default=True)
+        dlg.set_extra_child(e); dlg.add_response('cancel', 'Cancel'); dlg.add_response('ok', 'Rename'); dlg.set_default_response('ok'); dlg.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED)
+        def done(d, res):
+            if d.choose_finish(res) != 'ok': return
+            n = e.get_text().strip().replace('/', '-')
+            if n:
+                q = os.path.join(DIR, n + os.path.splitext(p)[1])
+                if not os.path.exists(q): os.rename(p, q)
+            self.fill()
+        dlg.choose(self, None, done)
+
+    def delete(self, p):
+        if self.playing == p: self._stop_play()
+        try: Gio.File.new_for_path(p).trash(None)
+        except GLib.Error: os.remove(p)
+        self.toast.add_toast(Adw.Toast(title='Moved to Trash', timeout=2)); self.fill()
+
+    def _key(self, _c, kv, _code, st):
+        if Gdk.keyval_name(kv) == 'space' and not isinstance(self.get_focus(), Gtk.Text): self.toggle(); return True
+        return False
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self); Gst.init(None)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_activate(self): (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

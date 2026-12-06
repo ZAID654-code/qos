@@ -35,3 +35,5 @@ rm -f "$HOME/.local/share/nautilus/scripts/Send with QOS Drop"; pkill -f "qos-dr
 gsettings reset org.gnome.shell.keybindings toggle-message-tray 2>/dev/null
 # names back to Ubuntu
 [ -x /usr/local/bin/qos-brand ] && sudo /usr/local/bin/qos-brand --undo >/dev/null 2>&1 || true
+# background helpers start again
+for f in org.gnome.Software.desktop gnome-software-service.desktop org.gnome.Evolution-alarm-notify.desktop; do grep -qs '^Hidden=true' "$HOME/.config/autostart/$f" && rm -f "$HOME/.config/autostart/$f"; done

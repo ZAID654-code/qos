@@ -1,0 +1,255 @@
+#!/usr/bin/python3
+"""QOS Monitor (c) 2026 Zaid. What is using your processor and memory, app by app, with live graphs and End. Reads /proc directly: light."""
+import gi, os, sys, signal
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Monitor'
+HZ = os.sysconf('SC_CLK_TCK'); PAGE = os.sysconf('SC_PAGE_SIZE')
+NAMES = {'qos-weather': 'QOS Weather', 'qos-notes': 'QOS Notes', 'qos-music': 'QOS Music', 'qos-files': 'QOS Files', 'qos-photos': 'QOS Gallery',
+         'qos-clock': 'QOS Clock', 'qos-calc': 'QOS Calculator', 'qos-drop': 'QOS Drop', 'qos-appearance': 'QOS Settings', 'qos-calendar': 'QOS Calendar',
+         'qos-monitor': 'QOS Monitor', 'qos-recorder': 'QOS Recorder', 'gnome-shell': 'Desktop (GNOME Shell)', 'Xwayland': 'Desktop (Xwayland)',
+         'firefox': 'Firefox', 'firefox-bin': 'Firefox', 'chrome': 'Chrome', 'code': 'VS Code', 'discord': 'Discord', 'Discord': 'Discord', 'spotify': 'Spotify',
+         'nautilus': 'Files (GNOME)', 'gnome-software': 'App Center (background)', 'snapd': 'Snap service', 'tracker-miner-f': 'File indexer', 'localsearch-3': 'File indexer',
+         'evolution-alarm': 'Calendar alarms (GNOME)', 'evolution-sourc': 'Calendar data (GNOME)', 'evolution-calen': 'Calendar data (GNOME)', 'pipewire': 'Sound', 'wireplumber': 'Sound',
+         'pipewire-pulse': 'Sound', 'Xorg': 'Display server', 'gjs': 'GNOME helpers', 'ptyxis': 'Terminal', 'gnome-terminal-': 'Terminal'}
+SYSTEM = {'Desktop (GNOME Shell)', 'Desktop (Xwayland)', 'Sound', 'Snap service', 'Display server', 'GNOME helpers'}
+
+CSS = '''
+.mo-side-title { font-size: 26px; font-weight: 700; }
+.mo-big { font-size: 30px; font-weight: 700; letter-spacing: -0.5px; font-feature-settings: "tnum"; }
+.mo-cap { font-size: 12px; font-weight: 700; opacity: 0.5; letter-spacing: 0.6px; }
+.mo-card { border-radius: 18px; padding: 14px 16px; }
+.mo-row-n { font-weight: 600; }
+.mo-num { font-feature-settings: "tnum"; min-width: 80px; }
+.mo-tip { font-size: 13px; opacity: 0.75; }
+'''
+
+
+def read(p):
+    try:
+        with open(p) as f: return f.read()
+    except OSError: return ''
+
+
+DESKTOP = {}   # program name → (app name, icon), from the installed apps
+
+
+def load_desktop():
+    for ai in Gio.AppInfo.get_all():
+        try:
+            ex = (ai.get_executable() or '').split('/')[-1]
+            if not ex or ex in ('env', 'sh', 'bash', 'flatpak', 'snap'): continue
+            DESKTOP.setdefault(ex[:15], (ai.get_display_name(), ai.get_icon()))
+        except Exception: pass
+
+
+def app_name(pid, comm):
+    if comm.startswith('python') or comm in ('qos-' + x for x in ()):
+        cmd = read(f'/proc/{pid}/cmdline').split('\0')
+        for c in cmd[1:3]:
+            b = os.path.basename(c)
+            if b in NAMES: return NAMES[b]
+            if b.startswith('qos-'): return 'QOS ' + b[4:].title()
+    if comm in NAMES: return NAMES[comm]
+    if comm in DESKTOP: return DESKTOP[comm][0]
+    if comm.startswith('qos-'): return NAMES.get(comm, 'QOS ' + comm[4:].title())
+    return comm
+
+
+class Sampler:
+    """Reads /proc directly (no extra libraries): CPU and memory per app, grouped by app."""
+    def __init__(self): self.prev = {}; self.prev_total = None
+
+    def cpu_total(self):
+        f = read('/proc/stat').split('\n')[0].split()[1:]
+        v = list(map(int, f)); idle = v[3] + (v[4] if len(v) > 4 else 0); return sum(v), idle
+
+    def mem(self):
+        m = {}
+        for l in read('/proc/meminfo').splitlines():
+            k, _, v = l.partition(':'); m[k] = int(v.split()[0]) * 1024 if v.strip() else 0
+        return m
+
+    def sample(self):
+        tot, idle = self.cpu_total(); ncpu = os.cpu_count() or 1
+        dt = (tot - self.prev_total[0]) if self.prev_total else 0
+        sys_cpu = 100 * (1 - (idle - self.prev_total[1]) / dt) if self.prev_total and dt else 0
+        apps = {}; cur = {}; uid = os.getuid()
+        for pid in os.listdir('/proc'):
+            if not pid.isdigit(): continue
+            st = read(f'/proc/{pid}/stat')
+            if not st: continue
+            try:
+                comm = st[st.index('(') + 1:st.rindex(')')]; rest = st[st.rindex(')') + 2:].split()
+                ticks = int(rest[11]) + int(rest[12]); rss = int(rest[21]) * PAGE
+            except (ValueError, IndexError): continue
+            if rss == 0: continue
+            cur[pid] = ticks
+            name = app_name(pid, comm)
+            a = apps.setdefault(name, {'name': name, 'cpu': 0.0, 'mem': 0, 'pids': [], 'mine': False})
+            a['mem'] += rss; a['pids'].append(int(pid))
+            if pid in self.prev and dt: a['cpu'] += 100 * ncpu * (ticks - self.prev[pid]) / dt / ncpu
+            try: a['mine'] |= os.stat(f'/proc/{pid}').st_uid == uid
+            except OSError: pass
+        self.prev = cur; self.prev_total = (tot, idle)
+        return sys_cpu, self.mem(), sorted(apps.values(), key=lambda a: -a['mem'])
+
+
+class Spark(Gtk.DrawingArea):
+    """A small live graph (last 60 samples)."""
+    def __init__(self, rgb):
+        super().__init__(height_request=46, hexpand=True); self.vals = []; self.rgb = rgb; self.set_draw_func(self.draw)
+    def push(self, v): self.vals = (self.vals + [max(0, min(100, v))])[-60:]; self.queue_draw()
+    def draw(self, _a, cr, W, H):
+        if len(self.vals) < 2: return
+        step = W / 59; x0 = W - step * (len(self.vals) - 1)
+        cr.move_to(x0, H)
+        for i, v in enumerate(self.vals): cr.line_to(x0 + i * step, H - 2 - (H - 4) * v / 100)
+        cr.line_to(W, H); cr.close_path()
+        r, g, b = self.rgb; cr.set_source_rgba(r, g, b, 0.18); cr.fill_preserve(); cr.new_path()
+        for i, v in enumerate(self.vals): cr.line_to(x0 + i * step, H - 2 - (H - 4) * v / 100)
+        cr.set_source_rgba(r, g, b, 0.95); cr.set_line_width(2); cr.stroke()
+
+
+def hsize(b): return GLib.format_size(b)
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='QOS Monitor', default_width=980, default_height=640)
+        self.add_css_class('qos-split'); load_desktop(); self.s = Sampler(); self.sort = 'mem'; self.filter = 'apps'
+
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=300, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Monitor', css_classes=['mo-side-title'], margin_start=10))
+        side.append(sh)
+        sv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=16, margin_end=16, margin_bottom=16)
+        def card(title, rgb):
+            c = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['qs-card', 'mo-card'])
+            c.append(Gtk.Label(label=title, xalign=0, css_classes=['mo-cap']))
+            big = Gtk.Label(xalign=0, css_classes=['mo-big']); sub = Gtk.Label(xalign=0, css_classes=['dim-label']); sp = Spark(rgb)
+            c.append(big); c.append(sub); c.append(sp); sv.append(c); return big, sub, sp
+        self.cpu_big, self.cpu_sub, self.cpu_sp = card('PROCESSOR', (0.36, 0.55, 1.0))
+        self.mem_big, self.mem_sub, self.mem_sp = card('MEMORY', (0.55, 0.36, 1.0))
+        self.tip = Gtk.Label(xalign=0, wrap=True, css_classes=['mo-tip']); sv.append(self.tip)
+        side.append(Gtk.ScrolledWindow(child=sv, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        seg = Gtk.Box(css_classes=['qs-tools'])
+        first = None
+        for key, lab in (('apps', 'Apps'), ('all', 'Everything')):
+            b = Gtk.ToggleButton(label=lab, active=key == 'apps')
+            if first: b.set_group(first)
+            else: first = b
+            b.connect('toggled', lambda bb, k=key: bb.get_active() and (setattr(self, 'filter', k), self.refresh())); seg.append(b)
+        hb.pack_start(seg)
+        srt = Gtk.Box(css_classes=['qs-tools'])
+        f2 = None
+        for key, lab in (('mem', 'Memory'), ('cpu', 'Processor')):
+            b = Gtk.ToggleButton(label=lab, active=key == 'mem')
+            if f2: b.set_group(f2)
+            else: f2 = b
+            b.connect('toggled', lambda bb, k=key: bb.get_active() and (setattr(self, 'sort', k), self.refresh())); srt.append(b)
+        hb.set_title_widget(srt); hb.pack_end(qos_winbuttons(self))
+        self.list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
+        main.append(hb); main.append(Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        self.toast = Adw.ToastOverlay(child=main)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(self.toast)
+        self.set_content(root)
+        self.s.sample(); self.data = None
+        GLib.timeout_add(400, self.tick); GLib.timeout_add_seconds(2, self.tick)
+
+    def tick(self):
+        if not self.get_visible(): return True
+        self.data = self.s.sample(); cpu, m, apps = self.data
+        tot = m.get('MemTotal', 1); avail = m.get('MemAvailable', 0); used = tot - avail
+        self.cpu_big.set_label(f'{cpu:.0f}%'); self.cpu_sub.set_label(f'{os.cpu_count()} cores · load {os.getloadavg()[0]:.2f}'); self.cpu_sp.push(cpu)
+        self.mem_big.set_label(hsize(used)); self.mem_sub.set_label(f'of {hsize(tot)} · {hsize(avail)} free'); self.mem_sp.push(100 * used / tot)
+        hog = max(apps, key=lambda a: a['cpu']) if apps else None
+        if hog and hog['cpu'] > 60 and hog['name'] not in SYSTEM: self.tip.set_label(f"{hog['name']} is using a lot of the processor ({hog['cpu']:.0f}%). If things feel slow, close it.")
+        elif used / tot > 0.85: self.tip.set_label('Memory is almost full — closing a browser tab or two frees the most.')
+        else: self.tip.set_label('Everything looks calm.')
+        self.refresh(); return True
+
+    def refresh(self):
+        if not self.data: return
+        cpu, m, apps = self.data
+        known = {v[0] for v in DESKTOP.values()} | set(NAMES.values())
+        rows = [a for a in apps if self.filter == 'all' or (a['mine'] and a['name'] not in SYSTEM and (a['name'] in known or a['name'].startswith('QOS ')) and a['mem'] > 4 * 1048576)]
+        rows.sort(key=lambda a: -(a['mem'] if self.sort == 'mem' else a['cpu']))
+        while (c := self.list.get_first_child()) is not None: self.list.remove(c)
+        for a in rows[:60]:
+            r = Gtk.ListBoxRow(); b = Gtk.Box(spacing=12)
+            gi_ = next((v[1] for v in DESKTOP.values() if v[0] == a['name'] and v[1]), None)
+            if gi_: img = Gtk.Image(gicon=gi_, pixel_size=32)
+            else:
+                ic = 'qos-' + a['name'][4:].lower().replace('settings', 'appearance').replace('gallery', 'photos').replace('calculator', 'calc') if a['name'].startswith('QOS ') else 'application-x-executable'
+                img = Gtk.Image(icon_name=ic, pixel_size=32)
+            b.append(img)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
+            v.append(Gtk.Label(label=a['name'], xalign=0, css_classes=['mo-row-n'], ellipsize=3))
+            v.append(Gtk.Label(label=f"{len(a['pids'])} process{'es' if len(a['pids']) > 1 else ''}", xalign=0, css_classes=['dim-label', 'caption'])); b.append(v)
+            b.append(Gtk.Label(label=f"{a['cpu']:.0f}%", xalign=1, css_classes=['mo-num'])); b.append(Gtk.Label(label=hsize(a['mem']), xalign=1, css_classes=['mo-num']))
+            end = Gtk.Button(icon_name='window-close-symbolic', css_classes=['flat', 'circular'], tooltip_text='End', valign=Gtk.Align.CENTER, sensitive=a['mine'] and a['name'] not in SYSTEM)
+            end.connect('clicked', lambda _b, x=a: self.end(x)); b.append(end)
+            r.set_child(b); self.list.append(r)
+
+    def end(self, a):
+        dlg = Adw.AlertDialog(heading=f"End {a['name']}?", body='Anything not saved in it is lost.')
+        dlg.add_response('cancel', 'Cancel'); dlg.add_response('end', 'End'); dlg.set_response_appearance('end', Adw.ResponseAppearance.DESTRUCTIVE)
+        def done(d, res):
+            if d.choose_finish(res) != 'end': return
+            for p in a['pids']:
+                try: os.kill(p, signal.SIGTERM)
+                except OSError: pass
+            def hard():
+                for p in a['pids']:
+                    try: os.kill(p, signal.SIGKILL)
+                    except OSError: pass
+                return False
+            GLib.timeout_add_seconds(3, hard); self.toast.add_toast(Adw.Toast(title=f"{a['name']} ended", timeout=2))
+        dlg.choose(self, None, done)
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_activate(self): (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))
