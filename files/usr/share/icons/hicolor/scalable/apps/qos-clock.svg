@@ -1,6 +1,17 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><radialGradient id="f" cx=".4" cy=".35" r=".8"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e3e7ee"/></radialGradient>
-<filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".3"/></filter></defs>
-<g filter="url(#s)"><circle cx="64" cy="64" r="54" fill="#3b3f47"/></g><circle cx="64" cy="64" r="47" fill="url(#f)"/>
-<g stroke="#9aa1ad" stroke-width="3" stroke-linecap="round"><path d="M64 22v6M64 100v6M22 64h6M100 64h6"/></g>
-<path d="M64 64L64 36" stroke="#2b2f36" stroke-width="6" stroke-linecap="round"/><path d="M64 64L86 76" stroke="#2b2f36" stroke-width="5" stroke-linecap="round"/>
-<path d="M64 64L40 82" stroke="#ff3b6b" stroke-width="2.5" stroke-linecap="round"/><circle cx="64" cy="64" r="5" fill="#ff3b6b"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+<defs>
+ <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#4b5468"/><stop offset="1" stop-color="#1b2130"/></linearGradient>
+ <radialGradient id="gl" cx="0.3" cy="0.18" r="0.75"><stop offset="0" stop-color="#ffffff" stop-opacity=".42"/><stop offset=".6" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+ <linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+ <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#0b1530" flood-opacity=".32"/></filter>
+ <filter id="gs" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".28"/></filter>
+</defs>
+<g filter="url(#sh)"><path d="M64 6C20 6 6 20 6 64s14 58 58 58 58-14 58-58S108 6 64 6z" fill="url(#bg)"/></g>
+<path d="M64 6C20 6 6 20 6 64s14 58 58 58 58-14 58-58S108 6 64 6z" fill="url(#gl)"/>
+<path d="M64 8C22 8 8 22 8 60c0 4 0 6 1 8 30-14 80-14 110 0 1-2 1-4 1-8C120 22 106 8 64 8z" fill="url(#hl)" opacity=".55"/>
+<path d="M64 6C20 6 6 20 6 64s14 58 58 58 58-14 58-58S108 6 64 6z" fill="none" stroke="url(#rim)" stroke-width="1.6"/>
+<g filter="url(#gs)"><circle cx="64" cy="64" r="34" fill="#fff"/><g stroke="#9aa3b5" stroke-width="3" stroke-linecap="round"><path d="M64 34v5M64 89v5M34 64h5M89 64h5"/></g>
+<path d="M64 64V44" stroke="#1b2130" stroke-width="6" stroke-linecap="round"/><path d="M64 64l14 9" stroke="#1b2130" stroke-width="5" stroke-linecap="round"/>
+<path d="M64 64L50 80" stroke="#ff7a1a" stroke-width="2.5" stroke-linecap="round"/><circle cx="64" cy="64" r="4.5" fill="#ff7a1a"/></g>
+</svg>

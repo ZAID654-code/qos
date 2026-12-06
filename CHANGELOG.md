@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.40 — New look
+- Brand-new QOS app icons: glossy glass squircles with bright two-tone colours (Settings, Notes, Music, Files, Gallery, Clock, Calculator, Weather, Drop, Search, Hub, Welcome).
+- New app UI everywhere: coloured icon tiles in every sidebar, gradient selection pills, softer deeper cards that lift on hover, gradient buttons/switches/sliders, rounded search fields, bolder titles. Light and dark.
+
 ## 1.39
 - **QOS Music playlists**: a Playlists page with New playlist; ⋯ › Add to playlist on any song; open a playlist to play or shuffle it.
 - **QOS Files searches your whole PC**: type in the search box and press **Enter** — every matching file and folder in your home, instantly.

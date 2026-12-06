@@ -1,4 +1,4 @@
-# QOS Beta 1.39 — 164 features
+# QOS Beta 1.40 — 166 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -199,3 +199,7 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 162. Files: search your whole PC (Enter)
 163. Launcher: battery, ip, disk, ram, uptime, quit <app>
 164. Automatic monthly clean-up
+
+## 1.40 — New look
+- New glass icon set for every QOS app
+- New app UI: colour icon tiles in sidebars, gradient selection and buttons, lifting cards, rounded search
