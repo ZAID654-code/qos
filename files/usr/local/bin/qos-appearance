@@ -34,6 +34,21 @@ THEMES = [
     {'id': 'silk-graphite', 'name': 'Graphite', 'pal': ('#a3b1c7', (30, 32, 38), '#1d1f25', '#15171b'), 'scheme': 'prefer-dark', 'accent': 'slate', 'light': 'qos-silk-graphite.jpg', 'dark': 'qos-silk-graphite.jpg', 'lock': 'one', 'blur': 4, 'corners': False, 'radius': 20, 'compact': True, 'snap': False},
     {'id': 'tide', 'name': 'Tide', 'pal': ('#3d7eff', (40, 48, 62), '#2c3441', '#242b36'), 'scheme': 'prefer-dark', 'accent': 'blue', 'light': 'qos-tide-light.jpg', 'dark': 'qos-tide-dark.jpg', 'lock': 'classic', 'blur': 6, 'corners': False, 'radius': 20, 'compact': False, 'snap': False},
 ]
+SKY_SCENES = [('auto', 'Follow the real weather'), ('clear-day', 'Sunny'), ('clear-night', 'Clear night'), ('partly-day', 'Partly cloudy'),
+    ('partly-night', 'Partly cloudy night'), ('cloud', 'Cloudy'), ('cloud-night', 'Cloudy night'), ('overcast', 'Very cloudy'), ('fog', 'Fog'),
+    ('drizzle', 'Drizzle'), ('rain-light', 'Light rain'), ('rain', 'Rain'), ('rain-heavy', 'Heavy rain'), ('storm-light', 'Thunder showers'),
+    ('storm', 'Thunderstorm'), ('sleet', 'Sleet'), ('hail', 'Hail'), ('snow-light', 'Light snow'), ('snow', 'Snow'), ('snow-heavy', 'Heavy snow'),
+    ('blizzard', 'Blizzard')]
+
+
+def sky_combo(title, sub, cur, on_pick):
+    row = Adw.ComboRow(title=title, subtitle=sub, model=Gtk.StringList.new([n for _k, n in SKY_SCENES]))
+    row.add_prefix(Gtk.Image(icon_name='weather-snow-symbolic'))
+    keys = [k for k, _n in SKY_SCENES]; row.set_selected(keys.index(cur) if cur in keys else 0)
+    row.connect('notify::selected', lambda r, _p: on_pick(keys[r.get_selected()]))
+    return row
+
+
 LOCK_DEFAULT = {'size': 60, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': False, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': False, 'background': 'weather'}
 LAYOUTS = [('qos', 'QOS'), ('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
@@ -1713,8 +1728,15 @@ class Win(Adw.ApplicationWindow):
         lp_ = os.path.join(HOME, '.config/qos/living.json')
         try: lv.set_active(bool(json.load(open(lp_)).get('on')))
         except Exception: pass
-        lv.connect('notify::active', lambda r, _p: (os.makedirs(os.path.dirname(lp_), exist_ok=True), json.dump({'on': r.get_active()}, open(lp_, 'w'))))
+        def lv_save(**kw):
+            try: d = json.load(open(lp_))
+            except Exception: d = {}
+            d.update(kw); os.makedirs(os.path.dirname(lp_), exist_ok=True); json.dump(d, open(lp_, 'w'))
+        lv.connect('notify::active', lambda r, _p: lv_save(on=r.get_active()))
         ga.add(lv)
+        try: lsky = json.load(open(lp_)).get('sky', 'auto')
+        except Exception: lsky = 'auto'
+        ga.add(sky_combo('Living sky', 'Real weather, or always sunny, snowing, a storm…', lsky, lambda k: lv_save(sky=k)))
         auto_switch(ga, 'Auto dark mode', 'Light by day, dark after sunset (follows your sunrise and sunset)', 'autoDark', 'weather-clear-night-symbolic')
         modes = ['off', 'daily', 'slideshow']
         wc = Adw.ComboRow(title='Change the wallpaper', subtitle='Photo of the day is a new photo every morning',
@@ -2044,6 +2066,8 @@ class Win(Adw.ApplicationWindow):
             else: first = chk
             chk.connect('toggled', lambda c, k=key: c.get_active() and (self.lset('background', k), self.lock_apply()))
             row.add_prefix(chk); row.set_activatable_widget(chk); gb.add(row)
+        gb.add(sky_combo('Sky', 'With Live weather: follow the real weather, or keep the sky you love', self.lock.get('sky', 'auto'),
+                         lambda k: (self.lset('sky', k), self.lock_apply())))
         page.add(gb)
 
         gq = Adw.PreferencesGroup(title='QOS layout', description='Only for the QOS layout')

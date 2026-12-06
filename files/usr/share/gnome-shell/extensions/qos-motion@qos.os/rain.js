@@ -32,28 +32,90 @@ function pillPath(cr, L, Wd, cx, cy) {
     cr.closePath();
 }
 
+// Every weather QOS can paint, from no clouds at all to a blizzard. Same names in QOS Weather and QOS Settings.
+export const SCENES = [['clear-day', 'Sunny'], ['clear-night', 'Clear night'], ['partly-day', 'Partly cloudy'], ['partly-night', 'Partly cloudy night'],
+    ['cloud', 'Cloudy'], ['cloud-night', 'Cloudy night'], ['overcast', 'Very cloudy'], ['fog', 'Fog'],
+    ['drizzle', 'Drizzle'], ['rain-light', 'Light rain'], ['rain', 'Rain'], ['rain-heavy', 'Heavy rain'],
+    ['storm-light', 'Thunder showers'], ['storm', 'Thunderstorm'], ['sleet', 'Sleet'], ['hail', 'Hail'],
+    ['snow-light', 'Light snow'], ['snow', 'Snow'], ['snow-heavy', 'Heavy snow'], ['blizzard', 'Blizzard']];
+
+// wttr.in / WWO weather code → scene, with the real intensity
+export function skyKind(code, night) {
+    const c = +code || 113, has = (...l) => l.includes(c);
+    if (has(389, 395)) return 'storm';
+    if (has(200, 386, 392)) return 'storm-light';
+    if (c === 230) return 'blizzard';
+    if (has(227, 335, 338, 371)) return 'snow-heavy';
+    if (has(329, 332)) return 'snow';
+    if (has(179, 323, 326, 368)) return 'snow-light';
+    if (has(350, 374, 377)) return 'hail';
+    if (has(182, 185, 281, 284, 311, 314, 317, 320, 362, 365)) return 'sleet';
+    if (has(305, 308, 356, 359)) return 'rain-heavy';
+    if (has(299, 302)) return 'rain';
+    if (has(293, 296, 353)) return 'rain-light';
+    if (has(176, 263, 266)) return 'drizzle';
+    if (has(143, 248, 260)) return 'fog';
+    if (c === 122) return 'overcast';
+    if (c === 119) return night ? 'cloud-night' : 'cloud';
+    if (c === 116) return night ? 'partly-night' : 'partly-day';
+    return night ? 'clear-night' : 'clear-day';
+}
+
+// how much of everything each scene gets: rain [far, mid, near drops, drop size, speed, streaks], snow [flakes, size, speed, wind]
+const Rn = (far, mid, near, scale, speed, streaks) => ({far, mid, near, scale, speed, streaks});
+const Sn = (n, size, speed, wind) => ({n, size, speed, wind});
+const PRESET = {
+    'clear-day': {sun: true},
+    'clear-night': {moon: true, stars: true, twinkle: true, shoot: true},
+    'partly-day': {sun: true, clouds: 3},
+    'partly-night': {moon: true, stars: true, twinkle: true, clouds: 3, cloudTone: 'dark'},
+    cloud: {clouds: 8},
+    'cloud-night': {clouds: 8, cloudTone: 'dark', stars: true},
+    overcast: {clouds: 15, cloudTone: 'grey', thick: true},
+    fog: {clouds: 7, cloudTone: 'grey', fog: 6},
+    drizzle: {rain: Rn(12, 7, 0, 0.5, 0.7, 8), wetClouds: 3},
+    'rain-light': {rain: Rn(16, 10, 4, 0.72, 0.85, 14), wetClouds: 4},
+    rain: {rain: Rn(20, 15, 11, 1, 1, 26), wetClouds: 5, stars: true},
+    'rain-heavy': {rain: Rn(34, 26, 18, 1.08, 1.4, 64), wetClouds: 7},
+    'storm-light': {rain: Rn(18, 12, 8, 0.9, 1.05, 24), wetClouds: 6, bolt: [7, 9]},
+    storm: {rain: Rn(30, 22, 16, 1.05, 1.35, 56), wetClouds: 7, bolt: [2.5, 6]},
+    sleet: {rain: Rn(12, 8, 3, 0.62, 0.95, 16), wetClouds: 4, snow: Sn(70, 0.6, 2.4, 0.3)},
+    hail: {rain: Rn(0, 0, 0, 1, 1.2, 14), wetClouds: 6, hail: 120},
+    'snow-light': {clouds: 4, snow: Sn(55, 0.7, 0.7, 0)},
+    snow: {clouds: 5, snow: Sn(160, 1, 1, 0)},
+    'snow-heavy': {clouds: 7, cloudTone: 'grey', snow: Sn(300, 1.25, 1.25, 0.15)},
+    blizzard: {clouds: 7, cloudTone: 'grey', snow: Sn(320, 1.05, 2.2, 1.7)},
+};
+const SKYCOL = {rain: [[0.11, 0.24, 0.40], [0.07, 0.15, 0.28]], storm: [[0.09, 0.15, 0.27], [0.15, 0.22, 0.34]],
+    snow: [[0.40, 0.48, 0.62], [0.64, 0.70, 0.80]], 'snow-light': [[0.38, 0.50, 0.68], [0.66, 0.74, 0.86]],
+    'snow-heavy': [[0.50, 0.55, 0.64], [0.73, 0.76, 0.82]], blizzard: [[0.64, 0.68, 0.74], [0.84, 0.86, 0.89]],
+    'clear-night': [[0.17, 0.29, 0.74], [0.40, 0.56, 0.90]], 'partly-night': [[0.16, 0.26, 0.64], [0.38, 0.52, 0.84]],
+    'clear-day': [[0.30, 0.55, 0.93], [0.62, 0.79, 0.98]], 'partly-day': [[0.32, 0.56, 0.90], [0.64, 0.79, 0.96]],
+    cloud: [[0.40, 0.52, 0.72], [0.68, 0.76, 0.87]], 'cloud-night': [[0.17, 0.24, 0.45], [0.35, 0.43, 0.63]],
+    overcast: [[0.44, 0.48, 0.55], [0.62, 0.65, 0.70]], fog: [[0.60, 0.63, 0.68], [0.80, 0.82, 0.85]],
+    drizzle: [[0.28, 0.40, 0.54], [0.19, 0.29, 0.42]], 'rain-light': [[0.18, 0.31, 0.47], [0.11, 0.21, 0.34]],
+    'rain-heavy': [[0.07, 0.14, 0.25], [0.05, 0.10, 0.19]], 'storm-light': [[0.10, 0.17, 0.30], [0.16, 0.23, 0.35]],
+    sleet: [[0.27, 0.36, 0.49], [0.44, 0.52, 0.63]], hail: [[0.14, 0.20, 0.31], [0.30, 0.36, 0.46]]};
+
 export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget {
     _init(params = {}, kind = 'rain') {
         super._init({reactive: false, clip_to_allocation: true, layout_manager: new Clutter.FixedLayout(), ...params});
-        const W = params.width, H = params.height, U = Math.min(W, H) / 1000, r = rnd(7);
+        if (!PRESET[kind]) kind = 'rain';
+        const W = params.width, H = params.height, U = Math.min(W, H) / 1000, r = rnd(7), P = PRESET[kind];
         this._W = W; this._H = H; this._kind = kind;
-        const SKY = {rain: [[0.11, 0.24, 0.40], [0.07, 0.15, 0.28]], storm: [[0.09, 0.15, 0.27], [0.15, 0.22, 0.34]],
-            snow: [[0.40, 0.48, 0.62], [0.64, 0.70, 0.80]], 'clear-night': [[0.17, 0.29, 0.74], [0.40, 0.56, 0.90]],
-            'clear-day': [[0.30, 0.55, 0.93], [0.62, 0.79, 0.98]], cloud: [[0.40, 0.52, 0.72], [0.68, 0.76, 0.87]],
-            'cloud-night': [[0.17, 0.24, 0.45], [0.35, 0.43, 0.63]], fog: [[0.60, 0.63, 0.68], [0.80, 0.82, 0.85]]}[kind] ?? [[0.11, 0.24, 0.40], [0.07, 0.15, 0.28]];
-        const night = kind === 'clear-night' || kind === 'cloud-night' || kind === 'rain' || kind === 'storm';
+        const SKY = SKYCOL[kind] ?? SKYCOL.rain;
 
-        // 1. the night sky + stars: one static picture
+        // 1. the sky + stars + moon / sun glow: one static picture
         this.add_child(painted(W, H, (cr, w, h) => {
             const g = new Cairo.LinearGradient(0, 0, w * 0.3, h);
             g.addColorStopRGB(0, ...SKY[0]); g.addColorStopRGB(1, ...SKY[1]);
             cr.setSource(g); cr.paint();
             const rs = rnd(3);
-            if (night) for (let i = 0; i < 130; i++) {
+            if (P.stars) for (let i = 0; i < 130; i++) {
                 cr.setSourceRGBA(0.85, 0.92, 1, 0.12 + rs() * 0.45);
-                cr.arc(rs() * w, rs() * h * (kind.startsWith('clear') ? 0.85 : 1), 0.6 + rs() * 1.2, 0, 2 * Math.PI); cr.fill();
+                cr.arc(rs() * w, rs() * h * (P.moon ? 0.85 : 1), 0.6 + rs() * 1.2, 0, 2 * Math.PI); cr.fill();
             }
-            if (kind === 'clear-night') {   // glowing crescent moon
+            if (P.moon) {   // glowing crescent moon
                 const mx = w * 0.82, my = h * 0.2, rr = 26 * U;
                 const glow = new Cairo.RadialGradient(mx, my, 0, mx, my, rr * 5);
                 glow.addColorStopRGBA(0, 1, 1, 1, 0.40); glow.addColorStopRGBA(1, 1, 1, 1, 0);
@@ -61,30 +123,75 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
                 cr.setSourceRGBA(0.97, 0.97, 1, 0.97); cr.arc(mx, my, rr, 0, 2 * Math.PI); cr.fill();
                 cr.setSourceRGBA(...SKY[0], 0.92); cr.arc(mx + rr * 0.45, my - rr * 0.25, rr * 0.88, 0, 2 * Math.PI); cr.fill();
             }
-            if (kind === 'clear-day') {      // warm sun glow
+            if (P.sun) {      // warm sun glow
                 const sx = w * 0.82, sy = h * 0.18;
-                const glow = new Cairo.RadialGradient(sx, sy, 0, sx, sy, w * 0.4);
-                glow.addColorStopRGBA(0, 1, 0.97, 0.86, 0.6); glow.addColorStopRGBA(1, 1, 1, 1, 0);
+                const glow = new Cairo.RadialGradient(sx, sy, 0, sx, sy, w * 0.45);
+                glow.addColorStopRGBA(0, 1, 0.96, 0.82, 0.65); glow.addColorStopRGBA(0.35, 1, 0.97, 0.88, 0.22); glow.addColorStopRGBA(1, 1, 1, 1, 0);
                 cr.setSource(glow); cr.paint();
+            }
+            if (kind === 'cloud') {   // a hidden sun behind the clouds
+                const sx = w * 0.78, sy = h * 0.16, glow = new Cairo.RadialGradient(sx, sy, 0, sx, sy, w * 0.3);
+                glow.addColorStopRGBA(0, 1, 0.98, 0.9, 0.35); glow.addColorStopRGBA(1, 1, 1, 1, 0); cr.setSource(glow); cr.paint();
             }
         }));
 
-        this._movers = [];
+        this._movers = []; this._spin = []; this._twinkle = []; this._flakes = [];
         const add = (actor, x0, y0, vx, vy) => { this.add_child(actor); this._movers.push({actor, x0, y0, vx, vy}); };
 
-        const wet = kind === 'rain' || kind === 'storm';
-        // 2. thin streaks
-        for (let i = 0; i < (wet ? 26 : 0); i++) {
-            const L = 160 * U * (0.5 + r()), w = Math.abs(Math.cos(ANG)) * L + 4, h = Math.abs(Math.sin(ANG)) * L + 4;
+        // 2. the sun: a bright disc with soft rays turning very slowly
+        if (P.sun) {
+            const D = 360 * U, sx = W * 0.82, sy = H * 0.18;
+            const rays = painted(D, D, (cr, w, h) => {
+                cr.translate(w / 2, h / 2);
+                for (let i = 0; i < 14; i++) {
+                    cr.save(); cr.rotate(i * Math.PI / 7);
+                    const g = new Cairo.LinearGradient(0, 0, w / 2, 0);
+                    g.addColorStopRGBA(0, 1, 0.97, 0.80, 0.30); g.addColorStopRGBA(1, 1, 0.97, 0.80, 0);
+                    cr.setSource(g); cr.moveTo(0, -w * 0.035); cr.lineTo(w / 2, -w * 0.006); cr.lineTo(w / 2, w * 0.006); cr.lineTo(0, w * 0.035); cr.fill();
+                    cr.restore();
+                }
+            });
+            rays.set_position(sx - D / 2, sy - D / 2); rays.set_pivot_point(0.5, 0.5); this.add_child(rays); this._spin.push([rays, 3.5]);
+            const disc = painted(110 * U, 110 * U, (cr, w, h) => {
+                const g = new Cairo.RadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+                g.addColorStopRGBA(0, 1, 1, 0.96, 1); g.addColorStopRGBA(0.55, 1, 0.97, 0.78, 1); g.addColorStopRGBA(0.62, 1, 0.92, 0.6, 0.55); g.addColorStopRGBA(1, 1, 0.92, 0.6, 0);
+                cr.setSource(g); cr.paint();
+            });
+            disc.set_position(sx - 55 * U, sy - 55 * U); disc.set_pivot_point(0.5, 0.5); this.add_child(disc); this._pulse = disc;
+        }
+        // twinkling stars and a shooting star now and then
+        if (P.twinkle) for (let i = 0; i < 18; i++) {
+            const sz = (5 + r() * 7) * Math.max(1, U), st = painted(sz * 2, sz * 2, (cr, w, h) => {
+                const g = new Cairo.RadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
+                g.addColorStopRGBA(0, 1, 1, 1, 1); g.addColorStopRGBA(0.2, 0.9, 0.95, 1, 0.6); g.addColorStopRGBA(1, 0.9, 0.95, 1, 0);
+                cr.setSource(g); cr.paint();
+                cr.setSourceRGBA(1, 1, 1, 0.5); cr.setLineWidth(1); cr.moveTo(w / 2, 0); cr.lineTo(w / 2, h); cr.moveTo(0, h / 2); cr.lineTo(w, h / 2); cr.stroke();
+            });
+            st.set_position(r() * W, r() * H * 0.7); this.add_child(st); this._twinkle.push([st, 0.6 + r() * 1.6, r() * 6]);
+        }
+        if (P.shoot) {
+            const L = 260 * U;
+            this._shoot = painted(L, L * 0.45, (cr, w, h) => {
+                const g = new Cairo.LinearGradient(w, 0, 0, h);
+                g.addColorStopRGBA(0, 1, 1, 1, 0.95); g.addColorStopRGBA(1, 1, 1, 1, 0);
+                cr.setSource(g); cr.setLineWidth(2.2 * Math.max(1, U)); cr.setLineCap(1); cr.moveTo(w - 3, 3); cr.lineTo(3, h - 3); cr.stroke();
+            });
+            this._shoot.opacity = 0; this.add_child(this._shoot); this._nextShoot = 4;
+        }
+
+        const rainP = P.rain;
+        // 3. thin streaks
+        for (let i = 0; i < (rainP?.streaks ?? 0); i++) {
+            const L = 160 * U * (0.5 + r()) * (0.6 + 0.4 * rainP.speed), w = Math.abs(Math.cos(ANG)) * L + 4, h = Math.abs(Math.sin(ANG)) * L + 4;
             const s = painted(w, h, (cr, pw, ph) => {
                 cr.setLineWidth(Math.max(1, 1.2 * U)); cr.setLineCap(1); cr.setSourceRGBA(0.75, 0.86, 1, 0.18);
                 cr.moveTo(2, ph - 2); cr.lineTo(pw - 2, 2); cr.stroke();
             });
-            const sp = (0.35 + r() * 0.3) * H;
+            const sp = (0.35 + r() * 0.3) * H * rainP.speed;
             add(s, r() * 1.4 * W, r() * H, VX * sp, VY * sp);
         }
 
-        // 3. drops: far (out of focus) → clouds → mid → near
+        // 4. drops: far (out of focus) → clouds → mid → near
         const drop = (scale, alpha, far) => {
             const L = 300 * U * scale * (0.55 + r() * 0.6), Wd = 92 * U * scale * (0.8 + r() * 0.3);
             const box = L * 1.25 + Wd;
@@ -111,14 +218,16 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
         };
         const layer = (n, scale, alpha, speed, far) => {
             for (let i = 0; i < n; i++) {
-                const [a, box] = drop(scale, alpha, far);
-                const sp = speed * (0.8 + r() * 0.5) * H;
+                const [a, box] = drop(scale * rainP.scale, alpha, far);
+                const sp = speed * rainP.speed * (0.8 + r() * 0.5) * H;
                 add(a, ((i + 0.15 + r() * 0.7) / n) * 1.5 * W - box / 2, ((((i * 0.618) % 1) + r() * 0.2) % 1) * 1.35 * H - box, VX * sp, VY * sp);
             }
         };
-        if (wet) layer(20, 0.45, 0.30, 0.05, true);
-        for (let i = 0; i < (wet ? 5 : 0); i++) {
-            const s = 95 * U * (0.5 + r() * 0.45), w = s * 2.9, h = s * 1.9;
+        if (rainP) layer(rainP.far, 0.45, 0.30, 0.05, true);
+        // rain clouds: puffy, drop-coloured, drifting left
+        for (let i = 0; i < (P.wetClouds ?? 0); i++) {
+            const n = P.wetClouds, s = 95 * U * (0.5 + r() * 0.45), w = s * 2.9, h = s * 1.9;
+            const dk = kind.startsWith('storm') || kind === 'rain-heavy' || kind === 'hail' ? 0.72 : 1;
             const c = painted(w, h, (cr, pw, ph) => {
                 const ox = s * 0.95, oy = ph * 0.55;
                 cr.newPath();
@@ -126,49 +235,68 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
                     cr.newSubPath(); cr.arc(ox + dx * s, oy + dy * s, rr * s, 0, 2 * Math.PI);
                 }
                 const g = new Cairo.LinearGradient(0, 0, 0, ph);
-                g.addColorStopRGBA(0, 0.62, 0.77, 0.91, 0.80); g.addColorStopRGBA(1, 0.48, 0.65, 0.84, 0.70);
+                g.addColorStopRGBA(0, 0.62 * dk, 0.77 * dk, 0.91 * dk, 0.80); g.addColorStopRGBA(1, 0.48 * dk, 0.65 * dk, 0.84 * dk, 0.70);
                 cr.setSource(g); cr.fill();
             });
-            add(c, ((i + r() * 0.6) / 5) * 1.3 * W, (0.1 + ((i * 0.37) % 1) * 0.75) * H, -(0.004 + r() * 0.006) * W, 0);
+            add(c, ((i + r() * 0.6) / n) * 1.3 * W, (0.05 + ((i * 0.37) % 1) * 0.75) * H, -(0.004 + r() * 0.006) * W * (rainP?.speed ?? 1), 0);
         }
-        if (wet) { layer(15, 0.72, 0.55, 0.08, false); layer(11, 1.0, 0.92, 0.12, false); }
+        if (rainP) { layer(rainP.mid, 0.72, 0.55, 0.08, false); layer(rainP.near, 1.0, 0.92, 0.12, false); }
 
-        // soft painted clouds for clear / cloudy / snow skies (like QOS Weather)
-        if (!wet) {
-            const n = {cloud: 7, 'cloud-night': 7, fog: 8, snow: 5}[kind] ?? 4;
-            const dark = kind === 'cloud-night';
-            for (let i = 0; i < n; i++) {
-                const w = W * (0.35 + r() * 0.35), h = w * 0.36;
-                const c = painted(w, h, (cr, pw, ph) => {
-                    const rs = rnd(i * 13 + 5);
-                    for (let j = 0; j < 24; j++) {
-                        const rr = ph * (0.14 + rs() * 0.16), x = 1.7 * rr + rs() * Math.max(1, pw - 3.4 * rr);
-                        const y = Math.min(ph - rr - 1, Math.max(rr + 1, ph * (0.45 + rs() * 0.25 - 0.18 * Math.sin(Math.PI * x / pw))));
-                        const g = new Cairo.RadialGradient(x, y - rr * 0.2, 0, x, y, rr);
-                        const base = dark ? [0.45, 0.52, 0.70] : [0.88, 0.92, 0.99];
-                        g.addColorStopRGBA(0, base[0] + 0.05, base[1] + 0.05, Math.min(1, base[2] + 0.02), 0.5);
-                        g.addColorStopRGBA(0.7, ...base, 0.32); g.addColorStopRGBA(1, ...base, 0);
-                        cr.save(); cr.translate(x, y); cr.scale(1.6, 1); cr.translate(-x, -y);
-                        cr.setSource(g); cr.arc(x, y, rr, 0, 2 * Math.PI); cr.fill(); cr.restore();
-                    }
-                });
-                const y = (kind.startsWith('clear') ? (i % 2 ? 0.62 : 0.08) + r() * 0.12 : r() * 0.6) * H;
-                add(c, r() * (W + w) - w, y, (0.006 + r() * 0.01) * W, 0);   // drift right, slowly
-            }
+        // 5. soft painted clouds (white, grey or night blue), slowly drifting right
+        const tone = {dark: [0.45, 0.52, 0.70], grey: [0.74, 0.77, 0.83]}[P.cloudTone] ?? [0.88, 0.92, 0.99];
+        for (let i = 0; i < (P.clouds ?? 0); i++) {
+            const w = W * (P.thick ? 0.45 + r() * 0.45 : 0.35 + r() * 0.35), h = w * 0.36;
+            const c = painted(w, h, (cr, pw, ph) => {
+                const rs = rnd(i * 13 + 5);
+                for (let j = 0; j < 24; j++) {
+                    const rr = ph * (0.14 + rs() * 0.16), x = 1.7 * rr + rs() * Math.max(1, pw - 3.4 * rr);
+                    const y = Math.min(ph - rr - 1, Math.max(rr + 1, ph * (0.45 + rs() * 0.25 - 0.18 * Math.sin(Math.PI * x / pw))));
+                    const g = new Cairo.RadialGradient(x, y - rr * 0.2, 0, x, y, rr);
+                    g.addColorStopRGBA(0, tone[0] + 0.05, tone[1] + 0.05, Math.min(1, tone[2] + 0.02), P.thick ? 0.62 : 0.5);
+                    g.addColorStopRGBA(0.7, ...tone, P.thick ? 0.42 : 0.32); g.addColorStopRGBA(1, ...tone, 0);
+                    cr.save(); cr.translate(x, y); cr.scale(1.6, 1); cr.translate(-x, -y);
+                    cr.setSource(g); cr.arc(x, y, rr, 0, 2 * Math.PI); cr.fill(); cr.restore();
+                }
+            });
+            const y = (P.sun || P.moon ? (i % 2 ? 0.58 : 0.3) + r() * 0.14 : P.thick ? r() * 0.8 - 0.05 : r() * 0.6) * H;
+            const wind = P.snow?.wind ? 0.02 + P.snow.wind * 0.02 : 0;
+            add(c, r() * (W + w) - w, y, (0.006 + r() * 0.01 + wind) * W, 0);
         }
-        // snow: soft round flakes swaying down
-        this._flakes = [];
-        if (kind === 'snow') for (let i = 0; i < 160; i++) {
-            const sz = (2 + r() * 5) * Math.max(1, U), f = painted(sz * 2 + 2, sz * 2 + 2, (cr, pw, ph) => {
+        // fog: long soft bands sliding past low down
+        for (let i = 0; i < (P.fog ?? 0); i++) {
+            const w = W * 1.6, h = H * (0.16 + r() * 0.12);
+            const f = painted(w, h, (cr, pw, ph) => {
+                const g = new Cairo.LinearGradient(0, 0, 0, ph);
+                g.addColorStopRGBA(0, 0.92, 0.93, 0.95, 0); g.addColorStopRGBA(0.5, 0.92, 0.93, 0.95, 0.34); g.addColorStopRGBA(1, 0.92, 0.93, 0.95, 0);
+                cr.setSource(g); cr.paint();
+            });
+            add(f, -r() * W * 0.5, (0.25 + i / (P.fog) * 0.7) * H - h / 2, (i % 2 ? 1 : -1) * (0.004 + r() * 0.006) * W, 0);
+        }
+        // hail: small icy pellets coming down fast and straight
+        for (let i = 0; i < (P.hail ?? 0); i++) {
+            const sz = (2.5 + r() * 3.5) * Math.max(1, U * 1.2), p = painted(sz * 2 + 2, sz * 2 + 2, (cr, pw, ph) => {
+                const g = new Cairo.RadialGradient(pw / 2 - sz * 0.3, ph / 2 - sz * 0.3, 0, pw / 2, ph / 2, sz);
+                g.addColorStopRGBA(0, 1, 1, 1, 1); g.addColorStopRGBA(0.7, 0.85, 0.92, 1, 0.9); g.addColorStopRGBA(1, 0.7, 0.82, 0.95, 0);
+                cr.setSource(g); cr.arc(pw / 2, ph / 2, sz, 0, 2 * Math.PI); cr.fill();
+            });
+            const sp = (0.9 + r() * 0.6) * H * (0.5 + sz / 12);
+            add(p, r() * W, r() * H, -0.06 * sp, sp);
+        }
+        // snow: soft round flakes swaying down (wind pushes them sideways in a blizzard)
+        const sn = P.snow;
+        for (let i = 0; i < (sn?.n ?? 0); i++) {
+            const sz = (2 + r() * 5) * Math.max(1, U) * sn.size, f = painted(sz * 2 + 2, sz * 2 + 2, (cr, pw, ph) => {
                 const g = new Cairo.RadialGradient(pw / 2, ph / 2, 0, pw / 2, ph / 2, sz);
                 g.addColorStopRGBA(0, 1, 1, 1, 0.95); g.addColorStopRGBA(1, 1, 1, 1, 0);
                 cr.setSource(g); cr.arc(pw / 2, ph / 2, sz, 0, 2 * Math.PI); cr.fill();
             });
             this.add_child(f);
-            this._flakes.push({actor: f, x: r() * W, y: r() * H, sp: (0.03 + r() * 0.06) * H * (0.6 + sz / 8), sw: 8 + r() * 22, ph: r() * 6, fr: 0.4 + r()});
+            const depth = 0.6 + sz / (8 * sn.size);
+            this._flakes.push({actor: f, x: r() * W, y: r() * H, sp: (0.03 + r() * 0.06) * H * depth * sn.speed, sw: (8 + r() * 22) / (1 + sn.wind),
+                ph: r() * 6, fr: 0.4 + r(), wind: sn.wind * (0.05 + r() * 0.04) * W * depth});
         }
         // storm: a jagged bolt and a flash every few seconds
-        if (kind === 'storm') {
+        if (P.bolt) {
             this._flash = new St.Widget({style: 'background-color: rgba(255,255,255,0.55);', width: W, height: H, opacity: 0});
             this._bolt = painted(W, H, (cr, pw, ph) => {
                 if (!this._boltPts) return;
@@ -179,10 +307,10 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
                 }
             });
             this._bolt.opacity = 0; this.add_child(this._bolt); this.add_child(this._flash);
-            this._nextBolt = 2.5;
+            this._boltGap = P.bolt; this._nextBolt = 2.5;
         }
 
-        // 4. motion on the display's frame clock: only translation changes, nothing is redrawn
+        // 6. motion on the display's frame clock: only transforms change, nothing is redrawn
         this._t0 = 0;
         this._timeline = new Clutter.Timeline({actor: this, duration: 1000, repeat_count: -1});
         this._timeline.connect('new-frame', () => this._step());
@@ -196,11 +324,22 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
         if (!this._t0) this._t0 = now;
         const t = now - this._t0, W = this._W, H = this._H;
         for (const f of this._flakes) {
-            f.actor.translation_x = (f.x + Math.sin(t * f.fr + f.ph) * f.sw + W) % W;
+            f.actor.translation_x = ((f.x + f.wind * t + Math.sin(t * f.fr + f.ph) * f.sw) % W + W) % W;
             f.actor.translation_y = (f.y + f.sp * t) % (H + 20) - 10;
         }
+        for (const [a, deg] of this._spin) a.rotation_angle_z = (t * deg) % 360;
+        if (this._pulse) { const k = 1 + 0.035 * Math.sin(t * 0.9); this._pulse.scale_x = k; this._pulse.scale_y = k; }
+        for (const [a, fr, ph] of this._twinkle) a.opacity = Math.round(255 * (0.25 + 0.75 * (0.5 + 0.5 * Math.sin(t * fr + ph)) ** 2));
+        if (this._shoot && t > this._nextShoot) {
+            this._nextShoot = t + 7 + Math.random() * 9;
+            const s = this._shoot, x = W * (0.35 + Math.random() * 0.6), y = H * (0.02 + Math.random() * 0.3);
+            s.remove_all_transitions(); s.translation_x = x; s.translation_y = y; s.opacity = 0;
+            s.ease({opacity: 255, duration: 160, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            s.ease({translation_x: x - W * 0.22, translation_y: y + W * 0.1, duration: 900, mode: Clutter.AnimationMode.EASE_IN_QUAD,
+                onComplete: () => s.ease({opacity: 0, duration: 200})});
+        }
         if (this._bolt && t > this._nextBolt) {
-            this._nextBolt = t + 3 + Math.random() * 6;
+            this._nextBolt = t + this._boltGap[0] + Math.random() * this._boltGap[1];
             const pts = []; let x = W * (0.2 + Math.random() * 0.6), y = 0; pts.push([x, y]);
             while (y < H * (0.5 + Math.random() * 0.3)) { y += H * (0.03 + Math.random() * 0.05); x += (Math.random() - 0.5) * W * 0.06; pts.push([x, y]); }
             this._boltPts = pts; this._bolt.queue_repaint();

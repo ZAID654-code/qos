@@ -1,4 +1,4 @@
-# QOS Beta 1.41 — 169 features
+# QOS Beta 1.42 — 173 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -208,3 +208,9 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - New Calculator design (dark glass, round keys)
 - Clock sky tiles: day / sunset / night for each city
 - Every QOS app now has its own QOS icon
+
+## 1.42 — Every weather
+- 20 animated skies with real intensity (drizzle → heavy rain, light snow → blizzard, hail, sleet, fog, overcast)
+- Sun rays, twinkling stars, shooting stars, fog bands, wind-blown snow
+- Pick your lock-screen sky
+- Pick your Living wallpaper sky

@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 1.42 — Every weather
+- 20 animated skies instead of 8, with real intensity: Sunny (no clouds, turning sun rays), Clear night (twinkling stars, shooting stars),
+  Partly cloudy, Cloudy, Very cloudy, Fog (drifting fog bands), Drizzle, Light rain, Rain, Heavy rain, Thunder showers, Thunderstorm,
+  Sleet, Hail, Light snow, Snow, Heavy snow and Blizzard (wind-blown snow).
+- The lock screen, Living wallpaper and QOS Weather all read the real weather code, so light rain looks light and heavy snow looks heavy.
+- QOS Settings › Lock Screen › Sky and Appearance › Living sky: follow the real weather, or pick the sky you love.
+- Still smooth: every shape is drawn once and only moved on the screen's frame clock.
+
 ## 1.41 — Polish
 - New QOS Calculator look: dark glass, big clean numbers, round keys, blue gradient operators and an orange equals.
 - QOS Clock: every city gets a sky tile that shows day, sunset or night there; gradient Start/Stop buttons.

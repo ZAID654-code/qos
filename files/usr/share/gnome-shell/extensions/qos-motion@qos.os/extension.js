@@ -12,7 +12,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {RainSky} from './rain.js';
+import {RainSky, skyKind} from './rain.js';
 
 const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick, with a small overshoot
 const SETTLE = Clutter.AnimationMode.EASE_OUT_QUINT;  // for things that should glide to rest
@@ -221,14 +221,12 @@ export default class QosMotion extends Extension {
             if (bgMode === 'rain' || bgMode === 'weather') guard('lock rain', () => {
                 const m = mon();
                 let kind = 'rain';
-                if (bgMode === 'weather') {
+                if (bgMode === 'weather' && cfg.sky && cfg.sky !== 'auto') kind = cfg.sky;
+                else if (bgMode === 'weather') {
                     try {
                         const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
                         const c = +(w.current_condition?.[0]?.weatherCode ?? 113), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
-                        kind = [200, 386, 389, 392, 395].includes(c) ? 'storm'
-                            : [179, 227, 230, 323, 326, 329, 332, 335, 338, 350, 368, 371, 374, 377].includes(c) ? 'snow'
-                            : [176, 182, 185, 263, 266, 281, 284, 293, 296, 299, 302, 305, 308, 311, 314, 317, 320, 353, 356, 359, 362, 365].includes(c) ? 'rain'
-                            : [143, 248, 260].includes(c) ? 'fog' : [116, 119, 122].includes(c) ? (night ? 'cloud-night' : 'cloud') : (night ? 'clear-night' : 'clear-day');
+                        kind = skyKind(c, night);
                     } catch (_e) { kind = 'rain'; }
                 }
                 const rain = new RainSky({x: m.x, y: m.y, width: m.width, height: m.height}, GLib.getenv('QOS_LOCK_SKY') || kind);
@@ -909,11 +907,11 @@ export default class QosMotion extends Extension {
     _living() {
         const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'living.json']);
         const kindNow = () => {
+            try { const pick = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])).sky; if (pick && pick !== 'auto') return pick; } catch (_e) {}
             try {
                 const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
                 const c = +(w.current_condition?.[0]?.weatherCode ?? 113), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
-                return [200, 386, 389, 392, 395].includes(c) ? 'storm' : [179, 227, 230, 323, 326, 329, 332, 335, 338, 350, 368, 371, 374, 377].includes(c) ? 'snow'
-                    : c >= 176 && ![248, 260].includes(c) ? 'rain' : [143, 248, 260].includes(c) ? 'fog' : [116, 119, 122].includes(c) ? (night ? 'cloud-night' : 'cloud') : (night ? 'clear-night' : 'clear-day');
+                return skyKind(c, night);
             } catch (_e) { return new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'clear-night' : 'clear-day'; }
         };
         const clear = () => { for (const a of this._skies ?? []) a.destroy(); this._skies = []; };
