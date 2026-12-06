@@ -1,4 +1,4 @@
-# QOS Beta 1.38 — 160 features
+# QOS Beta 1.39 — 164 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -193,3 +193,9 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 158. Screen time goal and app limits
 159. Bedtime mode
 160. "screen time" in the launcher
+
+## New in 1.39
+161. Music playlists
+162. Files: search your whole PC (Enter)
+163. Launcher: battery, ip, disk, ram, uptime, quit <app>
+164. Automatic monthly clean-up

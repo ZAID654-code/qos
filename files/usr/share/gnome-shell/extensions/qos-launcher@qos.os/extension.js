@@ -356,6 +356,52 @@ class Launcher {
             });
             if (hist.length) row('edit-clear-all-symbolic', 'Clear clipboard history', '', () => { this._clipHist = []; this._update?.(); this.close(); });
         }
+        // system answers: battery, ip, uptime, disk, memory, "quit <app>" (force quit)
+        const rd = f => { try { return new TextDecoder().decode(GLib.file_get_contents(f)[1]).trim(); } catch (_e) { return ''; } };
+        if (/^(battery|bat|charge)$/.test(low)) {
+            answered = true;
+            const b = ['BAT0', 'BAT1', 'BATT'].map(x => `/sys/class/power_supply/${x}`).find(x => GLib.file_test(x, GLib.FileTest.EXISTS));
+            if (b) {
+                const cap = rd(`${b}/capacity`), st = rd(`${b}/status`), full = +(rd(`${b}/energy_full`) || rd(`${b}/charge_full`)), des = +(rd(`${b}/energy_full_design`) || rd(`${b}/charge_full_design`));
+                row('battery-good-symbolic', `${cap}% · ${st}`, des ? `Battery health ${Math.round(full / des * 100)}% · click for more` : 'Click for more', () => { this.close(); spawn(['qos-appearance', '--power']); }, true);
+            } else row('ac-adapter-symbolic', 'No battery', 'This PC runs on mains power', () => {}, true);
+        }
+        if (/^(ip|my ip|ip address)$/.test(low)) {
+            answered = true;
+            let ip = '';
+            try { const [, out] = GLib.spawn_command_line_sync('hostname -I'); ip = new TextDecoder().decode(out).trim().split(/\s+/)[0] ?? ''; } catch (_e) {}
+            row('network-wired-symbolic', ip || 'Not connected', 'Your address on this network · click to copy', () => { St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, ip); this.close(); }, true);
+        }
+        if (/^(uptime|on since)$/.test(low)) {
+            answered = true;
+            const up = Math.floor(+(rd('/proc/uptime').split(' ')[0] || 0) / 60);
+            row('preferences-system-time-symbolic', `On for ${up >= 1440 ? Math.floor(up / 1440) + ' d ' : ''}${Math.floor(up % 1440 / 60)} h ${up % 60} min`, 'Since you last started the PC', () => {}, true);
+        }
+        if (/^(disk|storage|space left)$/.test(low)) {
+            answered = true;
+            try {
+                const i = Gio.File.new_for_path('/').query_filesystem_info('filesystem::free,filesystem::size', null);
+                const gb = n => (n / 1e9).toFixed(n > 1e11 ? 0 : 1) + ' GB';
+                row('drive-harddisk-symbolic', `${gb(i.get_attribute_uint64('filesystem::free'))} free`, `of ${gb(i.get_attribute_uint64('filesystem::size'))} · click to clean up`, () => { this.close(); spawn(['qos-appearance', '--storage']); }, true);
+            } catch (_e) {}
+        }
+        if (/^(ram|memory)$/.test(low)) {
+            answered = true;
+            const m = Object.fromEntries(rd('/proc/meminfo').split('\n').map(l => { const [k, v] = l.split(':'); return [k, parseInt(v)]; }));
+            const used = (m.MemTotal - m.MemAvailable) / 1048576, tot = m.MemTotal / 1048576;
+            row('drive-multidisk-symbolic', `${used.toFixed(1)} GB used of ${tot.toFixed(1)} GB`, 'Memory right now', () => {}, true);
+        }
+        const kq = /^(quit|kill|close|force quit)\s+(.+)$/.exec(low);
+        if (kq) {
+            const hits = Shell.AppSystem.get_default().get_running().filter(a => a.get_name().toLowerCase().includes(kq[2].trim()));
+            for (const a of hits.slice(0, 4)) {
+                answered = true;
+                row('process-stop-symbolic', `Quit ${a.get_name()}`, 'Closes all its windows (stuck apps too)', () => {
+                    this.close(); a.request_quit();
+                    GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 3, () => { for (const p of a.get_pids()) try { GLib.spawn_command_line_async(`kill -9 ${p}`); } catch (_e) {} return GLib.SOURCE_REMOVE; });
+                }, true);
+            }
+        }
         // "screen time" → today's total and top apps
         if (/^screen\s*time|^usage$/.test(low)) {
             answered = true;

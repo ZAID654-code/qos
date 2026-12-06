@@ -13,7 +13,7 @@ STATE = os.path.expanduser('~/.cache/qos-auto.json')
 WX = os.path.expanduser('~/.cache/qos-weather.json')
 WALLS = os.path.expanduser('~/Pictures/Wallpapers of the day')
 EXTS = ('.jpg', '.jpeg', '.png', '.webp')
-DEFAULT = {'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+DEFAULT = {'autoClean': True, 'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
 
 
 def load(p, d):
@@ -144,10 +144,32 @@ def scheduled_spaces(c, st):
             subprocess.Popen(['qos-space', sp['name']]); st[key] = True
 
 
+def auto_clean(c, st):
+    """Once a month: empty Trash items older than 30 days, old thumbnails and app caches older than 30 days."""
+    if not c['autoClean'] or time.time() - st.get('cleanAt', 0) < 30 * 86400: return
+    if not st.get('cleanAt'): st['cleanAt'] = time.time(); return   # first month: just start the clock
+    freed = 0; cutoff = time.time() - 30 * 86400
+    for root in (os.path.expanduser('~/.cache/thumbnails'), os.path.expanduser('~/.local/share/Trash/files')):
+        for r, ds, fs in os.walk(root, topdown=False):
+            for f in fs:
+                p = os.path.join(r, f)
+                try:
+                    st_ = os.lstat(p)
+                    if st_.st_mtime < cutoff: freed += st_.st_size; os.remove(p)
+                except OSError: pass
+    info = os.path.expanduser('~/.local/share/Trash/info')
+    for f in os.listdir(info) if os.path.isdir(info) else []:
+        if not os.path.exists(os.path.join(os.path.dirname(info), 'files', f[:-10])):
+            try: os.remove(os.path.join(info, f))
+            except OSError: pass
+    st['cleanAt'] = time.time()
+    if freed > 50 * 1024 * 1024: notify('QOS cleaned up', f'{freed / 1073741824:.1f} GB of old files freed' if freed > 1073741824 else f'{freed // 1048576} MB of old files freed', 'user-trash-symbolic')
+
+
 def main():
     c = load(CONF, DEFAULT); st = load(STATE, {})
     for k in [k for k in st if k.startswith('space-') and not k.endswith(time.strftime('%Y-%m-%d'))]: st.pop(k)
-    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces):
+    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean):
         try: f(c, st)
         except Exception as e: print(f.__name__, e, file=sys.stderr)
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))

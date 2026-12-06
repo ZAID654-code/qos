@@ -326,7 +326,7 @@ NAV = [('songs', 'Songs', 'audio-x-generic-symbolic'), ('albums', 'Albums', 'med
        ('artists', 'Artists', 'avatar-default-symbolic'), ('folders', 'Folders', 'folder-music-symbolic'),
        (None, 'YOUR MUSIC', None),
        ('favs', 'Favourites', 'starred-symbolic'), ('recent', 'Recent', 'document-open-recent-symbolic'),
-       ('queue', 'Queue', 'view-list-symbolic'), (None, 'EVERYTHING ELSE', None),
+       ('playlists', 'Playlists', 'view-list-bullet-symbolic'), ('queue', 'Queue', 'view-list-symbolic'), (None, 'EVERYTHING ELSE', None),
        ('stream', 'Stream anything', 'network-wireless-symbolic')]
 
 
@@ -496,6 +496,11 @@ class Win(Adw.ApplicationWindow):
             by = {s['path']: s for s in S}
             self._list('Recent', self._filter([by[p] for p in self.recent if p in by]),
                        empty=('document-open-recent-symbolic', 'Nothing played yet', 'Songs you play show up here'))
+        elif key == 'playlists':
+            by = {x['path']: x for x in S}; pl = self._playlists()
+            items = [(n, f'{len(v)} songs', [by[p] for p in v if p in by]) for n, v in sorted(pl.items())]
+            self._grid('Playlists', [i for i in items if i[2]] + [(n, 'Empty', []) for n, sub, v in items if not v], playlist=True)
+            return
         elif key == 'queue':
             self._list('Queue', self.queue, queue=True, empty=('view-list-symbolic', 'Queue is empty', 'Play something to fill it'))
         elif key == 'albums':
@@ -614,6 +619,7 @@ class Win(Adw.ApplicationWindow):
             more = Gtk.MenuButton(icon_name='view-more-horizontal-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER)
             mp = Gtk.Popover(); mv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
             for lab, fn in (('Play next', lambda s=s: self._play_next(s)), ('Add to queue', lambda s=s: self._enqueue(s)),
+                            ('Add to playlist…', lambda s=s: self._add_to_playlist(s)),
                             ('Show in folder', lambda s=s: Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(s['folder']).get_uri(), None))):
                 it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
                 it.connect('clicked', lambda _b, fn=fn, mp=mp: (mp.popdown(), fn())); mv.append(it)
@@ -625,9 +631,15 @@ class Win(Adw.ApplicationWindow):
         box.append(sc)
         self.stack.set_visible_child_name('list')
 
-    def _grid(self, title, items, round_=False):
+    def _grid(self, title, items, round_=False, playlist=False):
         self.mtitle.set_title(title); self.mtitle.set_subtitle(f'{len(items)}')
         box = self.grid_page; self._clear(box)
+        if playlist:
+            nb = Gtk.Button(css_classes=['qs-pill', 'blue'], halign=Gtk.Align.START, margin_start=20, margin_top=12)
+            nb.set_child(Adw.ButtonContent(icon_name='list-add-symbolic', label='New playlist')); nb.connect('clicked', lambda *_: self._new_playlist()); box.append(nb)
+            if not items:
+                box.append(self._empty('view-list-bullet-symbolic', 'No playlists yet', 'Make one here, or use ⋯ › Add to playlist on any song'))
+                self.stack.set_visible_child_name('grid'); return
         if not items:
             box.append(self._empty('folder-music-symbolic', 'Nothing here yet', 'Add songs to your Music folder',
                                    ('Stream anything', lambda *_: (self._select_nav('stream'), self.show('stream')))))
@@ -638,7 +650,7 @@ class Win(Adw.ApplicationWindow):
         for name, sub, songs in items:
             b = Gtk.Button(css_classes=['flat', 'qm-card'])
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            first = next((s for s in songs if s.get('art')), songs[0])
+            first = next((s for s in songs if s.get('art')), songs[0] if songs else None)
             aw = art_widget(first, 150); v.append(aw)
             if round_: aw.set_css_classes(aw.get_css_classes() + ['circular'])
             v.append(Gtk.Label(label=name, xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=['qm-t'], max_width_chars=16))
@@ -938,6 +950,41 @@ class Win(Adw.ApplicationWindow):
     def set_fav(self, s, on, btn=None):
         (self.favs.add if on else self.favs.discard)(s['path']); self._save_state()
         if btn: btn.set_icon_name('starred-symbolic' if on else 'non-starred-symbolic')
+
+    # ---------- playlists (~/.local/share/qos-music/playlists.json: {name: [paths]})
+    def _playlists(self):
+        try: return json.load(open(os.path.join(DATA, 'playlists.json')))
+        except Exception: return {}
+
+    def _save_playlists(self, d):
+        json.dump(d, open(os.path.join(DATA, 'playlists.json'), 'w'), indent=1)
+
+    def _add_to_playlist(self, s):
+        pl = self._playlists(); names = sorted(pl)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+        dd = Gtk.DropDown.new_from_strings(names + ['New playlist…']); box.append(dd)
+        e = Gtk.Entry(placeholder_text='New playlist name', visible=not names); box.append(e)
+        dd.connect('notify::selected', lambda d, _p: e.set_visible(d.get_selected() == len(names)))
+        if not names: dd.set_selected(0)
+        dlg = Adw.AlertDialog(heading=f'Add “{s["title"]}” to'); dlg.set_extra_child(box)
+        dlg.add_response('cancel', 'Cancel'); dlg.add_response('add', 'Add'); dlg.set_response_appearance('add', Adw.ResponseAppearance.SUGGESTED)
+        def resp(_d, r):
+            if r != 'add': return
+            name = e.get_text().strip() if dd.get_selected() >= len(names) else names[dd.get_selected()]
+            if not name: return
+            lst = pl.setdefault(name, [])
+            if s['path'] not in lst: lst.append(s['path'])
+            self._save_playlists(pl); self.toast.add_toast(Adw.Toast(title=f'Added to {name}', timeout=2))
+        dlg.connect('response', resp); dlg.present(self)
+
+    def _new_playlist(self):
+        e = Gtk.Entry(placeholder_text='Name'); dlg = Adw.AlertDialog(heading='New playlist'); dlg.set_extra_child(e)
+        dlg.add_response('cancel', 'Cancel'); dlg.add_response('ok', 'Create'); dlg.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED)
+        def resp(_d, r):
+            n = e.get_text().strip()
+            if r == 'ok' and n:
+                pl = self._playlists(); pl.setdefault(n, []); self._save_playlists(pl); self.show('playlists')
+        dlg.connect('response', resp); dlg.present(self)
 
     def _play_next(self, s):
         if not self.queue: return self.play_list([s], 0)

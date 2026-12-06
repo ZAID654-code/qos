@@ -129,6 +129,8 @@ class Win(Adw.ApplicationWindow):
         hb.pack_end(qos_winbuttons(self)); hb.pack_end(tools)
         self.search = Gtk.SearchEntry(placeholder_text='Search this folder', margin_start=16, margin_end=16, margin_bottom=6, visible=False)
         self.search.connect('search-changed', lambda *_: self._filter())
+        self.search.connect('activate', lambda *_: self.search_everywhere(self.search.get_text().strip()))
+        self.search.set_placeholder_text('Search this folder · Enter searches your whole PC')
         self.search.connect('stop-search', lambda *_: (self.search.set_text(''), self.search.set_visible(False)))
         self.body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         self.sc = Gtk.ScrolledWindow(child=self.body, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
@@ -296,6 +298,35 @@ class Win(Adw.ApplicationWindow):
             b.set_child(v); b.connect('clicked', lambda _b, a=a: a.launch([], self.get_display().get_app_launch_context()))
             fb.append(b); self.items.append((a.get_display_name().lower(), b))
         self.body.append(fb)
+
+    def search_everywhere(self, q):
+        """Enter in the search box: every file and folder in your home whose name matches (instant, uses the file index)."""
+        if len(q) < 2: return
+        self._clear(); self.ptitle.set_label(f'“{q}” everywhere'); self.tstack.set_visible_child_name('t'); self.nav.unselect_all()
+        cont = self._grid(); self.body.append(cont)
+        lbl = Gtk.Label(label='Searching…', css_classes=['dim-label'], margin_top=10); self.body.prepend(lbl)
+        home = GLib.get_home_dir()
+        def work():
+            out = []
+            try:
+                r = subprocess.run(['plocate', '-i', '-l', '400', '--', q], capture_output=True, text=True, timeout=8)
+                out = [p for p in r.stdout.splitlines() if p.startswith(home) and '/.' not in p[len(home):] and q.lower() in os.path.basename(p).lower()]
+            except (OSError, subprocess.SubprocessError): pass
+            if not out:   # no index yet: a quick walk of home
+                for root, dirs, files in os.walk(home):
+                    dirs[:] = [d for d in dirs if not d.startswith('.') and d not in ('snap', 'node_modules')]
+                    out += [os.path.join(root, f) for f in files + dirs if q.lower() in f.lower()]
+                    if len(out) > 300: break
+            GLib.idle_add(show, out[:300])
+        def show(paths):
+            lbl.set_label(f'{len(paths)} found' if paths else 'Nothing found')
+            for p in paths:
+                gf = Gio.File.new_for_path(p)
+                try: info = gf.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None)
+                except GLib.Error: continue
+                self._tile(gf, info, cont)
+            return False
+        threading.Thread(target=work, daemon=True).start()
 
     def _filter(self):
         q = self.search.get_text().lower().strip()

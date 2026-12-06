@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.39
+- **QOS Music playlists**: a Playlists page with New playlist; ⋯ › Add to playlist on any song; open a playlist to play or shuffle it.
+- **QOS Files searches your whole PC**: type in the search box and press **Enter** — every matching file and folder in your home, instantly.
+- **Launcher answers about your PC**: `battery` (charge, status, battery health), `ip` (click to copy), `disk` (free space, click to clean up), `ram`, `uptime`, and `quit <app>` to close a stuck app.
+- **Automatic monthly clean-up** (QOS Settings › System › Storage, on by default): Trash items, thumbnails and caches older than 30 days go away by themselves, with a note when it freed a lot.
+
 ## 1.38
 - **Spaces in quick settings**: a Spaces tile — tap to switch back to your last space, the arrow lists them all (✓ on the current one), plus Leave space and Edit Spaces.
 - **Spaces that start by themselves**: give a space a time (e.g. Work at 09:00) and it switches on by itself on weekdays.

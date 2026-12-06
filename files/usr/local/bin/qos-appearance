@@ -271,7 +271,7 @@ def current_wall():
 
 
 AUTO = os.path.join(HOME, '.config/qos/auto.json')
-AUTO_DEFAULT = {'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+AUTO_DEFAULT = {'autoClean': True, 'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
 
 
 def auto_get():
@@ -690,6 +690,7 @@ class Win(Adw.ApplicationWindow):
             def count(paths=paths, size=size):
                 n = sum(du(p) for p in paths); GLib.idle_add(size.set_label, human(n))
             threading.Thread(target=count, daemon=True).start()
+        auto_switch(cg, 'Clean up every month', 'Old Trash items, thumbnails and caches older than 30 days', 'autoClean', 'emblem-synchronizing-symbolic')
         sysr = Adw.ActionRow(title='System clean up', subtitle='Old packages and update leftovers (asks for your password)')
         sysr.add_prefix(Gtk.Image(icon_name='emblem-system-symbolic'))
         sb = Gtk.Button(label='Clean', valign=Gtk.Align.CENTER, css_classes=['pill'])
