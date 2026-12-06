@@ -1,4 +1,4 @@
-# QOS Beta 1.44
+# QOS Beta 1.45
 
 **A Linux desktop that looks and moves like it was designed, not assembled.**
 Frosted glass, spring animations everywhere, and its own launcher, apps and look: **QOS Aurora**.
