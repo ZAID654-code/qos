@@ -1,5 +1,38 @@
 # QOS changelog
 
+## 3.7 — Phone link 2, auto-tidy, fixes in one word (22 features)
+**Phone link 2 (iPhone, no app)**
+1. **PC clipboard → phone:** tap "Get what's copied on the PC" — it lands in the iPhone clipboard too.
+2. **Latest photos & screenshots** from the PC show on the phone as a grid — tap to save.
+3. The "From PC" list **updates live** while the page is open.
+4. **Files › right-click › Send to my phone (no app)** — opens the QR with those files ready.
+
+**Automatic (all opt-in, in QOS Settings)**
+5. **Tidy Downloads:** files older than 2 days sorted into Pictures, Videos, Music, Documents, Archives, Installers (unfinished downloads and folders are never touched).
+6. **Tidy Downloads now** — one tap in Settings › Storage, or type `tidy` in the launcher.
+7. **Tell me at 80%:** a note to unplug once the battery is charged to 80% (it lasts more years).
+8. **Eye breaks (20-20-20):** after 50 minutes on the PC, look far away for 20 seconds.
+9. **Quiet while full screen (on):** games and movies — pop-ups wait until you leave full screen.
+
+**One word in the launcher**
+10. `fix wifi` — turns Wi-Fi off and on again.
+11. `fix sound` — restarts the sound system.
+12. `fix` — runs QOS Doctor's fixes.
+13. `hotspot` — shares the PC's internet over Wi-Fi, tells you the password.
+14. `hotspot off`.
+15. `airplane` / `airplane off`.
+16. `night light` / `night light off`.
+17. `tidy` — Tidy Downloads now.
+
+**Gallery**
+18. **Save a smaller copy** — 1600 px JPEG for email and chats (shows how many KB it saved).
+
+**Under the hood**
+19. Notifications from QOS Auto can't crash it any more.
+20. Phone link only shows pictures from Pictures and Pictures/Screenshots — nothing else on the PC.
+21. Phone link clipboard is read only when the page asks.
+22. All new switches default OFF except Quiet while full screen.
+
 ## 3.6 — 10 more launcher answers
 1. `split 120 4` — what each person pays.
 2. `tip 15 40` — tip and total.

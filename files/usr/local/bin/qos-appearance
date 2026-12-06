@@ -381,7 +381,7 @@ def current_wall():
 
 
 AUTO = os.path.join(HOME, '.config/qos/auto.json')
-AUTO_DEFAULT = {'autoClean': True, 'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+AUTO_DEFAULT = {'autoClean': True, 'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True, 'tidyDownloads': False, 'chargeAlert': False, 'breaks': False, 'fullscreenQuiet': True}
 
 
 def auto_get():
@@ -802,6 +802,9 @@ class Win(Adw.ApplicationWindow):
                 n = sum(du(p) for p in paths); GLib.idle_add(size.set_label, human(n))
             threading.Thread(target=count, daemon=True).start()
         auto_switch(cg, 'Clean up every month', 'Old Trash items, thumbnails and caches older than 30 days', 'autoClean', 'emblem-synchronizing-symbolic')
+        auto_switch(cg, 'Tidy Downloads', 'Sort downloads older than 2 days into Pictures, Videos, Music, Documents, Archives, Installers', 'tidyDownloads', 'folder-download-symbolic')
+        tr_ = Adw.ActionRow(title='Tidy Downloads now', activatable=True); tr_.add_prefix(Gtk.Image(icon_name='edit-clear-all-symbolic'))
+        tr_.connect('activated', lambda *_: run_bg('qos-auto', '--tidy')); cg.add(tr_)
         sysr = Adw.ActionRow(title='System clean up', subtitle='Old packages and update leftovers (asks for your password)')
         sysr.add_prefix(Gtk.Image(icon_name='emblem-system-symbolic'))
         sb = Gtk.Button(label='Clean', valign=Gtk.Align.CENTER, css_classes=['pill'])
@@ -1503,6 +1506,7 @@ class Win(Adw.ApplicationWindow):
         page.add(gs)
         gs_ = Adw.PreferencesGroup(title='Battery saver')
         auto_switch(gs_, 'Turn on battery saver at 20%', 'Back to normal when you plug in', 'saver', 'battery-caution-symbolic')
+        auto_switch(gs_, 'Tell me at 80%', 'A note to unplug once it\'s charged to 80% — the battery lasts more years', 'chargeAlert', 'battery-full-charging-symbolic')
         page.add(gs_)
         bat = next((os.path.join('/sys/class/power_supply', b) for b in sorted(os.listdir('/sys/class/power_supply')) if b.startswith('BAT')), None) if os.path.isdir('/sys/class/power_supply') else None
         if bat:
@@ -1528,6 +1532,7 @@ class Win(Adw.ApplicationWindow):
         g = Adw.PreferencesGroup(title='Notifications')
         N = 'org.gnome.desktop.notifications'
         self.gsw(g, 'Do not Disturb', 'Silence pop-ups; a pill shows in the taskbar while it is on', N, 'show-banners', invert=True)
+        auto_switch(g, 'Quiet while full screen', 'Games and movies: pop-ups wait until you leave full screen', 'fullscreenQuiet', 'video-display-symbolic')
         self.gsw(g, 'On the lock screen', 'Show notifications under the lock-screen clock', N, 'show-in-lock-screen')
         page.add(g)
         ga = Adw.PreferencesGroup(title='Apps')
@@ -1546,6 +1551,7 @@ class Win(Adw.ApplicationWindow):
         if apps: page.add(ga)
         gw = Adw.PreferencesGroup(title='Weather')
         auto_switch(gw, 'Rain alerts', 'A heads-up when rain is coming in the next few hours', 'rainAlert', 'weather-showers-symbolic')
+        auto_switch(gw, 'Eye breaks (20-20-20)', 'After 50 minutes on the PC: look far away for 20 seconds', 'breaks', 'face-smile-symbolic')
         auto_switch(gw, 'Morning summary', 'Today\'s weather the first time you use the PC each morning', 'morning', 'weather-clear-symbolic')
         page.add(gw)
         return self.page_wrap('Notifications', page, 'notifications')

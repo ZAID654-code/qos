@@ -147,6 +147,7 @@ class Win(Adw.ApplicationWindow):
                               ('preferences-desktop-wallpaper-symbolic', 'Set as wallpaper', lambda: self._wallpaper()),
                               ('edit-copy-symbolic', 'Copy picture (Ctrl+C) — paste it into any chat', lambda: self._copy_pic()),
                               ('send-to-symbolic', 'Send to a phone or PC (QOS Drop)', lambda: self._send()),
+                              ('zoom-out-symbolic', 'Save a smaller copy (for email and chats)', lambda: self._smaller()),
                               ('user-trash-symbolic', 'Move to Trash (Delete)', lambda: self._trash())):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda *_a, f=fn: f()); bar.append(b)
         eb = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Edit (E)'); eb.connect('clicked', lambda *_: self.edit_open()); bar.append(eb)
@@ -441,6 +442,20 @@ class Win(Adw.ApplicationWindow):
             t = Gdk.Texture.new_from_filename(self.shown[self.cur_i][0]); self.get_clipboard().set(t)
             self.toast.add_toast(Adw.Toast(title='Picture copied — paste it anywhere', timeout=2))
         except Exception as e: self.toast.add_toast(Adw.Toast(title=f"Couldn't copy: {e}"))
+
+    def _smaller(self):
+        src = self.shown[self.cur_i][0]
+        def work():
+            try:
+                from PIL import Image, ImageOps
+                im = ImageOps.exif_transpose(Image.open(src)).convert('RGB'); im.thumbnail((1600, 1600))
+                base = os.path.splitext(src)[0]; out = base + ' (small).jpg'; i = 2
+                while os.path.exists(out): out = f'{base} (small {i}).jpg'; i += 1
+                im.save(out, 'JPEG', quality=85, optimize=True)
+                msg = f'Saved {os.path.basename(out)} · {os.path.getsize(out) // 1024} KB (was {os.path.getsize(src) // 1024} KB)'
+            except Exception as e: msg = f"Couldn't make it: {e}"
+            GLib.idle_add(lambda: (self.toast.add_toast(Adw.Toast(title=msg, timeout=4)), self.scan(), False)[2])
+        threading.Thread(target=work, daemon=True).start()
 
     def _send(self):
         try: subprocess.Popen(['qos-drop', self.shown[self.cur_i][0]])

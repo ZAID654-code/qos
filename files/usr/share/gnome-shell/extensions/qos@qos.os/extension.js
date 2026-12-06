@@ -30,6 +30,17 @@ export default class QosExtension extends Extension {
                 if (c.has_style_class_name?.('qos-wx-pill') || c.has_style_class_name?.('qos-dnd-pill')) c.destroy(); else if (c.get_n_children?.() && !c._delegate) sweep(c); } };
             sweep(Main.panel._rightBox); sweep(Main.panel); for (const p of global.dashToPanel?.panels ?? []) sweep(p.panel ?? p);
         } catch (e) { logError(e, 'QOS sweep'); }
+        // Game & movie mode: while an app is full screen, notifications wait quietly (QOS Settings › Notifications)
+        try {
+            const nset = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
+            const on = () => { try { return JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'auto.json']))[1])).fullscreenQuiet !== false; } catch (_e) { return true; } };
+            const fs = () => { for (let i = 0; i < global.display.get_n_monitors(); i++) if (global.display.get_monitor_in_fullscreen(i)) return true; return false; };
+            this._fsSync = () => {
+                if (fs() && on() && nset.get_boolean('show-banners') && !this._fsQuiet) { this._fsQuiet = true; nset.set_boolean('show-banners', false); }
+                else if (!fs() && this._fsQuiet) { this._fsQuiet = false; nset.set_boolean('show-banners', true); }
+            };
+            this._fsNset = nset; this._fsId = global.display.connect('in-fullscreen-changed', () => this._fsSync());
+        } catch (e) { logError(e, 'QOS fullscreen quiet'); }
         if (Main.layoutManager._startingUp)
             this._startId = Main.layoutManager.connect('startup-complete', () => Main.overview.hide());
         else
@@ -275,6 +286,7 @@ export default class QosExtension extends Extension {
     }
 
     disable() {
+        try { if (this._fsId) global.display.disconnect(this._fsId); this._fsId = 0; if (this._fsQuiet) { this._fsNset.set_boolean('show-banners', true); this._fsQuiet = false; } } catch (e) { logError(e, 'QOS disable'); }
         try { if (this._startId) Main.layoutManager.disconnect(this._startId); } catch (e) { logError(e, 'QOS disable'); }
         try { if (this._poll) GLib.source_remove(this._poll); } catch (e) { logError(e, 'QOS disable'); }
         try { if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId); } catch (e) { logError(e, 'QOS disable'); }

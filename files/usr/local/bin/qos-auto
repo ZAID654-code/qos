@@ -5,7 +5,11 @@ set in QOS Settings (~/.config/qos/auto.json):
   wallpaper     'off' | 'slideshow' (a folder, every N minutes) | 'daily' (Photo of the day from Bing)
   saver         battery saver below 20 %, back to balanced while charging
   rainAlert     notify when rain is coming in the next hours (from the weather file)
-  morning       one short weather summary the first time you use the PC each morning"""
+  morning       one short weather summary the first time you use the PC each morning
+  tidyDownloads sort Downloads into Pictures/Videos/Music/Documents/Archives/Installers folders (files older than 2 days)
+  chargeAlert   say "unplug" once the battery is charged to 80 % (keeps the battery healthy for longer)
+  breaks        after 50 minutes of use without a pause: look 20 m away for 20 seconds (20-20-20)
+Run `qos-auto --tidy` to tidy Downloads right now."""
 import json, os, random, subprocess, sys, time, urllib.request
 
 CONF = os.path.expanduser('~/.config/qos/auto.json')
@@ -13,7 +17,7 @@ STATE = os.path.expanduser('~/.cache/qos-auto.json')
 WX = os.path.expanduser('~/.cache/qos-weather.json')
 WALLS = os.path.expanduser('~/Pictures/Wallpapers of the day')
 EXTS = ('.jpg', '.jpeg', '.png', '.webp')
-DEFAULT = {'autoClean': True, 'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+DEFAULT = {'autoClean': True, 'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True, 'tidyDownloads': False, 'chargeAlert': False, 'breaks': False}
 
 
 def load(p, d):
@@ -28,7 +32,8 @@ def gs(schema, key, val=None):
 
 
 def notify(title, body, icon='weather-overcast-symbolic'):
-    subprocess.run(['notify-send', '-a', 'QOS', '-i', icon, title, body], capture_output=True)
+    try: subprocess.run(['notify-send', '-a', 'QOS', '-i', icon, title, body], capture_output=True, timeout=10)
+    except Exception: pass
 
 
 def mins(s):
@@ -201,6 +206,61 @@ def crash_watch(c, st):
         subprocess.run(['qos-doctor', '--fix'], capture_output=True, timeout=120)
 
 
+TIDY = {'Pictures': ('.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic', '.svg', '.bmp'), 'Videos': ('.mp4', '.mkv', '.mov', '.webm', '.avi'),
+        'Music': ('.mp3', '.m4a', '.flac', '.ogg', '.wav', '.opus'), 'Documents': ('.pdf', '.doc', '.docx', '.odt', '.txt', '.md', '.xls', '.xlsx', '.ods', '.ppt', '.pptx', '.odp', '.csv', '.epub'),
+        'Archives': ('.zip', '.rar', '.7z', '.tar', '.gz', '.xz', '.bz2'), 'Installers': ('.deb', '.appimage', '.flatpakref', '.exe', '.msi', '.run', '.iso')}
+
+
+def tidy_downloads(c, st, now=False):
+    """Downloads → Downloads/Pictures, Videos, Music, Documents, Archives, Installers. Never touches folders or unfinished downloads."""
+    if not now and (not c.get('tidyDownloads') or time.time() - st.get('tidyAt', 0) < 3600): return
+    dl = os.path.expanduser('~/Downloads')
+    try:
+        out = subprocess.run(['xdg-user-dir', 'DOWNLOAD'], capture_output=True, text=True, timeout=5).stdout.strip()
+        if out and os.path.isdir(out): dl = out
+    except Exception: pass
+    age = 60 if now else 2 * 86400; moved = 0
+    for f in os.listdir(dl) if os.path.isdir(dl) else []:
+        p = os.path.join(dl, f); ext = os.path.splitext(f)[1].lower()
+        if not os.path.isfile(p) or f.startswith('.') or ext in ('.part', '.crdownload', '.download', '.tmp') or time.time() - os.path.getmtime(p) < age: continue
+        dest = next((k for k, exts in TIDY.items() if ext in exts), None)
+        if not dest: continue
+        os.makedirs(os.path.join(dl, dest), exist_ok=True); t = os.path.join(dl, dest, f); base, e = os.path.splitext(t); i = 1
+        while os.path.exists(t): t = f'{base} ({i}){e}'; i += 1
+        try: os.rename(p, t); moved += 1
+        except OSError: pass
+    st['tidyAt'] = time.time()
+    if moved: notify('Downloads tidied', f'{moved} file{"s" if moved != 1 else ""} sorted into folders', 'folder-download-symbolic')
+    return moved
+
+
+def charge_alert(c, st):
+    if not c.get('chargeAlert'): return
+    try:
+        bat = next(os.path.join('/sys/class/power_supply', b) for b in os.listdir('/sys/class/power_supply') if b.startswith('BAT'))
+        cap = int(open(bat + '/capacity').read()); status = open(bat + '/status').read().strip()
+    except Exception: return
+    if status == 'Charging' and cap >= 80 and not st.get('chargeSaid'):
+        notify('Charged to 80%', 'Unplug now to keep the battery healthy for longer', 'battery-full-charging-symbolic'); st['chargeSaid'] = True
+    elif status == 'Discharging': st['chargeSaid'] = False
+
+
+def idle_ms():
+    try:
+        out = subprocess.run(['gdbus', 'call', '--session', '--dest', 'org.gnome.Mutter.IdleMonitor', '--object-path', '/org/gnome/Mutter/IdleMonitor/Core',
+                              '--method', 'org.gnome.Mutter.IdleMonitor.GetIdletime'], capture_output=True, text=True, timeout=5).stdout
+        return int(out.strip('() ,\n').split()[-1].rstrip(','))
+    except Exception: return 0
+
+
+def breaks(c, st):
+    """20-20-20: after 50 min of use without a 5-minute pause, a gentle reminder to rest your eyes."""
+    if not c.get('breaks'): return
+    if idle_ms() > 5 * 60000 or not st.get('useSince'): st['useSince'] = time.time(); return
+    if time.time() - st['useSince'] >= 50 * 60:
+        notify('Time for a little break', 'Look at something 20 metres away for 20 seconds — and maybe stretch', 'face-smile-symbolic'); st['useSince'] = time.time()
+
+
 def live_sky(c, st):
     """QOS apps' Live sky: dawn, day, golden hour, dusk, night — following your real sunrise and sunset."""
     subprocess.run(['qos-appearance', '--refresh-look'], capture_output=True, timeout=60)
@@ -208,8 +268,12 @@ def live_sky(c, st):
 
 def main():
     c = load(CONF, DEFAULT); st = load(STATE, {})
+    if '--tidy' in sys.argv:
+        n = tidy_downloads(c, st, now=True)
+        if not n: notify('Downloads is already tidy', 'Nothing to sort', 'folder-download-symbolic')
+        os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w')); return
     for k in [k for k in st if k.startswith('space-') and not k.endswith(time.strftime('%Y-%m-%d'))]: st.pop(k)
-    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean, disk_watch, crash_watch, live_sky):
+    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean, disk_watch, crash_watch, live_sky, tidy_downloads, charge_alert, breaks):
         try: f(c, st)
         except Exception as e: print(f.__name__, e, file=sys.stderr)
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))

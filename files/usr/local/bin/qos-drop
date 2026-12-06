@@ -411,18 +411,23 @@ label.b,button{display:block;width:100%;text-align:center;border:0;border-radius
 button.g{background:rgba(255,255,255,.25);color:#fff;margin-top:8px}input[type=file]{display:none}
 textarea{width:100%;border-radius:14px;border:0;padding:12px;font-size:16px;font-family:inherit;min-height:70px;background:rgba(255,255,255,.9)}
 a.f{display:flex;justify-content:space-between;color:#fff;text-decoration:none;padding:12px 4px;border-top:1px solid rgba(255,255,255,.2)}a.f:first-of-type{border:0}
-.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+#ph a img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 #m{margin-top:10px;min-height:20px;opacity:.9}</style></head><body>
 <h1>QOS Drop</h1><p class=s>Connected to @@NAME@@</p>
 <div class=c><h2>Send to @@NAME@@</h2><label class=b>Choose photos or files<input id=u type=file multiple></label>
 <div class=bar><i id=p></i></div><div id=m></div></div>
 <div class=c><h2>Send text or a link</h2><textarea id=t placeholder="Type or paste…"></textarea><button class=g onclick=tx()>Send</button></div>
-<div class=c><h2>From @@NAME@@</h2>@@FILES@@</div>
+<div class=c><h2>From @@NAME@@</h2><div id=fl>@@FILES@@</div></div>
+<div class=c><h2>PC clipboard</h2><button class=g onclick=clip()>Get what's copied on the PC</button><div id=cb style="margin-top:10px;word-break:break-word;user-select:text"></div></div>
+<div class=c><h2>Latest photos &amp; screenshots on the PC</h2><div id=ph style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">@@PHOTOS@@</div></div>
 <script>const T=location.pathname.split('/')[1];
 document.getElementById('u').onchange=async e=>{const fs=[...e.target.files];let tot=fs.reduce((a,f)=>a+f.size,0),done=0,n=0;
 for(const f of fs){await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/'+T+'/up?name='+encodeURIComponent(f.name));
 x.upload.onprogress=ev=>{document.getElementById('p').style.width=((done+ev.loaded)/tot*100)+'%'};x.onload=ok;x.onerror=no;x.send(f)});done+=f.size;n++}
 document.getElementById('m').textContent='\\u2713 Sent '+n+' file'+(n==1?'':'s');e.target.value=''};
+async function clip(){const r=await fetch('/'+T+'/clip');const t=await r.text();const b=document.getElementById('cb');b.textContent=t||'(nothing copied)';
+try{await navigator.clipboard.writeText(t);b.textContent+='  \u2713 copied'}catch(e){}}
+setInterval(async()=>{try{const r=await fetch('/'+T+'/list');if(r.ok)document.getElementById('fl').innerHTML=await r.text()}catch(e){}},4000);
 async function tx(){const v=document.getElementById('t').value;if(!v)return;await fetch('/'+T+'/text',{method:'POST',body:v});
 document.getElementById('t').value='';document.getElementById('m').textContent='\\u2713 Text sent'}</script></body></html>"""
 
@@ -441,6 +446,16 @@ class PhoneLink:
 
     @property
     def url(self): return f'http://{local_ip()}:{PHONE_PORT}/{self.token}/'
+
+    get_clip = staticmethod(lambda: '')   # the window sets this to read the PC clipboard
+
+    def photos(self):
+        """The 9 newest pictures in Pictures/Screenshots and Pictures (only these folders, never anything else)."""
+        pics = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) or os.path.expanduser('~/Pictures'); out = []
+        for d in (os.path.join(pics, 'Screenshots'), pics):
+            try: out += [os.path.join(d, f) for f in os.listdir(d) if f.lower().endswith(('.png', '.jpg', '.jpeg', '.webp'))]
+            except OSError: pass
+        return sorted(set(out), key=lambda f: os.path.getmtime(f) if os.path.exists(f) else 0, reverse=True)[:9]
 
     def start(self):
         link = self
@@ -462,9 +477,20 @@ class PhoneLink:
                     with open(f, 'rb') as fh: data = fh.read()
                     return self._ok(data, 'application/octet-stream', [('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(f)))])
                 import html as H_
+                if p and p[0] == 'p' and len(p) > 1 and p[1].isdigit():
+                    ph = link.photos()
+                    if int(p[1]) < len(ph):
+                        with open(ph[int(p[1])], 'rb') as fh: data = fh.read()
+                        ext = os.path.splitext(ph[int(p[1])])[1].lower().lstrip('.')
+                        return self._ok(data, 'image/' + ('jpeg' if ext in ('jpg', 'jpeg') else ext), [('Content-Disposition', "inline; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(ph[int(p[1])])))])
+                    return self.send_error(404)
+                if p and p[0] == 'clip':
+                    return self._ok(link.get_clip().encode(), 'text/plain; charset=utf-8')
                 rows = ''.join(f'<a class=f href="f/{i}"><span>{H_.escape(os.path.basename(f))}</span><span>{human(os.path.getsize(f))} ↓</span></a>'
                                for i, f in enumerate(link.shared) if os.path.exists(f)) or '<p style="opacity:.75;margin:0">Nothing shared yet. Add files in QOS Drop on the PC.</p>'
-                self._ok(PHONE_HTML.replace('@@NAME@@', H_.escape(link.name)).replace('@@FILES@@', rows).encode())
+                if p and p[0] == 'list': return self._ok(rows.encode())
+                pics = ''.join(f'<a href="p/{i}" target=_blank><img loading=lazy src="p/{i}"></a>' for i in range(len(link.photos()))) or '<p style="opacity:.75;margin:0">No photos yet.</p>'
+                self._ok(PHONE_HTML.replace('@@NAME@@', H_.escape(link.name)).replace('@@FILES@@', rows).replace('@@PHOTOS@@', pics).encode())
             def do_POST(self):
                 p = self._auth()
                 if p is None: return
@@ -696,6 +722,16 @@ class Win(Adw.ApplicationWindow):
     def phone_link(self):
         if not self.link or not self.link.srv:
             self.link = PhoneLink(self.drop.st['folder'], self.drop.st['name'], self._phone_event)
+            cb = self.get_clipboard(); self._clip_txt = ['']
+            def got(c, r):
+                try: self._clip_txt[0] = c.read_text_finish(r) or ''
+                except GLib.Error: pass
+            def upd(*_): cb.read_text_async(None, got)
+            def safe_upd(*_):
+                try: upd()
+                except Exception: pass
+            cb.connect('changed', safe_upd); safe_upd(); GLib.timeout_add_seconds(3, lambda: (safe_upd(), bool(self.link and self.link.srv))[1])
+            self.link.get_clip = lambda: self._clip_txt[0]
             try: self.link.start()
             except OSError as e: self.toast.add_toast(Adw.Toast(title=f'Could not start: {e}')); self.link = None; return
         self.link.shared = list(self.files)

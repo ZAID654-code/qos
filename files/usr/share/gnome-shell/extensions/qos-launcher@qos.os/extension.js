@@ -69,6 +69,19 @@ const ACTIONS = [
     {k: ['dark', 'dark mode', 'night'], t: 'Switch to dark mode', i: 'weather-clear-night-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'prefer-dark'])},
     {k: ['light', 'light mode', 'day'], t: 'Switch to light mode', i: 'weather-clear-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'default'])},
     {k: ['phone', 'iphone', 'send to phone', 'phone link'], t: 'Phone link — send photos between your phone and this PC', i: 'phone-symbolic', run: () => spawn(['qos-drop', '--phone'])},
+    {k: ['tidy', 'tidy downloads', 'clean downloads', 'sort downloads'], t: 'Tidy Downloads into folders', i: 'folder-download-symbolic', run: () => spawn(['qos-auto', '--tidy'])},
+    {k: ['night light on', 'night light', 'warm screen'], t: 'Night light on (warmer screen)', i: 'night-light-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.settings-daemon.plugins.color', 'night-light-enabled', 'true'])},
+    {k: ['night light off'], t: 'Night light off', i: 'night-light-disabled-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.settings-daemon.plugins.color', 'night-light-enabled', 'false'])},
+    {k: ['airplane mode', 'airplane', 'flight mode', 'airplane on'], t: 'Airplane mode on (Wi-Fi and Bluetooth off)', i: 'airplane-mode-symbolic', run: () => { spawn(['nmcli', 'radio', 'all', 'off']); spawn(['bluetoothctl', 'power', 'off']); }},
+    {k: ['airplane off', 'airplane mode off', 'flight mode off'], t: 'Airplane mode off', i: 'network-wireless-symbolic', run: () => { spawn(['nmcli', 'radio', 'all', 'on']); spawn(['bluetoothctl', 'power', 'on']); }},
+    {k: ['fix wifi', 'restart wifi', 'wifi not working', 'reset wifi'], t: 'Fix Wi-Fi (turn it off and on again)', i: 'network-wireless-symbolic', run: () => spawn(['sh', '-c', 'nmcli radio wifi off; sleep 2; nmcli radio wifi on; notify-send -a QOS -i network-wireless-symbolic "Wi-Fi restarted" "It reconnects by itself in a few seconds"'])},
+    {k: ['fix sound', 'no sound', 'restart sound', 'fix audio'], t: 'Fix sound (restart the sound system)', i: 'audio-speakers-symbolic', run: () => spawn(['sh', '-c', 'systemctl --user restart wireplumber pipewire pipewire-pulse; notify-send -a QOS -i audio-speakers-symbolic "Sound restarted" "Try playing something again"'])},
+    {k: ['fix', 'fix problems', 'something is wrong', 'doctor'], t: 'Fix problems (QOS Doctor)', i: 'emblem-system-symbolic', run: () => spawn(['sh', '-c', 'qos-doctor --fix >/dev/null 2>&1; notify-send -a QOS -i emblem-ok-symbolic "QOS Doctor" "Checked and fixed what it could"'])},
+    {k: ['hotspot', 'share internet', 'hotspot on', 'tether'], t: 'Hotspot: share this PC\'s internet over Wi-Fi', i: 'network-wireless-hotspot-symbolic', run: () => {
+        const pw = Array.from({length: 10}, () => 'abcdefghjkmnpqrstuvwxyz23456789'[GLib.random_int_range(0, 31)]).join('');
+        spawn(['sh', '-c', `if nmcli device wifi hotspot ssid "QOS-$(hostname | cut -c1-12)" password ${pw} >/dev/null 2>&1; then notify-send -a QOS -i network-wireless-hotspot-symbolic "Hotspot on: QOS-$(hostname | cut -c1-12)" "Password: ${pw} · type 'hotspot off' to stop"; else notify-send -a QOS "Hotspot didn't start" "Your Wi-Fi card may not support it while connected — try with a cable"; fi`]);
+    }},
+    {k: ['hotspot off', 'stop hotspot'], t: 'Turn the hotspot off', i: 'network-wireless-offline-symbolic', run: () => spawn(['nmcli', 'connection', 'down', 'Hotspot'])},
     {k: ['lock', 'lock screen'], t: 'Lock the screen', i: 'system-lock-screen-symbolic', run: () => Main.screenShield?.lock(true)},
     {k: ['dnd', 'do not disturb', 'focus', 'silence'], t: 'Do not Disturb on / off', i: 'notifications-disabled-symbolic', run: () => {
         const n = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}); n.set_boolean('show-banners', !n.get_boolean('show-banners')); }},
