@@ -66,19 +66,19 @@ ICONS = {k: _ICONS.get(k) or _ICONS[BASE.get(k, 'clear-day')] for k in SKY}
 # how much of everything each sky gets (same scenes as the lock screen and Living wallpaper)
 # rain: (far, mid, near streaks, speed) · snow: (flakes, size, speed, wind)
 PRESET = {
-    'clear-day': {'sun': 1}, 'clear-night': {'moon': 1, 'twinkle': 1},
-    'partly-day': {'sun': 1, 'clouds': 3}, 'partly-night': {'moon': 1, 'twinkle': 1, 'clouds': 3},
+    'clear-day': {'sun': 1, 'clouds': 4}, 'clear-night': {'moon': 1, 'clouds': 4},
+    'partly-day': {'sun': 1, 'clouds': 6}, 'partly-night': {'moon': 1, 'clouds': 6},
     'cloud': {'clouds': 8}, 'cloud-night': {'clouds': 8, 'stars': 1}, 'overcast': {'clouds': 14, 'grey': 1}, 'fog': {'clouds': 9, 'fog': 5},
-    'drizzle': {'clouds': 6, 'rain': (90, 45, 12, 0.75)}, 'rain-light': {'clouds': 7, 'rain': (110, 60, 20, 0.85)},
-    'rain': {'clouds': 9, 'rain': (160, 110, 60, 1.0)}, 'rain-heavy': {'clouds': 11, 'dark': 1, 'rain': (260, 190, 120, 1.35)},
+    'drizzle': {'clouds': 6, 'rain': (90, 45, 12, 0.75)}, 'rain-light': {'clouds': 8, 'dark': 1, 'rain': (110, 60, 20, 0.85)},
+    'rain': {'clouds': 9, 'dark': 1, 'rain': (160, 110, 60, 1.0)}, 'rain-heavy': {'clouds': 11, 'dark': 1, 'rain': (260, 190, 120, 1.35)},
     'storm-light': {'clouds': 10, 'dark': 1, 'rain': (150, 100, 50, 1.05), 'bolt': (7, 9)},
     'storm': {'clouds': 11, 'dark': 1, 'rain': (240, 170, 100, 1.3), 'bolt': (3, 6)},
-    'sleet': {'clouds': 8, 'rain': (90, 50, 15, 0.95), 'snow': (140, 0.6, 2.2, 0.3)}, 'hail': {'clouds': 10, 'dark': 1, 'hail': 170, 'rain': (60, 30, 0, 1.1)},
-    'snow-light': {'clouds': 5, 'snow': (140, 0.75, 0.7, 0)}, 'snow': {'clouds': 6, 'snow': (420, 1, 1, 0)},
+    'sleet': {'clouds': 8, 'rain': (130, 80, 30, 0.95), 'snow': (200, 0.8, 2.2, 0.3)}, 'hail': {'clouds': 10, 'dark': 1, 'hail': 170, 'rain': (60, 30, 0, 1.1)},
+    'snow-light': {'clouds': 5, 'snow': (230, 0.95, 0.75, 0)}, 'snow': {'clouds': 6, 'snow': (420, 1, 1, 0)},
     'snow-heavy': {'clouds': 8, 'grey': 1, 'snow': (700, 1.25, 1.25, 0.15)}, 'blizzard': {'clouds': 8, 'grey': 1, 'snow': (760, 1.05, 2.2, 1.7)},
     # golden hours, heat, wind and dust (Jordan has real dust days): the same soft LunariaOS style
     'sunrise': {'low_sun': 1, 'clouds': 4, 'warm': 1, 'stars_fade': 1}, 'sunset': {'low_sun': 1, 'clouds': 4, 'warm': 1},
-    'heat': {'sun': 1, 'shimmer': 1}, 'windy': {'clouds': 7, 'gust': 1, 'wind_lines': 16},
+    'heat': {'sun': 1, 'shimmer': 1, 'clouds': 2}, 'windy': {'clouds': 7, 'gust': 1, 'wind_lines': 16},
     'dust': {'clouds': 5, 'tone': (0.86, 0.74, 0.56), 'dust': 420, 'haze': 1},
 }
 SCENE_NAMES = [('auto', 'Live weather'), ('clear-day', 'Sunny'), ('clear-night', 'Clear night'), ('sunrise', 'Sunrise'), ('sunset', 'Sunset'),
@@ -197,9 +197,9 @@ class Sky(Gtk.DrawingArea):
         if P.get('haze'):
             lg = cairo.LinearGradient(0, 0, 0, H); lg.add_color_stop_rgba(0, 0.95, 0.82, 0.6, 0.0); lg.add_color_stop_rgba(1, 0.92, 0.78, 0.55, 0.45)
             c.set_source(lg); c.paint()
-        if P.get('sun') or k == 'cloud':
+        if P.get('sun'):
             sx, sy = W * 0.84, H * 0.2
-            rg = cairo.RadialGradient(sx, sy, 0, sx, sy, W * 0.4); rg.add_color_stop_rgba(0, 1, 0.97, 0.85, 0.6 if P.get('sun') else 0.3); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
+            rg = cairo.RadialGradient(sx, sy, 0, sx, sy, W * 0.35); rg.add_color_stop_rgba(0, 1, 0.97, 0.85, 0.55); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
             c.set_source(rg); c.paint()
         out['bg'] = bg
         out['stars'] = [(rnd.random() * W, rnd.random() * H * 0.7, 0.6 + rnd.random() * 1.6, rnd.random() * 6, 1.2 + rnd.random() * 1.8) for _ in range(18)] if P.get('twinkle') else []
@@ -207,8 +207,8 @@ class Sky(Gtk.DrawingArea):
         clouds = []
         for i in range(P.get('clouds', 0)):
             w = W * (0.45 + rnd.random() * 0.45); h = w * (0.32 + rnd.random() * 0.12)
-            sf, sc = soft_cloud(w, h, tone or (P.get('dark') and rnd.random() < 0.7) or (k.endswith('night')), i * 7 + 3)
-            y = ((0.32 + 0.3 * (i % 2)) + rnd.random() * 0.12 if (P.get('sun') or P.get('moon')) else rnd.random() * (0.8 if P.get('grey') else 0.45)) * H
+            sf, sc = soft_cloud(w, h, tone or (P.get('dark') and rnd.random() < 0.7), i * 7 + 3)   # like the LunariaOS weather: night clouds stay light
+            y = ((0.05 + 0.6 * (i % 2)) + rnd.random() * 0.15 if (P.get('sun') or P.get('moon')) else rnd.random() * (0.8 if P.get('grey') else 0.45)) * H
             sp = (6 + rnd.random() * 14) * (1 + 3 * (P.get('snow') or (0, 0, 0, 0))[3]) * (6 if P.get('gust') else 1)
             clouds.append((sf, sc, rnd.random() * (W + w) - w, y, w, sp))
         out['clouds'] = clouds

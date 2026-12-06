@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.52 — The LunariaOS weather, with more skies
+- QOS Weather's base skies are back to exactly the LunariaOS weather look: light clouds drifting on sunny days and clear nights, light clouds at night,
+  dark heavy clouds when it rains, the same sun glow — nothing extra added.
+- The 25 skies all build on that look: Light snow and Sleet now clearly show their flakes and rain, Heatwave gets a couple of light clouds.
+
 ## 1.51 — Weather sky fixed
 - Fixed: in 1.49–1.50 QOS Weather showed a flat blue background instead of the animated sky (no clouds, rain or snow). The sky is back for every weather.
 - Drizzle is a little easier to see.
