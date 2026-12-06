@@ -1,5 +1,14 @@
 # QOS changelog
 
+## 1.36 — the big one
+- **Clipboard history (Super+V)**: the last 30 things you copied, right in the launcher. Click one to copy it again; type `clip word` to search them; one click clears it all. Kept in memory only, never saved to disk.
+- **Emoji (Super+.)**: opens the launcher straight on emoji — click to copy, type `:name` to search.
+- **QOS Drop sends text and links**: tap **Text or link** (it starts with what is on your clipboard), tap a device — done. Texts and links sent from a phone pop up with **Open link** / **Copy**.
+- **Super+Shift+D** opens QOS Drop. The notification list moved to **Super+M**.
+- **What's new** pops up once after every update (and any time from QOS Settings › System › What's new).
+- QOS Settings › Keyboard lists every new shortcut and launcher trick.
+- `HANDOFF.md` in the repo explains how QOS is built, so anyone can carry on.
+
 ## 1.35 — QOS Drop (AirDrop for QOS)
 - **New app: QOS Drop.** Nearby devices appear on a pulsing radar around your picture. Drop files in (or press Choose files, or right-click › Send with QOS Drop in QOS Files and GNOME Files), tap a device, they tap **Accept** — done. Progress bar, sound, notification with **Show** to open the folder.
 - **Works with everything**: other QOS PCs find each other by themselves; **iPhone, Android, Windows and Mac** work through the free **LocalSend** app (same open protocol), both ways.

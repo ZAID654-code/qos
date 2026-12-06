@@ -142,6 +142,14 @@ qos_kb(){ # id name command binding
   local L=$(gsettings get org.gnome.settings-daemon.plugins.media-keys custom-keybindings)
   case "$L" in *"$P"*) ;; *) L=$(python3 -c "import ast,sys;l=ast.literal_eval(sys.argv[1].replace('@as ',''));l.append(sys.argv[2]);print(l)" "$L" "$P"); gsettings set org.gnome.settings-daemon.plugins.media-keys custom-keybindings "$L";; esac
 }
+qos_keys3(){ # Super+V clipboard history, Super+. emoji, Super+Shift+D QOS Drop (notification list stays on Super+M)
+  gsettings set org.gnome.shell.keybindings toggle-message-tray "['<Super>m']" 2>/dev/null
+  local Q='gdbus call --session --dest org.gnome.Shell --object-path /os/qos/Launcher --method os.qos.Launcher.Open'
+  qos_kb qos-clip "Clipboard history" "$Q clip" "<Super>v"
+  qos_kb qos-emoji "Emoji" "$Q :" "<Super>period"
+  qos_kb qos-drop "QOS Drop" "qos-drop" "<Shift><Super>d"
+  ok "Shortcuts: Super+V clipboard, Super+. emoji, Super+Shift+D QOS Drop"
+}
 qos_drop(){ # QOS Drop: receive in the background, "Send with QOS Drop" in GNOME Files too, open the firewall port if it is on
   mkdir -p "$HOME/.local/share/nautilus/scripts"
   printf '#!/bin/sh\nIFS="\n"; exec qos-drop $NAUTILUS_SCRIPT_SELECTED_FILE_PATHS\n' > "$HOME/.local/share/nautilus/scripts/Send with QOS Drop"
@@ -418,6 +426,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "term-v1" "$STATE/known-extensions" 2>/dev/null; then echo term-v1 >> "$STATE/known-extensions"; qos_term; fi
   if ! grep -qx "zorin-v1" "$STATE/known-extensions" 2>/dev/null; then echo zorin-v1 >> "$STATE/known-extensions"; qos_zorin; fi
   if ! grep -qx "drop-v1" "$STATE/known-extensions" 2>/dev/null; then echo drop-v1 >> "$STATE/known-extensions"; qos_drop; fi
+  if ! grep -qx "keys-v3" "$STATE/known-extensions" 2>/dev/null; then echo keys-v3 >> "$STATE/known-extensions"; qos_keys3; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -459,7 +468,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -485,6 +494,7 @@ qos_photos
 qos_term
 qos_zorin
 qos_drop
+qos_keys3
 TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null

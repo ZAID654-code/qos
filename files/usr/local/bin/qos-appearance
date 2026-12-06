@@ -1252,13 +1252,15 @@ class Win(Adw.ApplicationWindow):
         for gname, items in (('QOS', [('Super+/', 'This list of shortcuts'), ('Super+I', 'QOS Settings'), ('Alt+Space', 'Index: find any file'),
                                        ('Super+Shift+T', 'Copy text from the screen'), ('Super+Shift+C', 'Pick a colour from the screen'),
                                        ('Super+Shift+F', 'Focus mode'), ('Super+Alt+P', 'Pomodoro timer'), ('Super+Alt+D', 'Light or dark'),
-                                       ('Super+Alt+W', 'Next wallpaper'), ('Super+Alt+V', 'Volume per app'), ('Super+T', 'Keep a window on top')]),
+                                       ('Super+Alt+W', 'Next wallpaper'), ('Super+Alt+V', 'Volume per app'), ('Super+T', 'Keep a window on top'),
+                                       ('Super+V', 'Clipboard history'), ('Super+.', 'Emoji'), ('Super+Shift+D', 'QOS Drop')]),
                              ('Everyday', [('Super', 'Overview'), ('Super+A', 'All apps'), ('Super+L', 'Lock the screen'), ('Print', 'Screenshot'),
                                            ('Super+Left / Right', 'Snap a window to one half'), ('Super+Up', 'Maximise'), ('Alt+Tab', 'Switch windows'),
                                            ('Ctrl+Alt+T', 'Terminal'), ('Ctrl+Alt+Left / Right', 'Switch workspace')]),
                              ('In the launcher', [('12*(3+4)', 'Type a sum: the answer appears, click to copy'), ('5 km to mi', 'Convert units: length, weight, temperature, data, time, speed'),
                                                   ('dark · lock · wifi off', 'Quick actions: dark, light, lock, dnd, wifi, bluetooth, screenshot, restart…'),
                                                   ('timer 10m tea', 'Start a timer'), (':fire', 'Emoji: click to copy'),
+                                                  ('note buy milk', 'Save a note'), ('remind me in 20m to call', 'Reminder later'), ('clip', 'Clipboard history'),
                                                   ('any words', 'Apps, then your files, then "Search the web"')])):
             g = Adw.PreferencesGroup(title=gname)
             for k, d in items:
@@ -1371,6 +1373,9 @@ class Win(Adw.ApplicationWindow):
         upd = Adw.PreferencesGroup(); ur = Adw.ActionRow(title='Software update', subtitle=f'QOS Beta {qos_version()}', activatable=True)
         ur.add_prefix(Gtk.Image(icon_name='software-update-available-symbolic')); ur.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
         ur.connect('activated', lambda *_: self.goto('updates')); upd.add(ur)
+        wn = Adw.ActionRow(title="What's new", subtitle='Everything that changed in the last updates', activatable=True)
+        wn.add_prefix(Gtk.Image(icon_name='starred-symbolic')); wn.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        wn.connect('activated', lambda *_: run_bg('qos-whatsnew', '--show')); upd.add(wn)
         for key, t, sub, icon in (('storage', 'Storage', 'What fills your disk, and a one-click clean up', 'drive-harddisk-symbolic'),
                                   ('backup', 'Back up and restore', 'Save all your QOS settings to one file', 'document-save-symbolic')):
             r = Adw.ActionRow(title=t, subtitle=sub, activatable=True); r.add_prefix(Gtk.Image(icon_name=icon)); r.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))

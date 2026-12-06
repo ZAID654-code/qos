@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=QOS What is new
+Exec=qos-whatsnew
+NoDisplay=true

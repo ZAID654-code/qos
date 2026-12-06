@@ -1,4 +1,4 @@
-# QOS Beta 1.35 — 147 features
+# QOS Beta 1.36 — 152 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -174,3 +174,10 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 
 ## New in 1.35
 147. QOS Drop: AirDrop-style sharing with QOS PCs, iPhone, Android, Windows and Mac (LocalSend)
+
+## New in 1.36
+148. Clipboard history (Super+V)
+149. Emoji picker (Super+.)
+150. QOS Drop sends and receives text and links
+151. What's new after every update
+152. QOS Drop shortcut (Super+Shift+D)

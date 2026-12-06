@@ -32,3 +32,4 @@ for id in org.gnome.Calculator org.gnome.clocks org.gnome.Weather; do grep -q "^
 for u in $(systemctl --user list-units --all --plain --no-legend "qos-alarm-*" 2>/dev/null | cut -d" " -f1); do systemctl --user stop "$u" >/dev/null 2>&1; done
 # QOS Drop
 rm -f "$HOME/.local/share/nautilus/scripts/Send with QOS Drop"; pkill -f "qos-drop" 2>/dev/null
+gsettings reset org.gnome.shell.keybindings toggle-message-tray 2>/dev/null

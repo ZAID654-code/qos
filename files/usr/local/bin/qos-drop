@@ -2,7 +2,7 @@
 """QOS Drop (c) 2026 Zaid. AirDrop for QOS: nearby devices appear on a radar, tap one to send files, they tap Accept.
 Speaks the open LocalSend protocol (v2), so it also works with iPhone, Android, Windows and Mac via the free LocalSend app.
 Receives in the background; files land in Downloads."""
-import gi, os, sys, json, ssl, time, socket, struct, secrets, hashlib, shutil, threading, subprocess
+import gi, os, re, sys, json, ssl, time, socket, struct, secrets, hashlib, shutil, threading, subprocess
 import http.server, http.client, socketserver, urllib.request, urllib.parse, urllib.error
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
@@ -233,6 +233,9 @@ class Drop:
                     if drop.st['receive'] == 'off': return self._json(403, {'message': 'not receiving'})
                     files = req.get('files') or {}
                     sender = req.get('info') or {}
+                    if files and all(f.get('preview') is not None and (f.get('fileType') or '').startswith('text') for f in files.values()):
+                        GLib.idle_add(drop.ui.message, sender, '\n'.join(f['preview'] for f in files.values()))
+                        return self._json(204)
                     ok = drop.ask(sender, files, self.client_address[0])
                     if not ok: return self._json(403, {'message': 'declined'})
                     sid = secrets.token_hex(12); toks = {fid: secrets.token_hex(12) for fid in files}
@@ -288,6 +291,17 @@ class Drop:
         return res[0]
 
     # ---------- sending
+    def send_text(self, dev, text, on_done):
+        def work():
+            try:
+                fid = secrets.token_hex(6); b = text.encode()
+                self._post(dev['ip'], dev.get('port', PORT), dev.get('protocol', 'https'), '/api/localsend/v2/prepare-upload',
+                           {'info': self.info(), 'files': {fid: {'id': fid, 'fileName': 'message.txt', 'size': len(b), 'fileType': 'text/plain', 'preview': text}}}, timeout=70)
+                GLib.idle_add(on_done, True, f'Text sent to {dev.get("alias", "device")}')
+            except urllib.error.HTTPError as e: GLib.idle_add(on_done, False, 'They declined' if e.code == 403 else f'Could not send ({e.code})')
+            except Exception as e: GLib.idle_add(on_done, False, f'Could not send: {e}')
+        threading.Thread(target=work, daemon=True).start()
+
     def send(self, dev, paths, on_progress, on_done):
         def work():
             try:
@@ -336,10 +350,16 @@ class Win(Adw.ApplicationWindow):
         top.append(Gtk.Image(icon_name='document-send-symbolic', pixel_size=22))
         self.drop_lbl = Gtk.Label(label='Drop files here, or', xalign=0); top.append(self.drop_lbl)
         pick = Gtk.Button(label='Choose files', css_classes=['suggested-action', 'pill']); pick.connect('clicked', self._pick); top.append(pick)
+        self.text_btn = Gtk.ToggleButton(label='Text or link', css_classes=['pill'], tooltip_text='Send a message, a link or your clipboard')
+        self.text_btn.connect('toggled', lambda b: (self.text_rev.set_reveal_child(b.get_active()), b.get_active() and self._prefill(), self.refresh()))
+        top.append(self.text_btn)
         clr = Gtk.Button(icon_name='edit-clear-all-symbolic', css_classes=['flat', 'circular'], tooltip_text='Clear', halign=Gtk.Align.END, hexpand=True)
         clr.connect('clicked', lambda *_: (self.files.clear(), self._chips())); top.append(clr)
         self.chips = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, column_spacing=6, row_spacing=6)
-        self.drop_zone.append(top); self.drop_zone.append(self.chips)
+        self.text_entry = Gtk.Entry(placeholder_text='Type a message or paste a link, then tap a device', hexpand=True)
+        self.text_entry.connect('changed', lambda *_: self.refresh())
+        self.text_rev = Gtk.Revealer(child=self.text_entry, transition_type=Gtk.RevealerTransitionType.SLIDE_DOWN)
+        self.drop_zone.append(top); self.drop_zone.append(self.text_rev); self.drop_zone.append(self.chips)
         dt = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
         dt.connect('drop', lambda _t, v, *_a: (self.add_files([f.get_path() for f in v.get_files() if f.get_path()]), True)[1])
         dt.connect('enter', lambda *_a: (self.drop_zone.add_css_class('hover'), Gdk.DragAction.COPY)[1])
@@ -407,6 +427,23 @@ class Win(Adw.ApplicationWindow):
         box.append(Gtk.Label(label='Phones, Windows and Mac: install the free <b>LocalSend</b> app — they show up here.', use_markup=True, wrap=True, max_width_chars=30, xalign=0, css_classes=['qd-sub'], margin_top=6))
         pop.set_child(box); return pop
 
+    def _prefill(self):   # start with what is on your clipboard
+        if self.text_entry.get_text(): return
+        def got(c, r):
+            try: t = c.read_text_finish(r)
+            except GLib.Error: t = None
+            if t and not self.text_entry.get_text(): self.text_entry.set_text(t[:5000]); self.text_entry.select_region(0, -1)
+        self.get_clipboard().read_text_async(None, got)
+
+    def message(self, sender, text):
+        d = Adw.AlertDialog(heading=f'Message from {sender.get("alias", "someone")}', body=text[:2000])
+        d.add_response('close', 'Close'); d.add_response('copy', 'Copy')
+        link = text.strip() if re.match(r'^https?://\S+$', text.strip()) else None
+        if link: d.add_response('open', 'Open link'); d.set_response_appearance('open', Adw.ResponseAppearance.SUGGESTED)
+        else: d.set_response_appearance('copy', Adw.ResponseAppearance.SUGGESTED)
+        d.connect('response', lambda _d, r: self.get_clipboard().set(text) if r == 'copy' else (Gio.AppInfo.launch_default_for_uri(link, None) if r == 'open' else None))
+        self.present(); d.present(self); return False
+
     def _pick(self, *_):
         dlg = Gtk.FileDialog(title='Files to send')
         def done(d, r):
@@ -441,7 +478,8 @@ class Win(Adw.ApplicationWindow):
         self.hint.set_label('' if devs else 'Looking for nearby devices…\nOther QOS PCs show up by themselves. On a phone, Windows or Mac open the LocalSend app.')
         for d in devs:
             kind = d.get('deviceType', 'desktop')
-            b = Gtk.Button(css_classes=['flat', 'qd-dev'], sensitive=bool(self.files), tooltip_text=d.get('ip', ''))
+            ready = bool(self.files) or (self.text_btn.get_active() and bool(self.text_entry.get_text().strip()))
+            b = Gtk.Button(css_classes=['flat', 'qd-dev'], sensitive=ready, tooltip_text=d.get('ip', ''))
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             bub = Gtk.Box(css_classes=['qd-bubble'] + (['phone'] if kind == 'mobile' else ['web'] if kind == 'web' else []), halign=Gtk.Align.CENTER)
             bub.append(Gtk.Image(icon_name={'mobile': 'phone-symbolic', 'web': 'web-browser-symbolic', 'server': 'network-server-symbolic',
@@ -449,9 +487,16 @@ class Win(Adw.ApplicationWindow):
             v.append(bub); v.append(Gtk.Label(label=d.get('alias', 'Device'), css_classes=['qd-name'], ellipsize=Pango.EllipsizeMode.END, max_width_chars=14))
             v.append(Gtk.Label(label=d.get('deviceModel') or kind.title(), css_classes=['qd-sub']))
             b.set_child(v); b.connect('clicked', lambda _b, d=d: self._send(d)); self.grid.append(b); self.cards[d['fingerprint']] = b
-            if not self.files: b.set_tooltip_text('Choose files first')
+            if not ready: b.set_tooltip_text('Choose files or type a message first')
 
     def _send(self, d):
+        txt = self.text_entry.get_text().strip() if self.text_btn.get_active() else ''
+        if txt and not self.files:
+            def done(ok, msg):
+                self.toast.add_toast(Adw.Toast(title=('✓ ' if ok else '') + msg, timeout=3))
+                if ok: self.text_entry.set_text(''); self.text_btn.set_active(False)
+                return False
+            self.drop.send_text(d, txt, done); return
         if not self.files: self.toast.add_toast(Adw.Toast(title='Choose files first')); return
         self.prog.set_visible(True); self.prog.set_fraction(0); self.prog.set_text(f'Asking {d.get("alias")}…')
         def prog(t, f): self.prog.set_text(t); self.prog.set_fraction(f); return False
@@ -533,7 +578,7 @@ class App(Adw.Application):
 
     # Drop calls these on the app; forward to the window
     def __getattr__(self, n):
-        if n in ('refresh', 'ask', 'receiving', 'progress', 'received', 'status'):
+        if n in ('refresh', 'ask', 'receiving', 'progress', 'received', 'status', 'message'):
             return lambda *a: getattr(self.win, n)(*a) if self.win else False
         raise AttributeError(n)
 

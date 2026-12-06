@@ -1,0 +1,51 @@
+# QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
+
+Status as of **QOS Beta 1.36** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+
+## What it is
+QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
+or updates it: `qos-switch-update` (or `bash install.sh` from the repo). `bash undo.sh` puts Ubuntu back.
+
+## Where everything is (branch `switch`; `main` only has the README)
+- `install.sh` — installs packages, copies `files/` to `/`, applies `qos-look.dconf`, and runs one-time steps.
+  Each step is a function `qos_xxx` guarded by a flag in `~/.config/qos-switch/known-extensions`
+  (e.g. `drop-v1`, `keys-v3`). **To add a new one-time step:** write `qos_new(){…}`, add
+  `if ! grep -qx "new-v1" …; then echo new-v1 >> …; qos_new; fi` before the `bmw-v1` line, add the flag to the
+  fresh-install `printf` list, and call it in the fresh-install list after `qos_keys3`.
+- `undo.sh` — reverses install. `update.sh` — `--check` compares `VERSION` on GitHub with `/etc/qos-release` using `sort -V`.
+- `VERSION`, `CHANGELOG.md` (newest first; `## x.yy` headings — QOS What's New reads these), `FEATURES.md`.
+- `files/usr/local/bin/` — every QOS app (Python 3, GTK 4 + libadwaita 1.8):
+  `qos-appearance` (QOS Settings), `qos-notes`, `qos-music`, `qos-files`, `qos-photos` (Gallery), `qos-clock`, `qos-calc`,
+  `qos-weather`, `qos-drop` (AirDrop, LocalSend v2 protocol on port 53317), `qos-webapp`, `qos-exe`, `qos-auto`
+  (background automation, timer every 5 min), `qos-whatsnew`, `qos-index`, `qos-hub`, `qos-welcome`, `qos` (CLI), `qos-doctor`.
+- `files/usr/share/qos/split.css` + `split-dark.css` — the two-card window look; apps load it with `qos_split_style()`.
+  `qos_winbuttons(win)` draws the white − ❐ ✕ pill. Copy both helpers from any app when making a new one.
+- `files/usr/share/gnome-shell/extensions/` — shell side (GJS, ES modules):
+  - `qos-launcher@qos.os` — launcher, quick answers (`_quick`), clipboard history, right-click app menu,
+    D-Bus `os.qos.Launcher.Open(query)` at `/os/qos/Launcher` (used by Super+V / Super+.).
+  - `qos-motion@qos.os` — lock screen (layouts, `rain.js` weather sky), unlock animation, effects, reveal.
+  - `qos@qos.os` — bar pills (song, weather, Do not Disturb), short clock, quick-settings bits.
+  - `qos-style@qos.os` — all shell CSS (quick settings, notifications, lock, bar). `qos-light` class = light mode.
+- Settings pages live in `qos-appearance`: `SECTIONS` (sidebar order), `INNER` (pages opened from inside another),
+  and the `build = {...}[key]` table in `open_section`.
+
+## How things were tested (no real PC here)
+- Apps: an Ubuntu 26.04 chroot, run under Xvfb, screenshots with `import`.
+- Shell: a Debian GNOME 48 headless shell with a screenshot extension. GNOME 50 differences show up only on Zaid's PC —
+  `qos-doctor` output is the best bug report (it caught the GNOME 50 `affectsInputRegion` bug in 1.31).
+- Never tested on real hardware: motion smoothness, battery/Wi-Fi bits, QOS Drop between two real devices, live weather.
+
+## Rules Zaid set
+- Commit only to ZAID654-code/qos. Commit trailer: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Every update gets a new version, a CHANGELOG entry, branch `v1.xx`, and the README title on `main`.
+- Look follows LunariaOS screenshots/videos exactly, **but never copy their name, logo, wallpapers or files**.
+- Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
+
+## Version numbers
+`update.sh` uses `sort -V`, so after 1.36 the next must be **bigger**: 1.37, … or **2.0**. "1.2" would look *older* than
+1.36 and nobody would get it.
+
+## Ideas not done yet
+- QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.
+- Notes sync between PCs over QOS Drop. Music: playlists you can make and edit.
+- A real "QOS Store" front page for Flathub. Install to a USB as a live QOS.

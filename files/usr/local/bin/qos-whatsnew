@@ -1,0 +1,84 @@
+#!/usr/bin/python3
+"""QOS What's New (c) 2026 Zaid. Shows what changed once after every update (and any time from QOS Settings › System)."""
+import gi, os, re, sys
+gi.require_version('Gtk', '4.0'); gi.require_version('Adw', '1')
+from gi.repository import Gtk, Adw, Gdk, GLib
+
+SEEN = os.path.join(GLib.get_user_config_dir(), 'qos', 'seen-version')
+LOG = '/usr/share/qos/CHANGELOG.md'
+
+
+def version():
+    try:
+        for l in open('/etc/qos-release'):
+            if l.startswith('QOS_VERSION='): return l.split('=', 1)[1].strip().strip('"')
+    except OSError: pass
+    return ''
+
+
+def sections():
+    try: txt = open(LOG).read()
+    except OSError: return []
+    out = []
+    for block in re.split(r'^## ', txt, flags=re.M)[1:]:
+        head, _, body = block.partition('\n'); out.append((head.strip(), body.strip()))
+    return out
+
+
+def md(t):
+    t = GLib.markup_escape_text(t)
+    t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t); t = re.sub(r'`(.+?)`', r'<tt>\1</tt>', t)
+    return t
+
+
+CSS = '''
+.wn-hero { background: linear-gradient(135deg, #6c7bff, #9b5cff 55%, #ff6fa8); border-radius: 22px; padding: 26px; }
+.wn-hero label { color: white; }
+.wn-big { font-size: 30px; font-weight: 800; }
+.wn-item { padding: 6px 4px; }
+.wn-dot { min-width: 8px; min-height: 8px; border-radius: 999px; background: #2b7cff; margin-top: 7px; }
+'''
+
+
+def main():
+    v = version(); force = '--show' in sys.argv
+    try: seen = open(SEEN).read().strip()
+    except OSError: seen = ''
+    if not force and (not v or seen == v): return 0
+    if not force and not seen:   # first install: Welcome takes care of it
+        os.makedirs(os.path.dirname(SEEN), exist_ok=True); open(SEEN, 'w').write(v); return 0
+    app = Adw.Application(application_id='os.qos.WhatsNew')
+
+    def act(a):
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
+        w = Adw.ApplicationWindow(application=a, title="What's new in QOS", default_width=640, default_height=720)
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=14, margin_start=24, margin_end=24, margin_top=12, margin_bottom=24)
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['wn-hero'])
+        img = Gtk.Image.new_from_file('/usr/share/pixmaps/qos-logo.svg'); img.set_pixel_size(64); img.set_halign(Gtk.Align.START); hero.append(img)
+        hero.append(Gtk.Label(label=f'QOS Beta {v}', xalign=0, css_classes=['wn-big']))
+        hero.append(Gtk.Label(label="Here's what's new since your last update", xalign=0))
+        box.append(hero)
+        shown = 0
+        for head, body in sections():
+            if seen and head.split()[0] == seen: break
+            if shown >= 6: break
+            shown += 1
+            box.append(Gtk.Label(label=md(head), use_markup=True, xalign=0, css_classes=['title-3'], margin_top=6))
+            for line in body.splitlines():
+                line = line.strip()
+                if not line: continue
+                line = re.sub(r'^[-*]\s+|^\d+\.\s+', '', line)
+                r = Gtk.Box(spacing=10, css_classes=['wn-item'])
+                r.append(Gtk.Box(css_classes=['wn-dot'], valign=Gtk.Align.START))
+                r.append(Gtk.Label(label=md(line), use_markup=True, wrap=True, xalign=0, hexpand=True, max_width_chars=70)); box.append(r)
+        sc = Gtk.ScrolledWindow(child=box, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        ok = Gtk.Button(label="Let's go", css_classes=['suggested-action', 'pill'], halign=Gtk.Align.CENTER, margin_bottom=16)
+        ok.connect('clicked', lambda *_: w.close())
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(sc); tv.add_bottom_bar(ok)
+        w.set_content(tv); w.present()
+        os.makedirs(os.path.dirname(SEEN), exist_ok=True); open(SEEN, 'w').write(v)
+    app.connect('activate', act); return app.run([])
+
+
+if __name__ == '__main__':
+    sys.exit(main())

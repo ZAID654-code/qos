@@ -5,6 +5,7 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import Shell from 'gi://Shell';
 import St from 'gi://St';
+import Meta from 'gi://Meta';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -340,18 +341,27 @@ class Launcher {
                 try { Gio.AppInfo.launch_default_for_uri((/^https?:/.test(raw) ? '' : 'https://') + raw, global.create_app_launch_context(0, -1)); } catch (e) { logError(e); }
             }, true);
         }
-        // clipboard: "clip" shows what you copied (click to copy again)
-        if (low === 'clip' || low === 'clipboard') {
+        // clipboard history: "clip" (or Super+V) lists the last 30 things you copied; click one to copy it again. Kept in memory only.
+        if (low === 'clip' || low === 'clipboard' || low.startsWith('clip ')) {
             answered = true;
-            St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_c, txt) => {
-                if (!txt || !this._open) return;
-                const short = txt.length > 60 ? txt.slice(0, 60) + '…' : txt;
-                row('edit-paste-symbolic', short.replace(/\n/g, ' '), 'On your clipboard now · click to copy again', () => {
+            const f = low.startsWith('clip ') ? low.slice(5).trim() : '';
+            const hist = (this._clipHist ?? []).filter(t => !f || t.toLowerCase().includes(f));
+            if (!hist.length) row('edit-paste-symbolic', 'Nothing copied yet', 'Copy text anywhere (Ctrl+C) and it shows up here', () => {});
+            hist.slice(0, 30).forEach((txt, i) => {
+                const one = txt.replace(/\s+/g, ' ').trim(), short = one.length > 70 ? one.slice(0, 70) + '…' : one;
+                row(i === 0 ? 'edit-paste-symbolic' : 'edit-copy-symbolic', short || '(spaces)', i === 0 ? 'On your clipboard now' : 'Click to copy again', () => {
                     St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, txt); this.close();
-                });
+                    Main.osdWindowManager?.show?.(-1, Gio.ThemedIcon.new('edit-copy-symbolic'), 'Copied', null);
+                }, i === 0);
             });
-            if (GLib.find_program_in_path('gpaste-client'))
-                row('view-list-symbolic', 'Clipboard history', 'Everything you copied lately', () => { this.close(); spawn(['gpaste-client', 'ui']); });
+            if (hist.length) row('edit-clear-all-symbolic', 'Clear clipboard history', '', () => { this._clipHist = []; this._update?.(); this.close(); });
+        }
+        // emoji picker: ":" alone shows popular emoji (Super+.)
+        if (raw === ':') {
+            answered = true;
+            for (const [e, n] of [['😂', 'joy'], ['❤️', 'heart'], ['😍', 'heart eyes'], ['🔥', 'fire'], ['👍', 'thumbs up'], ['😭', 'sob'], ['🙏', 'pray'], ['😊', 'blush'],
+                                  ['🥺', 'pleading'], ['✨', 'sparkles'], ['😎', 'cool'], ['🤣', 'rofl'], ['💀', 'skull'], ['👀', 'eyes'], ['🎉', 'party'], ['✅', 'check']])
+                row('face-smile-symbolic', `${e}   ${n}`, 'Click to copy · type :name to search', () => { St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, e); this.close(); });
         }
         // quick actions
         if (low.length >= 2) {
@@ -525,6 +535,23 @@ class Launcher {
 
     toggle(src) { this._open ? this.close() : this.open(src); }
 
+    watchClipboard() {
+        this._clipHist = [];
+        const sel = global.display.get_selection();
+        this._selId = sel.connect('owner-changed', (_s, type) => {
+            if (type !== Meta.SelectionType.SELECTION_CLIPBOARD) return;
+            St.Clipboard.get_default().get_text(St.ClipboardType.CLIPBOARD, (_c, t) => {
+                if (!t || t.length > 20000 || !t.trim()) return;
+                this._clipHist = [t, ...this._clipHist.filter(x => x !== t)].slice(0, 30);
+            });
+        });
+    }
+
+    openWith(text) {
+        if (!this._open) this.open(null);
+        this._entry.set_text(text); this._entry.clutter_text.set_cursor_position(-1);
+    }
+
     open(src) {
         if (this._open) return;
         this._open = true;
@@ -636,6 +663,11 @@ export default class QosLauncher extends Extension {
     enable() {
         // notification counter removed: the reference bar has none (notifications live in the calendar)
         this._launcher = new Launcher(this.path + '/corners.glsl');
+        try { this._launcher.watchClipboard(); } catch (e) { logError(e, 'QOS clipboard'); }
+        // other parts of QOS (keyboard shortcuts) open the launcher over D-Bus: Super+V clipboard, Super+. emoji, Super+Space search
+        const xml = '<node><interface name="os.qos.Launcher"><method name="Open"><arg type="s" direction="in" name="query"/></method></interface></node>';
+        this._dbus = Gio.DBusExportedObject.wrapJSObject(xml, {Open: q => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._launcher?.openWith(q); return GLib.SOURCE_REMOVE; })});
+        this._dbus.export(Gio.DBus.session, '/os/qos/Launcher');
         this._hooked = [];
         this._tries = 0;
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
@@ -673,6 +705,8 @@ export default class QosLauncher extends Extension {
         this._hooked = [];
         this._count?.destroy();
         this._count = null;
+        try { this._dbus?.unexport(); } catch (_e) {} this._dbus = null;
+        if (this._launcher?._selId) global.display.get_selection().disconnect(this._launcher._selId);
         this._launcher?.destroy();
         this._launcher = null;
     }
