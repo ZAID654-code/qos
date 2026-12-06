@@ -1,4 +1,4 @@
-# QOS Beta 2.4 — 219 features
+# QOS Beta 2.5 — 223 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -274,3 +274,9 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Gallery photo looks (8)
 - Gallery light/contrast/colour/warmth
 - Gallery crop shapes
+
+## 2.5
+- Clock prayer times + notifications
+- Calendar Hijri dates
+- Calendar holidays (Jordan)
+- Correct sunrise/sunset for your time zone

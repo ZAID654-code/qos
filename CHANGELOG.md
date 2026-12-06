@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 2.5 — Made for where you live
+- **QOS Clock › Prayer times:** today's Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha for your city (from QOS Weather), the next one highlighted with a countdown, and optional notifications that work with Clock closed. Calculation: Jordan (Awqaf), Muslim World League, Umm al-Qura, Egyptian or ISNA.
+- **QOS Calendar:** Hijri dates on every day and the Hijri months in the title, plus holidays — New Year, Labour Day, Independence Day, Christmas, Islamic New Year, the Prophet's Birthday, Isra and Mi'raj, Ramadan, Eid al-Fitr, Arafat Day and Eid al-Adha. Turn either off in the ⋮ menu. (Islamic dates are calculated and can differ by a day from the announced date.)
+- **Fixed: sunrise and sunset were an hour off in Jordan.** The weather service still uses Jordan's old clock; QOS now works sunrise and sunset out itself for your PC's time zone. Weather's Sunrise/Sunset cards, the night sky, golden hour, the lock screen and auto dark mode are all right now.
+
 ## 2.4 — Edit your photos
 - QOS Gallery can now edit photos (Edit button or E in the viewer):
   - **8 looks:** Original, Vivid, Warm, Cool, Fade, Dream, Mono, Noir.

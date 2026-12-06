@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 2.4** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 2.5** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -41,6 +41,8 @@ Zaid dual-boots QOS (Ubuntu) + Windows and does NOT want a third system: never a
 
 `qos-brand` rewrites /etc/os-release (NAME/PRETTY_NAME=QOS, keeps ID=ubuntu + codename), lsb-release description, /etc/issue; backups *.ubuntu; apt hook /etc/apt/apt.conf.d/99qos-brand re-applies after upgrades; install runs it every update.
 
+wttr.in astronomy is wrong for Jordan (UTC+2 vs real UTC+3): qos-weather `fix_sun()` rewrites sunrise/sunset in the cache from lat/lon + local tz. Clock prayer times = `prayer_times()` in qos-clock (same sun maths); Calendar Hijri = tabular `hijri()` in qos-calendar.
+
 ## How things were tested (no real PC here)
 - Apps: an Ubuntu 26.04 chroot, run under Xvfb, screenshots with `import`.
 - Shell: a Debian GNOME 48 headless shell with a screenshot extension. GNOME 50 differences show up only on Zaid's PC —
@@ -54,8 +56,8 @@ Zaid dual-boots QOS (Ubuntu) + Windows and does NOT want a third system: never a
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 2.4 the next must be **bigger**: 2.5, … or **2.0**. "1.2" would look *older* than
-2.4 and nobody would get it.
+`update.sh` uses `sort -V`, so after 2.5 the next must be **bigger**: 2.6, … or **2.0**. "1.2" would look *older* than
+2.5 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.

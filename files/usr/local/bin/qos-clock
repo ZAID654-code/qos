@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """QOS Clock (c) 2026 Zaid. World Clock, Alarms, Stopwatch, Timer. Alarms ring with the window closed."""
-import gi, os, sys, json, time, subprocess
+import gi, os, sys, json, time, subprocess, threading
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk
 
@@ -49,6 +49,7 @@ CSS = '''
 .ck-row-s { opacity: 0.6; font-size: 13px; }
 .ck-circle { min-width: 64px; min-height: 64px; border-radius: 999px; font-weight: 600; }
 .ck-lap { font-feature-settings: "tnum"; }
+.qs-cards > row.ck-next { background-color: rgba(255, 255, 255, 0.32); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5); }
 .ck-skycard { border-radius: 22px; box-shadow: 0 10px 28px rgba(10,20,50,0.25), inset 0 1px rgba(255,255,255,0.25); }
 .ck-onsky .ck-big, .ck-onsky .ck-sub { color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
 .ck-onsky .ck-sub { opacity: 0.9; }
@@ -73,6 +74,48 @@ def save(d):
     sync_alarms(d)
 
 
+# ---------- prayer times (standard astronomical method; ±1–2 min). Location comes from your QOS Weather city.
+METHODS = {'jordan': ('Jordan (Awqaf)', 18.0, 18.0), 'mwl': ('Muslim World League', 18.0, 17.0), 'umm': ('Umm al-Qura (Makkah)', 18.5, None),
+           'egypt': ('Egyptian', 19.5, 17.5), 'isna': ('North America (ISNA)', 15.0, 15.0)}
+PRAYERS = [('fajr', 'Fajr'), ('sunrise', 'Sunrise'), ('dhuhr', 'Dhuhr'), ('asr', 'Asr'), ('maghrib', 'Maghrib'), ('isha', 'Isha')]
+
+
+def place():
+    try:
+        w = json.load(open(os.path.join(GLib.get_user_cache_dir(), 'qos-weather.json'))); a = w['nearest_area'][0]
+        return float(a['latitude']), float(a['longitude']), a['areaName'][0]['value']
+    except Exception: return 31.95, 35.93, 'Amman'
+
+
+def prayer_times(day, lat, lon, tz, method='jordan'):
+    import math
+    rad, deg = math.radians, math.degrees
+    jd = day.toordinal() + 1721424.5 - lon / 360
+    D = jd - 2451545.0; g = rad((357.529 + 0.98560028 * D) % 360); q = (280.459 + 0.98564736 * D) % 360
+    L = rad((q + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)) % 360); e = rad(23.439 - 0.00000036 * D)
+    RA = deg(math.atan2(math.cos(e) * math.sin(L), math.cos(L))) / 15; decl = math.asin(math.sin(e) * math.sin(L))
+    eqt = q / 15 - (RA % 24); eqt = (eqt + 12) % 24 - 12
+    noon = 12 + tz - lon / 15 - eqt; la = rad(lat)
+    def T(angle):
+        c = (-math.sin(rad(angle)) - math.sin(la) * math.sin(decl)) / (math.cos(la) * math.cos(decl))
+        return deg(math.acos(max(-1, min(1, c)))) / 15
+    _n, fa, ia = METHODS.get(method, METHODS['jordan'])
+    asr_a = -deg(math.atan(1 / (1 + math.tan(abs(la - decl)))))
+    t = {'fajr': noon - T(fa), 'sunrise': noon - T(0.833), 'dhuhr': noon + 1 / 60, 'asr': noon + T(asr_a), 'maghrib': noon + T(0.833)}
+    t['isha'] = t['maghrib'] + 1.5 if ia is None else noon + T(ia)
+    out = {}
+    for k, h in t.items():
+        h %= 24; mm = int(round(h * 60)); out[k] = (mm // 60 % 24, mm % 60)
+    return out
+
+
+def today_prayers(day=None):
+    import datetime as _dt
+    day = day or _dt.date.today(); lat, lon, name = place(); d = load()
+    tz = GLib.DateTime.new_local(day.year, day.month, day.day, 12, 0, 0).get_utc_offset() / 3600e6
+    return prayer_times(day, lat, lon, tz, d.get('prayer', {}).get('method', 'jordan')), name
+
+
 def sync_alarms(d=None):
     """Alarms are systemd user timers, so they ring with Clock closed (and after a restart: Clock syncs them at login)."""
     d = d or load()
@@ -91,6 +134,22 @@ def sync_alarms(d=None):
             subprocess.run(['systemd-run', '--user', '--quiet', f'--unit=qos-alarm-{i}', f'--on-calendar={cal}', '--timer-property=AccuracySec=1s',
                             '/bin/sh', '-c', f'notify-send -a Clock -i qos-clock -u critical "{msg}" "Alarm"; canberra-gtk-play -i alarm-clock-elapsed || true'],
                            capture_output=True, timeout=5)
+        pr = d.get('prayer', {})
+        out = subprocess.run(['systemctl', '--user', 'list-units', '--all', '--plain', '--no-legend', 'qos-prayer-*'], capture_output=True, text=True, timeout=5).stdout
+        for line in out.splitlines():
+            if line.split() and line.split()[0].startswith('qos-prayer-'): subprocess.run(['systemctl', '--user', 'stop', line.split()[0]], capture_output=True, timeout=5)
+        if pr.get('on'):
+            import datetime as _dt
+            now = _dt.datetime.now()
+            for off in (0, 1):
+                day = now.date() + _dt.timedelta(days=off); times, _n = today_prayers(day)
+                for k, name in PRAYERS:
+                    if k == 'sunrise' or k not in pr.get('which', ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha']): continue
+                    h, m = times[k]; at = _dt.datetime.combine(day, _dt.time(h, m))
+                    if at <= now: continue
+                    subprocess.run(['systemd-run', '--user', '--quiet', f'--unit=qos-prayer-{k}-{day.isoformat()}', f"--on-calendar={at.strftime('%Y-%m-%d %H:%M:00')}",
+                                    '--timer-property=AccuracySec=1s', 'notify-send', '-a', 'Clock', '-i', 'qos-clock', f'{name} · {h:02d}:{m:02d}', 'Prayer time'],
+                                   capture_output=True, timeout=5)
     except Exception:
         pass
 
@@ -140,7 +199,7 @@ class Win(Adw.ApplicationWindow):
         self.nav = Gtk.ListBox(css_classes=['qs-nav'])
         for key, label, icon in (('world', 'World Clock', 'qos-globe-symbolic'), ('alarms', 'Alarms', 'qos-alarm-symbolic'),
                                  ('stop', 'Stopwatch', 'qos-stopwatch-symbolic'), ('timer', 'Timer', 'qos-timer-symbolic'),
-                                 ('focus', 'Focus', 'weather-clear-night-symbolic')):
+                                 ('focus', 'Focus', 'weather-clear-night-symbolic'), ('prayer', 'Prayer times', 'weather-few-clouds-symbolic')):
             r = Gtk.ListBoxRow(); r.key = key
             b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0)); r.set_child(b)
             self.nav.append(r)
@@ -151,7 +210,7 @@ class Win(Adw.ApplicationWindow):
 
         self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_UP_DOWN, transition_duration=260, vexpand=True)
         self.stack.add_named(self._world(), 'world'); self.stack.add_named(self._alarms(), 'alarms')
-        self.stack.add_named(self._stop(), 'stop'); self.stack.add_named(self._timer(), 'timer'); self.stack.add_named(self._focus(), 'focus')
+        self.stack.add_named(self._stop(), 'stop'); self.stack.add_named(self._timer(), 'timer'); self.stack.add_named(self._focus(), 'focus'); self.stack.add_named(self._prayer(), 'prayer')
         self.hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
         self.ptitle = Gtk.Label(css_classes=['qs-ptitle']); self.hb.set_title_widget(self.ptitle)
         self.add_btn = Gtk.Button(icon_name='list-add-symbolic', css_classes=['flat', 'circular'], tooltip_text='Add')
@@ -162,14 +221,14 @@ class Win(Adw.ApplicationWindow):
         root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
         self.set_content(root)
         self.nav.connect('row-selected', lambda _l, r: r and self.show(r.key))
-        start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer', 'focus')), 'world')
-        i = ['world', 'alarms', 'stop', 'timer', 'focus'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
+        start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer', 'focus', 'prayer')), 'world')
+        i = ['world', 'alarms', 'stop', 'timer', 'focus', 'prayer'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
         GLib.timeout_add(50, self._tick)
         sync_alarms(self.d)
 
     def show(self, key):
         self.stack.set_visible_child_name(key)
-        self.ptitle.set_label({'world': 'World Clock', 'alarms': 'Alarms', 'stop': 'Stopwatch', 'timer': 'Timer', 'focus': 'Focus'}[key])
+        self.ptitle.set_label({'world': 'World Clock', 'alarms': 'Alarms', 'stop': 'Stopwatch', 'timer': 'Timer', 'focus': 'Focus', 'prayer': 'Prayer times'}[key])
         self.add_btn.set_visible(key in ('world', 'alarms'))
 
     # ---------- world clock
@@ -320,6 +379,40 @@ class Win(Adw.ApplicationWindow):
         self.t_go.set_label('Pause' if run else 'Start'); self.t_go.set_css_classes(['ck-circle', 'destructive-action' if run else 'suggested-action'])
 
     # ---------- focus (pomodoro): work blocks with Do not Disturb on, short breaks, a long break every 4
+    def _prayer(self):
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_start=16, margin_end=16, margin_bottom=16)
+        self.pr_next = Gtk.Label(css_classes=['ck-mid'], margin_top=6); self.pr_sub = Gtk.Label(css_classes=['ck-sub'])
+        box.append(self.pr_next); box.append(self.pr_sub)
+        self.pr_list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE); box.append(self.pr_list)
+        g = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        r = Adw.SwitchRow(title='Notify me at each prayer', subtitle='Works with Clock closed', active=bool(self.d.get('prayer', {}).get('on')))
+        def tog(rr, _p):
+            self.d.setdefault('prayer', {})['on'] = rr.get_active(); save(self.d); threading.Thread(target=sync_alarms, args=(self.d,), daemon=True).start()
+        r.connect('notify::active', tog); g.append(r)
+        keys = list(METHODS)
+        mr = Adw.ComboRow(title='Calculation', model=Gtk.StringList.new([METHODS[k][0] for k in keys]))
+        mr.set_selected(keys.index(self.d.get('prayer', {}).get('method', 'jordan')))
+        def meth(rr, _p):
+            self.d.setdefault('prayer', {})['method'] = keys[rr.get_selected()]; save(self.d); self._fill_prayer(); threading.Thread(target=sync_alarms, args=(self.d,), daemon=True).start()
+        mr.connect('notify::selected', meth); g.append(mr)
+        box.append(g)
+        self._fill_prayer()
+        return Gtk.ScrolledWindow(child=box, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def _fill_prayer(self):
+        times, name = today_prayers(); now = time.localtime(); nm = now.tm_hour * 60 + now.tm_min
+        while (c := self.pr_list.get_first_child()) is not None: self.pr_list.remove(c)
+        nxt = next(((k, n) for k, n in PRAYERS if k != 'sunrise' and times[k][0] * 60 + times[k][1] > nm), ('fajr', 'Fajr'))
+        for k, n in PRAYERS:
+            h, m = times[k]; row = Gtk.ListBoxRow(activatable=False); b = Gtk.Box(spacing=12)
+            lab = Gtk.Label(label=n, xalign=0, hexpand=True, css_classes=['heading'] if k == nxt[0] else []); b.append(lab)
+            b.append(Gtk.Label(label=f'{h:02d}:{m:02d}', css_classes=['ck-row-t'] if k == nxt[0] else ['title-3'])); row.set_child(b)
+            if k == nxt[0]: row.add_css_class('ck-next')
+            self.pr_list.append(row)
+        h, m = times[nxt[0]]; left = (h * 60 + m - nm) % 1440
+        self.pr_next.set_label(f'{nxt[1]} in {left // 60} h {left % 60} min' if left >= 60 else f'{nxt[1]} in {left} min')
+        self.pr_sub.set_label(f'{name} · {time.strftime("%A, %d %B")}')
+
     def _focus(self):
         self.f_work, self.f_brk, self.f_n, self.f_phase, self.f_end, self.f_left = 25, 5, 0, 'work', None, 25 * 60
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16, margin_top=24, halign=Gtk.Align.CENTER)
@@ -383,6 +476,7 @@ class Win(Adw.ApplicationWindow):
                 diff = (t.get_utc_offset() - now.get_utc_offset()) // 3600000000
                 day = 'Today' if t.get_day_of_year() == now.get_day_of_year() else ('Tomorrow' if (t.get_day_of_year() - now.get_day_of_year()) % 365 == 1 else 'Yesterday')
                 sub.set_label(f'{day}, {"+" if diff >= 0 else ""}{diff} h')
+        if vis == 'prayer' and getattr(self, '_pr_min', -1) != now.get_minute(): self._pr_min = now.get_minute(); self._fill_prayer()
         if self.sw_t0 and vis == 'stop': self.s_lbl.set_label(fmt(self._s_elapsed()))
         if getattr(self, 'f_end', None):
             if vis == 'focus': self.f_ring.queue_draw()

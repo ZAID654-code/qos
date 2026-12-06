@@ -88,6 +88,32 @@ SCENE_NAMES = [('auto', 'Live weather'), ('clear-day', 'Sunny'), ('clear-night',
     ('snow-light', 'Light snow'), ('snow', 'Snow'), ('snow-heavy', 'Heavy snow'), ('blizzard', 'Blizzard')]
 
 
+def fix_sun(d):
+    """Work sunrise and sunset out ourselves from the place's latitude/longitude and THIS PC's time zone.
+    (The weather service can be an hour off where a country changed its clocks — Jordan's year-round UTC+3, for one.)"""
+    import datetime as _dt
+    try:
+        a0 = d['nearest_area'][0]; lat, lon = float(a0['latitude']), float(a0['longitude'])
+    except Exception: return d
+    rad, deg = math.radians, math.degrees
+    for w in d.get('weather', []):
+        try:
+            day = _dt.date.fromisoformat(w['date'])
+            tz = _dt.datetime(day.year, day.month, day.day, 12).astimezone().utcoffset().total_seconds() / 3600
+            jd = day.toordinal() + 1721424.5 - lon / 360; D = jd - 2451545.0
+            g = rad((357.529 + 0.98560028 * D) % 360); q = (280.459 + 0.98564736 * D) % 360
+            L = rad((q + 1.915 * math.sin(g) + 0.020 * math.sin(2 * g)) % 360); e = rad(23.439 - 0.00000036 * D)
+            RA = deg(math.atan2(math.cos(e) * math.sin(L), math.cos(L))) / 15; dec = math.asin(math.sin(e) * math.sin(L))
+            eqt = ((q / 15 - RA % 24) + 12) % 24 - 12; noon = 12 + tz - lon / 15 - eqt; la = rad(lat)
+            c = (-math.sin(rad(0.833)) - math.sin(la) * math.sin(dec)) / (math.cos(la) * math.cos(dec)); h = deg(math.acos(max(-1, min(1, c)))) / 15
+            def fmt(x):
+                m = int(round((x % 24) * 60)); hh, mm = m // 60 % 24, m % 60
+                return f"{(hh % 12) or 12:02d}:{mm:02d} {'AM' if hh < 12 else 'PM'}"
+            ast = (w.get('astronomy') or [{}])[0]; ast['sunrise'] = fmt(noon - h); ast['sunset'] = fmt(noon + h); w['astronomy'] = [ast]
+        except Exception: pass
+    return d
+
+
 def is_night(d):
     """After the real sunset and before the real sunrise of that place (falls back to 6 pm–6 am)."""
     t = time.localtime(); mins = t.tm_hour * 60 + t.tm_min
@@ -461,13 +487,13 @@ class Win(Adw.ApplicationWindow):
         def work():
             try:
                 out = subprocess.run(['curl', '-fsSL', '--max-time', '15', f'https://wttr.in/{city.replace(" ", "+")}?format=j1'], capture_output=True, text=True).stdout
-                d = json.loads(out); json.dump(d, open(CACHE, 'w')); GLib.idle_add(self.show, d)
+                d = fix_sun(json.loads(out)); json.dump(d, open(CACHE, 'w')); GLib.idle_add(self.show, d)
             except Exception:
                 GLib.idle_add(self.cond.set_label, 'Offline — last weather' if os.path.exists(CACHE) else 'Offline')
         threading.Thread(target=work, daemon=True).start()
 
     def show(self, d):
-        cur = d['current_condition'][0]; w0 = d['weather'][0]
+        d = fix_sun(d); cur = d['current_condition'][0]; w0 = d['weather'][0]
         area = (d.get('nearest_area') or [{}])[0]
         self.place.set_label((area.get('areaName') or [{'value': ''}])[0]['value'])
         hour = time.localtime().tm_hour; night = is_night(d)
@@ -538,7 +564,7 @@ if __name__ == '__main__':
         except OSError: pass
         try:
             out = subprocess.run(['curl', '-fsSL', '--max-time', '20', f'https://wttr.in/{city.replace(" ", "+")}?format=j1'], capture_output=True, text=True).stdout
-            json.loads(out); os.makedirs(os.path.dirname(CACHE), exist_ok=True)
+            out = json.dumps(fix_sun(json.loads(out))); os.makedirs(os.path.dirname(CACHE), exist_ok=True)
             with open(CACHE + '.tmp', 'w') as f: f.write(out)
             os.replace(CACHE + '.tmp', CACHE)
         except Exception: sys.exit(1)

@@ -51,6 +51,9 @@ CSS = '''
 .cl-day.today .cl-num { background-image: linear-gradient(135deg, shade(@accent_bg_color, 1.12), mix(@accent_bg_color, #6a5cff, 0.35)); color: white; }
 .cl-chip { font-size: 11px; border-radius: 6px; padding: 1px 6px; color: white; }
 .cl-more { font-size: 11px; opacity: 0.6; }
+.cl-hijri { font-size: 11px; opacity: 0.6; }
+.cl-hmonth { font-size: 12px; opacity: 0.7; }
+.cl-hol { background-color: rgba(255, 255, 255, 0.85); color: #b4235a; font-weight: 700; }
 .cl-agenda-day { font-size: 18px; font-weight: 700; }
 .cl-dot { min-width: 10px; min-height: 10px; border-radius: 999px; }
 .cl-time { font-feature-settings: "tnum"; opacity: 0.7; font-size: 13px; }
@@ -82,6 +85,31 @@ def occurs(ev, day):
     if r == 'monthly': return day.day == s.day
     if r == 'yearly': return (day.month, day.day) == (s.month, s.day)
     return False
+
+
+HMONTHS = ['Muharram', 'Safar', 'Rabi I', 'Rabi II', 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'da", 'Dhu al-Hijja']
+
+
+def hijri(day):
+    """Gregorian → Hijri (tabular calendar; may differ by a day from the moon-sighted date)."""
+    jd = day.toordinal() + 1721425
+    l = jd - 1948440 + 10632; n = (l - 1) // 10631; l = l - 10631 * n + 354
+    j = ((10985 - l) // 5316) * ((50 * l) // 17719) + (l // 5670) * ((43 * l) // 15238)
+    l = l - ((30 - j) // 15) * ((17719 * j) // 50) - (j // 16) * ((15238 * j) // 43) + 29
+    m = (24 * l) // 709; dd = l - (709 * m) // 24; y = 30 * n + j - 30
+    return y, m, dd
+
+
+FIXED_HOLIDAYS = {(1, 1): "New Year's Day", (5, 1): 'Labour Day', (5, 25): 'Independence Day', (12, 25): 'Christmas'}
+HIJRI_HOLIDAYS = {(1, 1): 'Islamic New Year', (3, 12): "Prophet's Birthday", (7, 27): "Isra and Mi'raj", (9, 1): 'Ramadan begins',
+                  (10, 1): 'Eid al-Fitr', (10, 2): 'Eid al-Fitr', (10, 3): 'Eid al-Fitr', (12, 9): 'Arafat Day',
+                  (12, 10): 'Eid al-Adha', (12, 11): 'Eid al-Adha', (12, 12): 'Eid al-Adha', (12, 13): 'Eid al-Adha'}
+
+
+def holiday(day):
+    h = FIXED_HOLIDAYS.get((day.month, day.day))
+    if h: return h
+    _y, m, dd = hijri(day); return HIJRI_HOLIDAYS.get((m, dd))
 
 
 def events_on(d, day):
@@ -145,7 +173,14 @@ class Win(Adw.ApplicationWindow):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda _b, x=dlt: self.step(x)); nav.append(b)
         tb = Gtk.Button(label='Today', css_classes=['qs-pill']); tb.connect('clicked', lambda *_: self.goto(datetime.date.today()))
         self.hb.pack_start(nav); self.hb.pack_start(tb)
-        self.title = Gtk.Label(css_classes=['cl-month']); self.hb.set_title_widget(self.title)
+        self.title = Gtk.Label(css_classes=['cl-month']); self.htitle = Gtk.Label(css_classes=['cl-hmonth'])
+        tt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); tt.append(self.title); tt.append(self.htitle); self.hb.set_title_widget(tt)
+        opt = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat', 'circular'], tooltip_text='Show')
+        pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
+        for key, lab in (('hijri', 'Hijri dates'), ('holidays', 'Holidays (Jordan)')):
+            cb = Gtk.CheckButton(label=lab, active=self.d.get(key, True))
+            cb.connect('toggled', lambda c, k=key: (self.d.__setitem__(k, c.get_active()), save(self.d), self.render(), self.fill_side())); pv.append(cb)
+        pop.set_child(pv); opt.set_popover(pop); self.hb.pack_end(opt)
         self.hb.pack_end(qos_winbuttons(self))
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
         dow = Gtk.Box(homogeneous=True, margin_start=14, margin_end=14, margin_bottom=4)
@@ -169,6 +204,10 @@ class Win(Adw.ApplicationWindow):
 
     def render(self, dlt=0):
         self.title.set_label(f'{MONTHS[self.m - 1]} {self.y}')
+        if self.d.get('hijri', True):
+            a = hijri(datetime.date(self.y, self.m, 1)); b = hijri(datetime.date(self.y + self.m // 12, self.m % 12 + 1, 1) - datetime.timedelta(days=1))
+            self.htitle.set_label(f'{HMONTHS[a[1] - 1]} – {HMONTHS[b[1] - 1]} {b[0]}' if a[1] != b[1] else f'{HMONTHS[a[1] - 1]} {a[0]}'); self.htitle.set_visible(True)
+        else: self.htitle.set_visible(False)
         g = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=6, column_spacing=6, margin_start=14, margin_end=14, margin_bottom=14, vexpand=True)
         first = datetime.date(self.y, self.m, 1); start = first - datetime.timedelta(days=first.weekday()); today = datetime.date.today()
         for i in range(42):
@@ -177,7 +216,12 @@ class Win(Adw.ApplicationWindow):
             if day.month != self.m: cell.add_css_class('other')
             if day == today: cell.add_css_class('today')
             if day == self.sel: cell.add_css_class('sel')
-            cell.append(Gtk.Label(label=str(day.day), css_classes=['cl-num'], halign=Gtk.Align.START))
+            top = Gtk.Box(spacing=4); top.append(Gtk.Label(label=str(day.day), css_classes=['cl-num'], halign=Gtk.Align.START))
+            if self.d.get('hijri', True):
+                hy, hm, hd = hijri(day); top.append(Gtk.Label(label=f'{hd}' + (f' {HMONTHS[hm - 1][:3]}' if hd == 1 else ''), css_classes=['cl-hijri'], hexpand=True, xalign=1))
+            cell.append(top)
+            hol = holiday(day) if self.d.get('holidays', True) else None
+            if hol: cell.append(Gtk.Label(label=hol, xalign=0, ellipsize=3, css_classes=['cl-chip', 'cl-hol'], tooltip_text=hol))
             evs = events_on(self.d, day)
             for e in evs[:2]:
                 cell.append(Gtk.Label(label=e['title'], tooltip_text=(e.get('time', '') + ' · ' if not e.get('allday') else '') + e['title'], xalign=0, ellipsize=3, css_classes=['cl-chip', 'c-' + e.get('color', 'blue')]))
@@ -206,7 +250,9 @@ class Win(Adw.ApplicationWindow):
             self.wx.append(Gtk.Label(label=f'{w[1]} · {w[2]}', xalign=0, wrap=True))
         else: self.wx.set_visible(False)
         lab = 'Today' if self.sel == today else 'Tomorrow' if self.sel == today + datetime.timedelta(days=1) else self.sel.strftime('%A')
-        self.ag_title.set_label(f"{lab}, {self.sel.day} {MONTHS[self.sel.month - 1]}")
+        hy, hm, hd = hijri(self.sel); hol = holiday(self.sel) if self.d.get('holidays', True) else None
+        extra = (f' · {hd} {HMONTHS[hm - 1]} {hy}' if self.d.get('hijri', True) else '') + (f'\n🎉 {hol}' if hol else '')
+        self.ag_title.set_label(f"{lab}, {self.sel.day} {MONTHS[self.sel.month - 1]}{extra}")
         while (c := self.ag.get_first_child()) is not None: self.ag.remove(c)
         evs = events_on(self.d, self.sel)
         if not evs:
