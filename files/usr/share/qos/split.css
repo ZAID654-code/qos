@@ -1,6 +1,5 @@
 /* QOS split windows: every QOS app is two floating glass cards (sidebar + content) with the desktop showing between them. */
-@define-color accent_bg_color #2b7cff;
-@define-color accent_color #1f6fef;
+/* accent follows QOS Settings › Appearance › Accent color */
 @define-color accent_fg_color #ffffff;
 @define-color qs_pane rgba(243, 246, 250, 0.97);
 @define-color qs_card #ffffff;
@@ -45,7 +44,7 @@ window.qos-split.dark-pane { }
 .qs-cards { background: none; }
 .qs-cards > row { background: @qs_card; border-radius: 14px; margin: 5px 12px; padding: 11px 13px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 0 0 1px @qs_line; transition: box-shadow 160ms ease; }
 .qs-cards > row:hover { box-shadow: 0 3px 10px rgba(0, 0, 0, 0.10), 0 0 0 1px @qs_line; }
-.qs-cards > row:selected { background: @qs_card; color: @window_fg_color; box-shadow: 0 0 0 2px @accent_bg_color, 0 3px 10px rgba(43, 124, 255, 0.18); }
+.qs-cards > row:selected { background: @qs_card; color: @window_fg_color; box-shadow: 0 0 0 2px @accent_bg_color, 0 3px 10px alpha(@accent_bg_color, 0.18); }
 
 /* bottom tool bar: grouped pills */
 .qs-dock { padding: 6px; background: rgba(255,255,255,0.55); border-radius: 999px; border-spacing: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.12); }
@@ -58,7 +57,7 @@ window.qos-split.dark-pane { }
 .qs-dock button:hover { background: rgba(0, 0, 0, 0.06); }
 .qs-dock button:checked { background: @accent_bg_color; color: white; }
 .qs-pill { border-radius: 999px; padding: 6px 16px; background: @qs_card; box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 0 0 1px @qs_line; font-weight: 500; }
-.qs-pill.blue { background: @accent_bg_color; color: white; box-shadow: 0 4px 12px rgba(43,124,255,0.35); }
+.qs-pill.blue { background: @accent_bg_color; color: white; box-shadow: 0 4px 12px alpha(@accent_bg_color, 0.35); }
 .qs-desc { opacity: 0.7; font-size: 14px; }
 
 /* switches and buttons in blue */
@@ -72,8 +71,8 @@ menubutton.qs-pill > button { background: none; box-shadow: none; padding: 6px 1
 .qs-winbtns button:hover image { color: @accent_color; }
 
 /* ── 1.40 "Glass" refresh: colour icon tiles, gradient accents, deeper cards ── */
-@define-color qs_grad_a #3b8bff;
-@define-color qs_grad_b #6a5cff;
+@define-color qs_grad_a shade(@accent_bg_color, 1.12);
+@define-color qs_grad_b mix(@accent_bg_color, #6a5cff, 0.35);
 .qs-pane { background-image: linear-gradient(180deg, rgba(255,255,255,0.65), rgba(255,255,255,0) 140px); border-radius: 24px;
   box-shadow: 0 18px 48px rgba(10, 20, 50, 0.30), 0 2px 6px rgba(10, 20, 50, 0.10), inset 0 1px rgba(255,255,255,0.9), 0 0 0 1px rgba(255,255,255,0.14); }
 .qs-title { font-size: 22px; font-weight: 700; letter-spacing: -0.3px; }
@@ -93,24 +92,24 @@ menubutton.qs-pill > button { background: none; box-shadow: none; padding: 6px 1
 .qs-nav row:nth-child(8n+8) image { background-image: linear-gradient(160deg, #9aa6bd, #5b667e); box-shadow: 0 2px 6px rgba(40, 50, 80, 0.25), inset 0 1px rgba(255,255,255,0.35); }
 .qs-nav row:hover { background: rgba(40, 80, 160, 0.06); }
 .qs-nav row:selected { background-image: linear-gradient(120deg, @qs_grad_a, @qs_grad_b); color: white;
-  box-shadow: 0 6px 16px rgba(60, 100, 255, 0.35), inset 0 1px rgba(255,255,255,0.30); }
+  box-shadow: 0 6px 16px alpha(@accent_bg_color, 0.35), inset 0 1px rgba(255,255,255,0.30); }
 .qs-nav row:selected image { background-image: none; background-color: rgba(255,255,255,0.22); box-shadow: inset 0 1px rgba(255,255,255,0.35); }
 
 /* cards: softer, lift on hover, gradient ring when selected */
 .qs-card, .qs-cards > row { border-radius: 16px; box-shadow: 0 1px 2px rgba(10,20,50,0.06), 0 4px 14px rgba(10,20,50,0.06), 0 0 0 1px @qs_line; }
 .qs-cards > row { margin: 6px 12px; padding: 12px 14px; transition: box-shadow 200ms ease, background 200ms ease; }
 .qs-cards > row:hover { box-shadow: 0 2px 4px rgba(10,20,50,0.06), 0 10px 26px rgba(10,20,50,0.12), 0 0 0 1px @qs_line; }
-.qs-cards > row:selected { background-image: linear-gradient(135deg, rgba(59,139,255,0.10), rgba(106,92,255,0.08)); background-color: @qs_card;
-  box-shadow: 0 0 0 2px @qs_grad_a, 0 8px 22px rgba(60, 100, 255, 0.22); }
+.qs-cards > row:selected { background-image: linear-gradient(135deg, alpha(@qs_grad_a, 0.10), alpha(@qs_grad_b, 0.08)); background-color: @qs_card;
+  box-shadow: 0 0 0 2px @qs_grad_a, 0 8px 22px alpha(@accent_bg_color, 0.22); }
 
 /* pills, tools and dock */
 .qs-pill { padding: 7px 18px; font-weight: 600; transition: box-shadow 160ms ease; }
 .qs-pill:hover { box-shadow: 0 4px 12px rgba(10,20,50,0.12), 0 0 0 1px @qs_line; }
 .qs-pill.blue, .suggested-action { background-image: linear-gradient(120deg, @qs_grad_a, @qs_grad_b); color: white;
-  box-shadow: 0 6px 16px rgba(60, 100, 255, 0.38), inset 0 1px rgba(255,255,255,0.30); }
-.qs-tools button.on, .qs-tools button:checked, .qs-dock button:checked { background-image: linear-gradient(120deg, @qs_grad_a, @qs_grad_b); box-shadow: 0 3px 10px rgba(60,100,255,0.35); }
+  box-shadow: 0 6px 16px alpha(@accent_bg_color, 0.38), inset 0 1px rgba(255,255,255,0.30); }
+.qs-tools button.on, .qs-tools button:checked, .qs-dock button:checked { background-image: linear-gradient(120deg, @qs_grad_a, @qs_grad_b); box-shadow: 0 3px 10px alpha(@accent_bg_color, 0.35); }
 .qs-dock { background: rgba(255,255,255,0.62); box-shadow: 0 14px 36px rgba(10,20,50,0.16), inset 0 1px rgba(255,255,255,0.9), 0 0 0 1px rgba(255,255,255,0.4); }
 switch:checked { background-image: linear-gradient(120deg, @qs_grad_a, @qs_grad_b); }
 entry.search, .qs-pane searchentry { border-radius: 999px; background: rgba(20,30,60,0.05); box-shadow: inset 0 0 0 1px @qs_line; min-height: 36px; }
-.qs-pane searchentry:focus-within, entry.search:focus-within { box-shadow: 0 0 0 3px rgba(59,139,255,0.25), inset 0 0 0 1px @qs_grad_a; }
+.qs-pane searchentry:focus-within, entry.search:focus-within { box-shadow: 0 0 0 3px alpha(@accent_bg_color, 0.25), inset 0 0 0 1px @qs_grad_a; }
 scale highlight, progressbar progress { background-image: linear-gradient(90deg, @qs_grad_a, @qs_grad_b); }

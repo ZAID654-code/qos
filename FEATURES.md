@@ -1,4 +1,4 @@
-# QOS Beta 1.43 — 173 features
+# QOS Beta 1.44 — 176 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -214,3 +214,8 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Sun rays, twinkling stars, shooting stars, fog bands, wind-blown snow
 - Pick your lock-screen sky
 - Pick your Living wallpaper sky
+
+## 1.44 — Your colour everywhere
+- QOS apps follow your accent colour
+- Music takes the colour of the album
+- Window previews and peek on the taskbar

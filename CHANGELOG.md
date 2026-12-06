@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 1.44 — Your colour everywhere
+- Fixed: the weather and Do not Disturb pills could show up twice in the bar (after locking and unlocking). QOS now cleans up fully and never adds a second one.
+- Every QOS app follows your accent colour (Settings › Appearance › Accent color): selections, buttons, switches, sliders, Calculator, Clock, Drop.
+- QOS Calculator: soft accent operator keys and a glowing = key.
+- QOS Music: the player bar and play button take the colour of the album that is playing.
+- Taskbar previews: hover an app to see its windows on a dark rounded card, title under the picture, close button in the corner; hold to peek at a window.
+
 ## 1.43 — One style for every sky
 - Every sky is now a variant of the QOS rain you know: the same 3D capsule drops, puffy drop-shaded clouds and deep sky colours.
 - Sunny: a round 3D sun with breathing halo rings, no clouds. Clouds of every sky use the rain cloud, tinted for day, night, storm, grey or snow.

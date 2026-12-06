@@ -477,3 +477,10 @@
 .qos-wx-pill { color: #ffffff; font-weight: 600; font-size: 10pt; padding: 0 12px; margin: 8px 4px; min-height: 26px; border-radius: 999px;
   background-color: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.22); }
 .qos-wx-pill:hover { background-color: rgba(255,255,255,0.14); }
+
+/* 1.44 taskbar window previews: one dark rounded card per window, title under the picture, close button in the corner */
+#preview-menu { background-color: rgba(28, 34, 46, 0.96); border-radius: 18px; border: 1px solid rgba(255, 255, 255, 0.08); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); padding: 4px; }
+#preview-menu .preview-container { border-radius: 12px; }
+#preview-menu .preview-container:hover, #preview-menu .preview-container:focus { background-color: rgba(255, 255, 255, 0.08); }
+#preview-menu .preview-close-btn { background-color: rgba(255, 255, 255, 0.14); border-radius: 999px; color: white; }
+#preview-menu .preview-close-btn:hover { background-color: #ff5a5f; }

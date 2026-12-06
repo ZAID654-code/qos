@@ -197,6 +197,25 @@ def texture(path, size):
     return t
 
 
+def art_color(path):
+    """The album's own colour: the most vivid of a few averaged patches of the cover (None if it has none)."""
+    try:
+        pb = GdkPixbuf.Pixbuf.new_from_file_at_scale(path, 6, 6, False); px = pb.get_pixels(); n = pb.get_n_channels(); rs = pb.get_rowstride()
+        best, score = None, -1
+        for y in range(pb.get_height()):
+            for x in range(pb.get_width()):
+                r, g, b = px[y * rs + x * n: y * rs + x * n + 3]
+                mx, mn = max(r, g, b), min(r, g, b); sat = (mx - mn) / (mx or 1); val = mx / 255
+                sc = sat * (0.4 + val) * (0.3 if val < 0.18 else 1)
+                if sc > score: best, score = (r, g, b), sc
+        if not best: return None
+        r, g, b = best; mx = max(r, g, b) or 1
+        k = min(1.0, 200 / mx) if mx < 120 else 1.0   # lift very dark covers so the colour still shows
+        return tuple(min(255, int(c * k)) for c in (r, g, b))
+    except Exception:
+        return None
+
+
 def art_widget(song, size, cls='qm-art'):
     t = texture(song['art'], size) if song and song.get('art') else None
     if t:
@@ -869,8 +888,21 @@ class Win(Adw.ApplicationWindow):
         self.backdrop.set_visible(on and has)
         (self.main.add_css_class if on and has else self.main.remove_css_class)('qm-dark')
 
+    def _tint(self, rgb):
+        """The player bar and play button take the colour of the album that is playing."""
+        if not hasattr(self, '_tint_css'):
+            self._tint_css = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self._tint_css, 820)
+        if rgb:
+            r, g, b = rgb; c = f'rgb({r},{g},{b})'
+            css = (f'.qm-bar {{ background-image: linear-gradient(100deg, rgba({r},{g},{b},0.22), rgba({r},{g},{b},0.06) 60%, transparent); transition: background-image 600ms ease; }}'
+                   f'.qm-play {{ background-image: linear-gradient(160deg, shade({c}, 1.15), shade({c}, 0.85)); color: white; box-shadow: 0 6px 16px rgba({r},{g},{b},0.45); }}'
+                   f'.qm-row.playing, row.playing {{ box-shadow: inset 3px 0 rgba({r},{g},{b},0.9); }}')
+        else: css = ''
+        self._tint_css.load_from_string(css) if hasattr(self._tint_css, 'load_from_string') else self._tint_css.load_from_data(css.encode(), -1)
+
     def _now_ui(self, old):
         s = self.cur
+        self._tint(art_color(s['art']) if s.get('art') else None)
         if s.get('art'):
             t = texture(s['art'], 300)
             if t: self.backdrop.set_paintable(t)

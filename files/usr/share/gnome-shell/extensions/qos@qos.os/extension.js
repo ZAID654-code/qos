@@ -24,6 +24,12 @@ const LensEffect = GObject.registerClass(class QosLensEffect extends Clutter.Sha
 
 export default class QosExtension extends Extension {
     enable() {
+        // never two of the same pill: drop any left behind by an earlier run (lock/unlock re-enables extensions)
+        try {
+            const sweep = actor => { for (const c of actor?.get_children?.() ?? []) {
+                if (c.has_style_class_name?.('qos-wx-pill') || c.has_style_class_name?.('qos-dnd-pill')) c.destroy(); else if (c.get_n_children?.() && !c._delegate) sweep(c); } };
+            sweep(Main.panel._rightBox); sweep(Main.panel); for (const p of global.dashToPanel?.panels ?? []) sweep(p.panel ?? p);
+        } catch (e) { logError(e, 'QOS sweep'); }
         if (Main.layoutManager._startingUp)
             this._startId = Main.layoutManager.connect('startup-complete', () => Main.overview.hide());
         else
@@ -269,27 +275,29 @@ export default class QosExtension extends Extension {
     }
 
     disable() {
-        if (this._startId) Main.layoutManager.disconnect(this._startId);
-        if (this._poll) GLib.source_remove(this._poll);
-        if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId);
-        this._activity?.destroy(); this._activity = null;
-        for (const a of this._hidden ?? []) a.show(); this._hidden = null;
-        this._wxMon?.cancel(); this._wxMon = null; this._wx?.destroy(); this._wx = null;
-        if (this._stTick) { GLib.source_remove(this._stTick); this._stTick = 0; this._stSave?.(); }
-        if (this._clockId) { this._clockWc.disconnect(this._clockId); this._clockId = 0; Main.panel.statusArea.dateMenu?._clockDisplay && (Main.panel.statusArea.dateMenu._clockDisplay.text = this._clockWc.clock); }
-        if (this._dndId) { this._dndSettings.disconnect(this._dndId); this._dndId = 0; }
-        this._dnd?.destroy(); this._dnd = null; this._dndSettings = null;
-        Main.panel.statusArea.quickSettings?.remove_style_class_name('qos-status-pill');
-        if (this._monId) { this._mon.disconnect(this._monId); this._mon.cancel(); this._monId = 0; }
-        if (this._ctxId) { St.ThemeContext.get_for_stage(global.stage).disconnect(this._ctxId); this._ctxId = 0; }
-        for (const f of this._cssFiles ?? []) { try { this._loadedOn?.unload_stylesheet(f); } catch (_) {} }
-        this._loadedOn = null;
-        this._startId = this._poll = this._dtpId = 0;
-        this._clear();
-        for (const m of this._menus ?? []) {
-            for (const [o, id] of m.ids) { try { o.disconnect(id); } catch (_) {} }
-            try { m.bgm.destroy(); m.group.destroy(); } catch (_) {}
-        }
-        this._menus = [];
+        try { if (this._startId) Main.layoutManager.disconnect(this._startId); } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._poll) GLib.source_remove(this._poll); } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._dtpId && global.dashToPanel) global.dashToPanel.disconnect(this._dtpId); } catch (e) { logError(e, 'QOS disable'); }
+        try { this._activity?.destroy(); this._activity = null; } catch (e) { logError(e, 'QOS disable'); }
+        try { for (const a of this._hidden ?? []) a.show(); this._hidden = null; } catch (e) { logError(e, 'QOS disable'); }
+        try { this._wxMon?.cancel(); this._wxMon = null; this._wx?.destroy(); this._wx = null; } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._stTick) { GLib.source_remove(this._stTick); this._stTick = 0; this._stSave?.(); } } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._clockId) { this._clockWc.disconnect(this._clockId); this._clockId = 0; Main.panel.statusArea.dateMenu?._clockDisplay && (Main.panel.statusArea.dateMenu._clockDisplay.text = this._clockWc.clock); } } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._dndId) { this._dndSettings.disconnect(this._dndId); this._dndId = 0; } } catch (e) { logError(e, 'QOS disable'); }
+        try { this._dnd?.destroy(); this._dnd = null; this._dndSettings = null; } catch (e) { logError(e, 'QOS disable'); }
+        try { Main.panel.statusArea.quickSettings?.remove_style_class_name('qos-status-pill'); } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._monId) { this._mon.disconnect(this._monId); this._mon.cancel(); this._monId = 0; } } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._ctxId) { St.ThemeContext.get_for_stage(global.stage).disconnect(this._ctxId); this._ctxId = 0; } } catch (e) { logError(e, 'QOS disable'); }
+        try { for (const f of this._cssFiles ?? []) { try { this._loadedOn?.unload_stylesheet(f); } catch (_) {} } } catch (e) { logError(e, 'QOS disable'); }
+        try { this._loadedOn = null; } catch (e) { logError(e, 'QOS disable'); }
+        try { this._startId = this._poll = this._dtpId = 0; } catch (e) { logError(e, 'QOS disable'); }
+        try { this._clear(); } catch (e) { logError(e, 'QOS disable'); }
+        try {
+            for (const m of this._menus ?? []) {
+                for (const [o, id] of m.ids) { try { o.disconnect(id); } catch (_) {} }
+                try { m.bgm.destroy(); m.group.destroy(); } catch (_) {}
+            }
+        } catch (e) { logError(e, 'QOS disable'); }
+        try { this._menus = []; } catch (e) { logError(e, 'QOS disable'); }
     }
 }
