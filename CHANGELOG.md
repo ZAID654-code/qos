@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.43 — One style for every sky
+- Every sky is now a variant of the QOS rain you know: the same 3D capsule drops, puffy drop-shaded clouds and deep sky colours.
+- Sunny: a round 3D sun with breathing halo rings, no clouds. Clouds of every sky use the rain cloud, tinted for day, night, storm, grey or snow.
+- Snow and hail are 3D balls shaded like the raindrops, in three depths (far ones out of focus); a blizzard blows them sideways.
+- Fog is long soft lying-down capsules sliding past in layers.
+
 ## 1.42 — Every weather
 - 20 animated skies instead of 8, with real intensity: Sunny (no clouds, turning sun rays), Clear night (twinkling stars, shooting stars),
   Partly cloudy, Cloudy, Very cloudy, Fog (drifting fog bands), Drizzle, Light rain, Rain, Heavy rain, Thunder showers, Thunderstorm,

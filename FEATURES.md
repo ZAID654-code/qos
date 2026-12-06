@@ -1,4 +1,4 @@
-# QOS Beta 1.42 — 173 features
+# QOS Beta 1.43 — 173 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 

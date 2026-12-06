@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 1.42** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 1.43** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -23,7 +23,7 @@ or updates it: `qos-switch-update` (or `bash install.sh` from the repo). `bash u
 - `files/usr/share/gnome-shell/extensions/` — shell side (GJS, ES modules):
   - `qos-launcher@qos.os` — launcher, quick answers (`_quick`), clipboard history, right-click app menu,
     D-Bus `os.qos.Launcher.Open(query)` at `/os/qos/Launcher` (used by Super+V / Super+.).
-  - `qos-motion@qos.os` — lock screen (layouts, `rain.js` weather sky: `SCENES`, `skyKind(code, night)`, `PRESET` per scene; QOS Weather mirrors it in `PRESET`/`kind_of`; preview with `QOS_SKY=blizzard qos-weather`), Living wallpaper (`~/.config/qos/living.json`), unlock animation, effects.
+  - `qos-motion@qos.os` — lock screen (layouts, `rain.js` weather sky: `SCENES`, `skyKind(code, night)`, `PRESET` per scene — every scene is a variant of the rain style (capsule drops, puffy clouds via `puff()`, 3D `ball()` for snow/hail); Zaid wants it that way, keep it; QOS Weather mirrors it in `PRESET`/`kind_of`; preview with `QOS_SKY=blizzard qos-weather`), Living wallpaper (`~/.config/qos/living.json`), unlock animation, effects.
   - `qos@qos.os` — bar pills (song, weather, Do not Disturb), short clock, Screen Time counter (`~/.local/share/qos/screentime.json`).
   - `qos-style@qos.os` — all shell CSS (quick settings, notifications, lock, bar). `qos-light` class = light mode.
 - Settings pages live in `qos-appearance`: `SECTIONS` (sidebar order), `INNER` (pages opened from inside another),
@@ -42,8 +42,8 @@ or updates it: `qos-switch-update` (or `bash install.sh` from the repo). `bash u
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 1.42 the next must be **bigger**: 1.43, … or **2.0**. "1.2" would look *older* than
-1.42 and nobody would get it.
+`update.sh` uses `sort -V`, so after 1.43 the next must be **bigger**: 1.44, … or **2.0**. "1.2" would look *older* than
+1.43 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.
