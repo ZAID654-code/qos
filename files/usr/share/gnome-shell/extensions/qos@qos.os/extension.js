@@ -30,6 +30,44 @@ export default class QosExtension extends Extension {
                 if (c.has_style_class_name?.('qos-wx-pill') || c.has_style_class_name?.('qos-dnd-pill')) c.destroy(); else if (c.get_n_children?.() && !c._delegate) sweep(c); } };
             sweep(Main.panel._rightBox); sweep(Main.panel); for (const p of global.dashToPanel?.panels ?? []) sweep(p.panel ?? p);
         } catch (e) { logError(e, 'QOS sweep'); }
+        // Screenshot actions: a new screenshot offers "Copy text" (reads the words in it, English + Arabic) and "Send to phone"
+        try {
+            const pics = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_PICTURES) ?? GLib.build_filenamev([GLib.get_home_dir(), 'Pictures']);
+            const dir = Gio.File.new_for_path(GLib.build_filenamev([pics, 'Screenshots']));
+            try { dir.make_directory_with_parents(null); } catch (_e) {}
+            this._shotMon = dir.monitor_directory(Gio.FileMonitorFlags.WATCH_MOVES, null);
+            this._shotMon.connect('changed', (_m, f, _o, ev) => {
+                if (ev !== Gio.FileMonitorEvent.CHANGES_DONE_HINT && ev !== Gio.FileMonitorEvent.MOVED_IN) return;
+                const path = f.get_path(); if (!/\.png$/i.test(path ?? '') || this._lastShot === path) return;
+                this._lastShot = path;
+                const flag = GLib.build_filenamev([GLib.get_user_runtime_dir(), 'qos-ocr-next']);
+                if (GLib.file_test(flag, GLib.FileTest.EXISTS)) { try { Gio.File.new_for_path(flag).delete(null); } catch (_e) {} this._ocr(path); return; }
+                const acts = (GLib.find_program_in_path('tesseract') ? ['--action=ocr=Copy text'] : []).concat(['--action=phone=Send to phone']);
+                try {
+                    const p = Gio.Subprocess.new(['notify-send', '-a', 'Screenshot', '-i', 'camera-photo-symbolic', '--wait', ...acts, 'Screenshot saved', 'Copy the text in it, or send it to your phone'],
+                        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+                    p.communicate_utf8_async(null, null, (pp, r) => {
+                        let out = ''; try { [, out] = pp.communicate_utf8_finish(r); } catch (_e) {}
+                        out = (out ?? '').trim();
+                        if (out === 'phone') Gio.Subprocess.new(['qos-drop', '--phone', path], Gio.SubprocessFlags.NONE);
+                        if (out === 'ocr') this._ocr(path);
+                    });
+                } catch (e) { logError(e, 'QOS screenshot'); }
+            });
+        } catch (e) { logError(e, 'QOS screenshot watch'); }
+        // Reopen closed app: remember the last apps you closed (the launcher's "reopen")
+        try {
+            this._closed = [];
+            this._wmId = global.window_manager.connect('destroy', (_wm, actor) => {
+                try {
+                    const w = actor.meta_window, app = Shell.WindowTracker.get_default().get_window_app(w);
+                    if (!app || w.get_window_type() !== Meta.WindowType.NORMAL || app.get_n_windows() > 1) return;
+                    const id = app.get_id(); if (!id || id.startsWith('window:')) return;
+                    this._closed = [id, ...this._closed.filter(x => x !== id)].slice(0, 5);
+                    GLib.file_set_contents(GLib.build_filenamev([GLib.get_user_runtime_dir(), 'qos-closed.json']), JSON.stringify(this._closed));
+                } catch (_e) {}
+            });
+        } catch (e) { logError(e, 'QOS reopen'); }
         // Game & movie mode: while an app is full screen, notifications wait quietly (QOS Settings › Notifications)
         try {
             const nset = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'});
@@ -285,7 +323,23 @@ export default class QosExtension extends Extension {
         this._glass = [];
     }
 
+    _ocr(path) {
+        const run = langs => {
+            const p = Gio.Subprocess.new(['tesseract', path, '-', '-l', langs], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
+            p.communicate_utf8_async(null, null, (pp, r) => {
+                let out = ''; try { [, out] = pp.communicate_utf8_finish(r); } catch (_e) {}
+                out = (out ?? '').replace(/\f/g, '').trim();
+                if (!out && langs !== 'eng') { run('eng'); return; }
+                if (out) { St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, out); Main.notify('Text copied', out.length > 90 ? out.slice(0, 90) + '…' : out); }
+                else Main.notify('No text found', 'There were no words QOS could read in that screenshot');
+            });
+        };
+        try { run('eng+ara'); } catch (e) { logError(e, 'QOS ocr'); }
+    }
+
     disable() {
+        try { this._shotMon?.cancel(); this._shotMon = null; } catch (e) { logError(e, 'QOS disable'); }
+        try { if (this._wmId) global.window_manager.disconnect(this._wmId); this._wmId = 0; } catch (e) { logError(e, 'QOS disable'); }
         try { if (this._fsId) global.display.disconnect(this._fsId); this._fsId = 0; if (this._fsQuiet) { this._fsNset.set_boolean('show-banners', true); this._fsQuiet = false; } } catch (e) { logError(e, 'QOS disable'); }
         try { if (this._startId) Main.layoutManager.disconnect(this._startId); } catch (e) { logError(e, 'QOS disable'); }
         try { if (this._poll) GLib.source_remove(this._poll); } catch (e) { logError(e, 'QOS disable'); }

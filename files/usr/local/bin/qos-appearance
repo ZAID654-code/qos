@@ -997,9 +997,10 @@ class Win(Adw.ApplicationWindow):
             ('weather', 'Weather', 'The live QOS sky with the next hours', 'weather-few-clouds-symbolic'),
             ('upnext', 'Up next', 'Your next events and today\'s tasks', 'x-office-calendar-symbolic'),
             ('music', 'Now playing', 'What\'s playing in any app, with play/pause (hides when nothing plays)', 'audio-x-generic-symbolic'),
-            ('pc', 'This PC', 'CPU, memory, battery and disk', 'utilities-system-monitor-symbolic')]
+            ('pc', 'This PC', 'CPU, memory, battery and disk', 'utilities-system-monitor-symbolic'),
+            ('note', 'Sticky note', 'Your pinned QOS Note (or the newest) as a yellow note', 'accessories-text-editor-symbolic')]
         def get():
-            d = {'widgets': [k for k, *_ in ALL], 'side': 'right', 'sky': True}
+            d = {'widgets': [k for k, *_ in ALL if k != 'note'], 'side': 'right', 'sky': True}
             try: d.update(json.load(open(WP)))
             except Exception: pass
             return d

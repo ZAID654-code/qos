@@ -97,7 +97,7 @@ export default class QosWidgets extends Extension {
     _build() {
         this.box = new St.BoxLayout({style_class: 'qos-widgets', ...VBOX, reactive: true});
         this._parts = {};
-        const mk = {clock: () => this._clock(), weather: () => this._weather(), upnext: () => this._upnext(), music: () => this._music(), pc: () => this._pc()};
+        const mk = {note: () => this._note(), clock: () => this._clock(), weather: () => this._weather(), upnext: () => this._upnext(), music: () => this._music(), pc: () => this._pc()};
         for (const k of this._conf.widgets ?? []) if (mk[k]) { const a = mk[k](); a.reactive = true; a.track_hover = true; this.box.add_child(a); }
         Main.layoutManager._backgroundGroup.add_child(this.box);
         this._place = () => {
@@ -116,13 +116,13 @@ export default class QosWidgets extends Extension {
             c.opacity = 0; c.translation_y = 20;
             c.ease({opacity: 255, translation_y: 0, delay: 250 + i * 110, duration: 650, mode: Clutter.AnimationMode.EASE_OUT_QUINT});
         });
-        this._tick(); this._sys(); this._weatherShow(); this._upnextShow(); this._musicWatch();
+        this._tick(); this._sys(); this._weatherShow(); this._upnextShow(); this._musicWatch(); this._noteShow();
         this._btimers = [];
         const every = (s, fn) => this._btimers.push(GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, s, () => { try { fn(); } catch (e) { logError(e, 'QOS widgets'); } return GLib.SOURCE_CONTINUE; }));
         const busy = () => Main.sessionMode.isLocked || global.display.get_focus_window()?.is_fullscreen?.();
         every(5, () => this._tick());
         every(6, () => { if (!busy()) this._sys(); });
-        every(60, () => { if (!busy()) this._upnextShow(); });
+        every(60, () => { if (!busy()) { this._upnextShow(); this._noteShow(); } });
         every(1800, () => this._weatherFetch());
         if (!read(WXFILE) || GLib.get_real_time() / 1e6 - (Gio.File.new_for_path(WXFILE).query_info('time::modified', 0, null).get_attribute_uint64('time::modified')) > 1800) this._weatherFetch();
         GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._place(); return GLib.SOURCE_REMOVE; });
@@ -317,6 +317,30 @@ export default class QosWidgets extends Extension {
         refresh();
     }
 
+    // ---------- sticky note: your pinned QOS Note (or the newest one) on the desktop
+    _note() {
+        const c = this._card(null, () => this._open('os.qos.Notes.desktop')); c.add_style_class_name('qos-w-note');
+        this._noteTitle = label('qos-w-ev'); this._noteBody = label('qos-w-notebody'); this._noteBody.clutter_text.line_wrap = true;
+        c.add_child(this._noteTitle); c.add_child(this._noteBody);
+        return c;
+    }
+
+    _noteShow() {
+        if (!this._noteTitle) return;
+        const dir = GLib.build_filenamev([GLib.get_user_data_dir(), 'qos-notes']); let best = null;
+        try {
+            const en = Gio.File.new_for_path(dir).enumerate_children('standard::name', 0, null);
+            for (let i = en.next_file(null); i; i = en.next_file(null)) {
+                if (!i.get_name().endsWith('.json')) continue;
+                const n = readJson(GLib.build_filenamev([dir, i.get_name()]), null); if (!n || n.trashed) continue;
+                if (!best || (!!n.pinned > !!best.pinned) || (!!n.pinned === !!best.pinned && (n.edited ?? 0) > (best.edited ?? 0))) best = n;
+            }
+        } catch (_e) {}
+        if (!best) { this._noteTitle.text = '📝  Notes'; this._noteBody.text = 'Pin a note in QOS Notes and it sits here.'; return; }
+        const text = (best.runs ?? []).map(r => r[0]).join('').trim().split('\n').filter(l => l.trim()).slice(0, 7).join('\n');
+        this._noteTitle.text = `${best.emoji ?? '📝'}  ${best.title || 'Note'}`; this._noteBody.text = text.length > 320 ? text.slice(0, 320) + '…' : text;
+    }
+
     // ---------- this PC
     _pc() {
         const c = this._card('THIS PC', () => this._open('os.qos.Monitor.desktop', 'org.gnome.SystemMonitor.desktop'));
@@ -363,7 +387,7 @@ export default class QosWidgets extends Extension {
         try { if (this._musicSub) Gio.DBus.session.signal_unsubscribe(this._musicSub); if (this._musicSub2) Gio.DBus.session.signal_unsubscribe(this._musicSub2); } catch (_e) {}
         this._musicSub = this._musicSub2 = 0;
         this.box?.destroy(); this.box = null;
-        this._time = this._temp = this._nextBox = this._musicCard = this._cpu = this._skyHost = null; this._skyKind = null;
+        this._time = this._temp = this._nextBox = this._musicCard = this._cpu = this._skyHost = this._noteTitle = null; this._skyKind = null;
     }
 
     disable() {

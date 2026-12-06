@@ -1,0 +1,19 @@
+#!/bin/bash
+# QOS Focus sounds (c) 2026 Zaid. Soft background noise to focus or sleep: qos-noise [rain|brown|pink|white|off]
+# Made live by GStreamer (nothing to download). Runs again with the same name = off.
+PID="${XDG_RUNTIME_DIR:-/tmp}/qos-noise.pid"; KIND="${1:-rain}"
+running(){ [ -f "$PID" ] && kill -0 "$(cat "$PID")" 2>/dev/null; }
+if running; then
+  OLD=$(cat "$PID.kind" 2>/dev/null); kill "$(cat "$PID")" 2>/dev/null; rm -f "$PID" "$PID.kind"
+  if [ "$KIND" = off ] || [ "$KIND" = "$OLD" ]; then notify-send -a QOS -i audio-speakers-symbolic "Focus sound off" "" 2>/dev/null; exit 0; fi
+fi
+[ "$KIND" = off ] && exit 0
+case "$KIND" in
+  brown) SRC="audiotestsrc wave=red-noise volume=0.35"; NAME="Brown noise";;
+  pink)  SRC="audiotestsrc wave=pink-noise volume=0.18"; NAME="Pink noise";;
+  white) SRC="audiotestsrc wave=white-noise volume=0.08"; NAME="White noise";;
+  *)     SRC="audiotestsrc wave=pink-noise volume=0.32 ! audiocheblimit mode=low-pass cutoff=2600 poles=4"; NAME="Rain"; KIND=rain;;
+esac
+setsid gst-launch-1.0 -q $SRC ! audioconvert ! autoaudiosink >/dev/null 2>&1 &
+echo $! > "$PID"; echo "$KIND" > "$PID.kind"
+notify-send -a QOS -i audio-speakers-symbolic "Focus sound: $NAME" "Type \"noise\" again (or \"noise off\") to stop" 2>/dev/null

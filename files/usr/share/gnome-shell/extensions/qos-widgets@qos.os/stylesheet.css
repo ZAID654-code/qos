@@ -61,3 +61,6 @@
 .qos-w-art { border-radius: 14px; color: rgba(255, 255, 255, 0.85); background-color: rgba(255, 255, 255, 0.14); padding: 6px; }
 .qos-w-fill { background-color: #ffffff; }
 .qos-w-bar { background-color: rgba(255, 255, 255, 0.18); }
+.qos-widget.qos-w-note { background-gradient-start: rgba(255, 226, 120, 0.88); background-gradient-end: rgba(255, 205, 90, 0.88); border-color: rgba(255, 255, 255, 0.5); spacing: 6px; }
+.qos-w-note .qos-w-ev { color: #3b2f05; font-size: 12pt; }
+.qos-w-notebody { color: rgba(59, 47, 5, 0.85); font-size: 10.5pt; }

@@ -82,6 +82,22 @@ const ACTIONS = [
         spawn(['sh', '-c', `if nmcli device wifi hotspot ssid "QOS-$(hostname | cut -c1-12)" password ${pw} >/dev/null 2>&1; then notify-send -a QOS -i network-wireless-hotspot-symbolic "Hotspot on: QOS-$(hostname | cut -c1-12)" "Password: ${pw} · type 'hotspot off' to stop"; else notify-send -a QOS "Hotspot didn't start" "Your Wi-Fi card may not support it while connected — try with a cable"; fi`]);
     }},
     {k: ['hotspot off', 'stop hotspot'], t: 'Turn the hotspot off', i: 'network-wireless-offline-symbolic', run: () => spawn(['nmcli', 'connection', 'down', 'Hotspot'])},
+    {k: ['copy text', 'ocr', 'text from screen', 'read text', 'copy text from screen'], t: 'Copy text from the screen — pick an area', i: 'edit-select-all-symbolic', run: () => {
+        GLib.file_set_contents(GLib.build_filenamev([GLib.get_user_runtime_dir(), 'qos-ocr-next']), '1');
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => { try { Main.screenshotUI.open(); } catch (_e) { spawn(['gnome-screenshot', '-a']); } return GLib.SOURCE_REMOVE; });
+    }},
+    {k: ['reopen', 'reopen app', 'undo close', 'reopen closed app', 'oops'], t: 'Reopen the app you just closed', i: 'edit-undo-symbolic', run: () => {
+        try {
+            const l = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_runtime_dir(), 'qos-closed.json']))[1]));
+            const app = l.map(id => Shell.AppSystem.get_default().lookup_app(id)).find(a => a && a.get_n_windows() === 0);
+            if (app) app.activate(); else Main.notify('Nothing to reopen', 'Close an app first');
+        } catch (_e) { Main.notify('Nothing to reopen', 'Close an app first'); }
+    }},
+    {k: ['noise', 'rain sound', 'focus sound', 'rain sounds', 'sleep sound'], t: 'Focus sound: soft rain (on / off)', i: 'audio-speakers-symbolic', run: () => spawn(['qos-noise', 'rain'])},
+    {k: ['brown noise'], t: 'Focus sound: brown noise (on / off)', i: 'audio-speakers-symbolic', run: () => spawn(['qos-noise', 'brown'])},
+    {k: ['white noise'], t: 'Focus sound: white noise (on / off)', i: 'audio-speakers-symbolic', run: () => spawn(['qos-noise', 'white'])},
+    {k: ['pink noise'], t: 'Focus sound: pink noise (on / off)', i: 'audio-speakers-symbolic', run: () => spawn(['qos-noise', 'pink'])},
+    {k: ['noise off', 'stop noise', 'stop sound'], t: 'Focus sound off', i: 'audio-volume-muted-symbolic', run: () => spawn(['qos-noise', 'off'])},
     {k: ['lock', 'lock screen'], t: 'Lock the screen', i: 'system-lock-screen-symbolic', run: () => Main.screenShield?.lock(true)},
     {k: ['dnd', 'do not disturb', 'focus', 'silence'], t: 'Do not Disturb on / off', i: 'notifications-disabled-symbolic', run: () => {
         const n = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}); n.set_boolean('show-banners', !n.get_boolean('show-banners')); }},
@@ -551,6 +567,22 @@ class Launcher {
         if ((m_ = /^(?:ts|epoch|timestamp)\s+(\d{9,13})$/.exec(low))) {
             answered = true; const d = new Date(m_[1].length > 10 ? +m_[1] : +m_[1] * 1000);
             copyRow('preferences-system-time-symbolic', d.toLocaleString(), `Unix ${m_[1]} · your time`);
+        }
+        // "recent": the files you opened or saved last (any app)
+        if (/^(recent|recent files|last files|what did i save)$/.test(low)) {
+            answered = true;
+            try {
+                const x = new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_data_dir(), 'recently-used.xbel']))[1]);
+                const items = [...x.matchAll(/<bookmark href="(file:[^"]+)"[^>]*modified="([^"]+)"/g)].map(m => [m[1], m[2]]).sort((a, b) => b[1].localeCompare(a[1]));
+                let n = 0;
+                for (const [uri] of items) {
+                    const f = Gio.File.new_for_uri(uri); if (!f.query_exists(null)) continue;
+                    const path = f.get_path(); if (!path) continue;
+                    row('document-open-recent-symbolic', GLib.path_get_basename(path), GLib.path_get_dirname(path).replace(GLib.get_home_dir(), '~'), () => { this.close(); Gio.AppInfo.launch_default_for_uri(uri, null); });
+                    if (++n >= 6) break;
+                }
+                if (!n) row('document-open-recent-symbolic', 'No recent files yet', '', () => {}, true);
+            } catch (_e) { row('document-open-recent-symbolic', 'No recent files yet', '', () => {}, true); }
         }
         // "qr <link or text>": a QR code to scan with your phone's camera (needs qrencode)
         if ((m_ = /^qr\s+(.+)$/i.exec(raw.trim())) && GLib.find_program_in_path('qrencode')) {

@@ -1,5 +1,14 @@
 # QOS changelog
 
+## 3.9 — Things other systems don't do
+1. **Screenshot → Copy text:** every screenshot pops up "Copy text" — QOS reads the words in it (English and Arabic) and puts them on your clipboard. Works on photos of homework, error messages, videos, anything.
+2. **Screenshot → Send to phone:** the same pop-up opens Phone link with that screenshot ready for your iPhone.
+3. **`copy text` in the launcher:** pick any area of the screen and its text is copied straight away (no file to deal with).
+4. **`reopen` / `oops`:** closed an app by mistake? It comes back.
+5. **Focus sounds:** type `noise` for soft rain, or `brown noise`, `pink noise`, `white noise` — made live on your PC, nothing to download; type it again to stop.
+6. **`recent`:** the last 6 files you opened or saved in any app, one click to open.
+7. **Sticky note widget:** your pinned QOS Note sits on the desktop as a yellow note (QOS Settings › Widgets › Sticky note).
+
 ## 3.8 — Widgets 2 (big desktop update)
 The desktop widgets are rebuilt from scratch and switched ON (turn them off or change them in **QOS Settings › Widgets**).
 1. **Weather widget with the live QOS sky** — the same moving sky as QOS Weather and the Living wallpaper (rain falls, snow drifts, stars twinkle), with rounded glass corners.
