@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.45 — QOS Weather joins the rain
+- QOS Weather's sky is now the QOS rain style too, the same 20 skies as the lock screen: capsule drops, puffy clouds, 3D sun, snowballs, hail, fog capsules, lightning that fades out.
+- Every shape is painted once; each frame only places them, so it stays light.
+- The moon is a real crescent now (the bite is cut out, no dark disc on the glow).
+- Day and night follow the real sunrise and sunset of your place, not just 6 am / 6 pm (lock screen, Living wallpaper, QOS Weather).
+
 ## 1.44 — Your colour everywhere
 - Fixed: the weather and Do not Disturb pills could show up twice in the bar (after locking and unlocking). QOS now cleans up fully and never adds a second one.
 - Every QOS app follows your accent colour (Settings › Appearance › Accent color): selections, buttons, switches, sliders, Calculator, Clock, Drop.

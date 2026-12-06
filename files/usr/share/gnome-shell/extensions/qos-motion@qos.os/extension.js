@@ -12,7 +12,7 @@ import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
-import {RainSky, skyKind} from './rain.js';
+import {RainSky, skyKind, isNight} from './rain.js';
 
 const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick, with a small overshoot
 const SETTLE = Clutter.AnimationMode.EASE_OUT_QUINT;  // for things that should glide to rest
@@ -225,7 +225,7 @@ export default class QosMotion extends Extension {
                 else if (bgMode === 'weather') {
                     try {
                         const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
-                        const c = +(w.current_condition?.[0]?.weatherCode ?? 113), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
+                        const c = +(w.current_condition?.[0]?.weatherCode ?? 113), night = isNight(w);
                         kind = skyKind(c, night);
                     } catch (_e) { kind = 'rain'; }
                 }
@@ -910,7 +910,7 @@ export default class QosMotion extends Extension {
             try { const pick = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])).sky; if (pick && pick !== 'auto') return pick; } catch (_e) {}
             try {
                 const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
-                const c = +(w.current_condition?.[0]?.weatherCode ?? 113), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
+                const c = +(w.current_condition?.[0]?.weatherCode ?? 113), night = isNight(w);
                 return skyKind(c, night);
             } catch (_e) { return new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'clear-night' : 'clear-day'; }
         };

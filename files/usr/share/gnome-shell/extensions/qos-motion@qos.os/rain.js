@@ -39,6 +39,15 @@ export const SCENES = [['clear-day', 'Sunny'], ['clear-night', 'Clear night'], [
     ['storm-light', 'Thunder showers'], ['storm', 'Thunderstorm'], ['sleet', 'Sleet'], ['hail', 'Hail'],
     ['snow-light', 'Light snow'], ['snow', 'Snow'], ['snow-heavy', 'Heavy snow'], ['blizzard', 'Blizzard']];
 
+// night = after the real sunset and before the real sunrise (from the weather file), not just 6 pm–6 am
+export function isNight(w) {
+    const now = new Date(), mins = now.getHours() * 60 + now.getMinutes();
+    const parse = t => { const m = /(\d+):(\d+)\s*(AM|PM)/i.exec(t ?? ''); if (!m) return null; let h = +m[1] % 12; if (m[3].toUpperCase() === 'PM') h += 12; return h * 60 + +m[2]; };
+    const a = w?.weather?.[0]?.astronomy?.[0], rise = parse(a?.sunrise), set = parse(a?.sunset);
+    if (rise === null || set === null) return mins < 360 || mins >= 1080;
+    return mins < rise || mins >= set;
+}
+
 // wttr.in / WWO weather code → scene, with the real intensity
 export function skyKind(code, night) {
     const c = +code || 113, has = (...l) => l.includes(c);
@@ -125,8 +134,9 @@ export const RainSky = GObject.registerClass(class QosRainSky extends St.Widget 
                 const glow = new Cairo.RadialGradient(mx, my, 0, mx, my, rr * 5);
                 glow.addColorStopRGBA(0, 1, 1, 1, 0.40); glow.addColorStopRGBA(1, 1, 1, 1, 0);
                 cr.setSource(glow); cr.arc(mx, my, rr * 5, 0, 2 * Math.PI); cr.fill();
-                cr.setSourceRGBA(0.97, 0.97, 1, 0.97); cr.arc(mx, my, rr, 0, 2 * Math.PI); cr.fill();
-                cr.setSourceRGBA(...SKY[0], 0.92); cr.arc(mx + rr * 0.45, my - rr * 0.25, rr * 0.88, 0, 2 * Math.PI); cr.fill();
+                cr.pushGroup(); cr.setSourceRGBA(0.97, 0.97, 1, 0.97); cr.arc(mx, my, rr, 0, 2 * Math.PI); cr.fill();   // real crescent: bite cut out
+                cr.setOperator(Cairo.Operator.CLEAR); cr.arc(mx + rr * 0.45, my - rr * 0.25, rr * 0.88, 0, 2 * Math.PI); cr.fill();
+                cr.setOperator(Cairo.Operator.OVER); cr.popGroupToSource(); cr.paint();
             }
             if (P.sun) {      // warm sun glow
                 const sx = w * 0.82, sy = h * 0.18;

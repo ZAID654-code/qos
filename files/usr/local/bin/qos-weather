@@ -35,17 +35,17 @@ window.qos-weather { background: #3a5fd0; }
 .wx-scroll undershoot, .wx-scroll overshoot { background: none; }
 '''
 
-SKY = {  # top, bottom colours of the sky
-    'clear-day': ((0.31, 0.56, 0.93), (0.62, 0.79, 0.98)), 'partly-day': ((0.33, 0.57, 0.90), (0.64, 0.79, 0.96)),
-    'clear-night': ((0.20, 0.33, 0.78), (0.42, 0.58, 0.91)), 'partly-night': ((0.19, 0.30, 0.68), (0.40, 0.54, 0.86)),
-    'cloud': ((0.42, 0.55, 0.74), (0.70, 0.78, 0.88)), 'cloud-night': ((0.20, 0.27, 0.48), (0.38, 0.46, 0.66)),
-    'overcast': ((0.48, 0.52, 0.58), (0.66, 0.69, 0.74)), 'fog': ((0.62, 0.65, 0.70), (0.80, 0.82, 0.85)),
-    'drizzle': ((0.52, 0.60, 0.70), (0.74, 0.79, 0.86)), 'rain-light': ((0.48, 0.56, 0.67), (0.72, 0.77, 0.85)),
-    'rain': ((0.44, 0.52, 0.64), (0.70, 0.76, 0.84)), 'rain-heavy': ((0.33, 0.40, 0.51), (0.58, 0.64, 0.73)),
-    'storm-light': ((0.34, 0.40, 0.51), (0.64, 0.70, 0.79)), 'storm': ((0.30, 0.36, 0.47), (0.62, 0.68, 0.78)),
-    'sleet': ((0.50, 0.57, 0.67), (0.74, 0.79, 0.86)), 'hail': ((0.36, 0.42, 0.52), (0.64, 0.69, 0.77)),
-    'snow-light': ((0.60, 0.69, 0.82), (0.82, 0.87, 0.93)), 'snow': ((0.62, 0.68, 0.76), (0.82, 0.85, 0.90)),
-    'snow-heavy': ((0.62, 0.66, 0.72), (0.80, 0.82, 0.86)), 'blizzard': ((0.72, 0.75, 0.79), (0.88, 0.89, 0.91)),
+SKY = {  # top, bottom colours of the sky — the same skies as the QOS lock screen rain
+    'rain': ((0.11, 0.24, 0.40), (0.07, 0.15, 0.28)), 'storm': ((0.09, 0.15, 0.27), (0.15, 0.22, 0.34)),
+    'snow': ((0.22, 0.34, 0.52), (0.40, 0.52, 0.70)), 'snow-light': ((0.22, 0.38, 0.62), (0.42, 0.57, 0.78)),
+    'snow-heavy': ((0.24, 0.32, 0.46), (0.42, 0.50, 0.63)), 'blizzard': ((0.34, 0.42, 0.54), (0.55, 0.62, 0.72)),
+    'clear-night': ((0.17, 0.29, 0.74), (0.40, 0.56, 0.90)), 'partly-night': ((0.16, 0.26, 0.64), (0.38, 0.52, 0.84)),
+    'clear-day': ((0.30, 0.55, 0.93), (0.62, 0.79, 0.98)), 'partly-day': ((0.32, 0.56, 0.90), (0.64, 0.79, 0.96)),
+    'cloud': ((0.27, 0.46, 0.78), (0.50, 0.66, 0.90)), 'cloud-night': ((0.12, 0.20, 0.42), (0.26, 0.35, 0.58)),
+    'overcast': ((0.26, 0.34, 0.47), (0.42, 0.50, 0.63)), 'fog': ((0.36, 0.44, 0.56), (0.58, 0.64, 0.73)),
+    'drizzle': ((0.28, 0.40, 0.54), (0.19, 0.29, 0.42)), 'rain-light': ((0.18, 0.31, 0.47), (0.11, 0.21, 0.34)),
+    'rain-heavy': ((0.07, 0.14, 0.25), (0.05, 0.10, 0.19)), 'storm-light': ((0.10, 0.17, 0.30), (0.16, 0.23, 0.35)),
+    'sleet': ((0.27, 0.36, 0.49), (0.44, 0.52, 0.63)), 'hail': ((0.14, 0.20, 0.31), (0.30, 0.36, 0.46)),
 }
 BASE = {'partly-day': 'cloud', 'partly-night': 'cloud-night', 'overcast': 'cloud', 'drizzle': 'rain', 'rain-light': 'rain', 'rain-heavy': 'rain',
         'storm-light': 'storm', 'sleet': 'snow', 'hail': 'storm', 'snow-light': 'snow', 'snow-heavy': 'snow', 'blizzard': 'snow'}
@@ -60,18 +60,38 @@ ICONS = {k: _ICONS.get(k) or _ICONS[BASE.get(k, 'clear-day')] for k in SKY}
 
 # how much of everything each sky gets (same scenes as the lock screen and Living wallpaper)
 # rain: (far, mid, near streaks, speed) · snow: (flakes, size, speed, wind)
+# every sky is a variant of the QOS rain (same numbers as the lock screen's rain.js)
+# rain: (far, mid, near drops, drop size, speed, streaks) · snow: (far, mid, near balls, speed, wind)
 PRESET = {
-    'clear-day': {'sun': 1}, 'clear-night': {'moon': 1, 'twinkle': 1},
-    'partly-day': {'sun': 1, 'clouds': 3}, 'partly-night': {'moon': 1, 'twinkle': 1, 'clouds': 3},
-    'cloud': {'clouds': 8}, 'cloud-night': {'clouds': 8, 'stars': 1}, 'overcast': {'clouds': 14, 'grey': 1}, 'fog': {'clouds': 9, 'fog': 5},
-    'drizzle': {'clouds': 6, 'rain': (70, 25, 0, 0.7)}, 'rain-light': {'clouds': 7, 'rain': (110, 60, 20, 0.85)},
-    'rain': {'clouds': 9, 'rain': (160, 110, 60, 1.0)}, 'rain-heavy': {'clouds': 11, 'dark': 1, 'rain': (260, 190, 120, 1.35)},
-    'storm-light': {'clouds': 10, 'dark': 1, 'rain': (150, 100, 50, 1.05), 'bolt': (7, 9)},
-    'storm': {'clouds': 11, 'dark': 1, 'rain': (240, 170, 100, 1.3), 'bolt': (3, 6)},
-    'sleet': {'clouds': 8, 'rain': (90, 50, 15, 0.95), 'snow': (140, 0.6, 2.2, 0.3)}, 'hail': {'clouds': 10, 'dark': 1, 'hail': 170, 'rain': (60, 30, 0, 1.1)},
-    'snow-light': {'clouds': 5, 'snow': (140, 0.75, 0.7, 0)}, 'snow': {'clouds': 6, 'snow': (420, 1, 1, 0)},
-    'snow-heavy': {'clouds': 8, 'grey': 1, 'snow': (700, 1.25, 1.25, 0.15)}, 'blizzard': {'clouds': 8, 'grey': 1, 'snow': (760, 1.05, 2.2, 1.7)},
+    'clear-day': {'sun': 1, 'tone': 'day'}, 'clear-night': {'moon': 1, 'stars': 1, 'twinkle': 1, 'tone': 'night'},
+    'partly-day': {'sun': 1, 'puffs': 3, 'tone': 'day'}, 'partly-night': {'moon': 1, 'stars': 1, 'twinkle': 1, 'puffs': 3, 'tone': 'night'},
+    'cloud': {'puffs': 7, 'tone': 'day', 'hidden_sun': 1}, 'cloud-night': {'puffs': 7, 'tone': 'night', 'stars': 1},
+    'overcast': {'puffs': 13, 'tone': 'grey', 'big': 1}, 'fog': {'puffs': 5, 'tone': 'grey', 'fog': 6},
+    'drizzle': {'rain': (12, 7, 0, 0.5, 0.7, 8), 'puffs': 3}, 'rain-light': {'rain': (16, 10, 4, 0.72, 0.85, 14), 'puffs': 4},
+    'rain': {'rain': (20, 15, 11, 1, 1, 26), 'puffs': 5, 'stars': 1}, 'rain-heavy': {'rain': (34, 26, 18, 1.08, 1.4, 64), 'puffs': 7, 'tone': 'storm'},
+    'storm-light': {'rain': (18, 12, 8, 0.9, 1.05, 24), 'puffs': 6, 'tone': 'storm', 'bolt': (7, 9)},
+    'storm': {'rain': (30, 22, 16, 1.05, 1.35, 56), 'puffs': 7, 'tone': 'storm', 'bolt': (2.5, 6)},
+    'sleet': {'rain': (12, 8, 3, 0.62, 0.95, 16), 'puffs': 4, 'snow': (8, 10, 0, 2.2, 0.3)},
+    'hail': {'rain': (0, 0, 0, 1, 1.2, 14), 'puffs': 6, 'tone': 'storm', 'hail': 70},
+    'snow-light': {'puffs': 4, 'tone': 'snow', 'snow': (12, 7, 3, 0.8, 0)}, 'snow': {'puffs': 5, 'tone': 'snow', 'snow': (24, 16, 8, 1, 0)},
+    'snow-heavy': {'puffs': 7, 'tone': 'snow', 'snow': (40, 28, 15, 1.2, 0.15)}, 'blizzard': {'puffs': 7, 'tone': 'snow', 'snow': (46, 32, 18, 1.9, 1.6)},
 }
+TONE = {'rain': ((0.62, 0.77, 0.91), (0.48, 0.65, 0.84)), 'storm': ((0.45, 0.56, 0.68), (0.35, 0.47, 0.61)),
+        'day': ((0.97, 0.98, 1.0), (0.80, 0.88, 0.97)), 'night': ((0.42, 0.52, 0.80), (0.30, 0.39, 0.66)),
+        'grey': ((0.78, 0.82, 0.89), (0.62, 0.68, 0.78)), 'snow': ((0.93, 0.95, 0.99), (0.76, 0.82, 0.91))}
+
+
+def is_night(d):
+    """After the real sunset and before the real sunrise of that place (falls back to 6 pm–6 am)."""
+    t = time.localtime(); mins = t.tm_hour * 60 + t.tm_min
+    def parse(x):
+        try:
+            hm, ap = x.split(); h, m = map(int, hm.split(':')); return (h % 12 + (12 if ap.upper() == 'PM' else 0)) * 60 + m
+        except Exception: return None
+    try: a = d['weather'][0]['astronomy'][0]; rise, sset = parse(a['sunrise']), parse(a['sunset'])
+    except Exception: rise = sset = None
+    if rise is None or sset is None: return mins < 360 or mins >= 1080
+    return mins < rise or mins >= sset
 
 
 def kind_of(code, night):
@@ -95,28 +115,26 @@ def kind_of(code, night):
     return 'clear-night' if night else 'clear-day'
 
 
-def soft_cloud(w, h, dark, seed):
-    """A painted cloud: drawn small then scaled up, so its edges come out soft like the reference."""
-    k = 4; sw, sh = max(8, int(w / k)), max(8, int(h / k))
-    sf = cairo.ImageSurface(cairo.FORMAT_ARGB32, sw, sh); c = cairo.Context(sf)
-    rnd = random.Random(seed)
-    base = dark if isinstance(dark, tuple) else (0.30, 0.36, 0.48) if dark else (0.86, 0.91, 0.99)
-    for i in range(26):   # many overlapping soft puffs, wider than tall, so the cloud reads as one painted shape
-        r = sh * (0.14 + rnd.random() * 0.16)
-        x = 1.7 * r + rnd.random() * max(1, sw - 3.4 * r)                 # keep every puff inside the picture (no cut edges)
-        y = min(sh - r - 1, max(r + 1, sh * (0.45 + rnd.random() * 0.25 - 0.18 * math.sin(math.pi * (x / sw)))))
-        g = cairo.RadialGradient(x, y - r * 0.2, 0, x, y, r)
-        top = tuple(min(1, v + (0.06 if not dark else 0.04)) for v in base)
-        g.add_color_stop_rgba(0, *top, 0.55 if not dark else 0.7); g.add_color_stop_rgba(0.7, *base, 0.35 if not dark else 0.5); g.add_color_stop_rgba(1, *base, 0)
-        c.save(); c.translate(x, y); c.scale(1.6, 1.0); c.translate(-x, -y)
-        c.set_source(g); c.arc(x, y, r, 0, 2 * math.pi); c.fill(); c.restore()
-    return sf, k
+ANG = -0.92                                   # the rain's slant, like "/"
+VX, VY = -math.cos(ANG) * 0.42, 1.0
+
+
+def _sprite(w, h, paint):
+    sf = cairo.ImageSurface(cairo.FORMAT_ARGB32, max(1, int(math.ceil(w))), max(1, int(math.ceil(h)))); paint(cairo.Context(sf), sf.get_width(), sf.get_height())
+    return sf
+
+
+def _pill(c, L, Wd, cx, cy):
+    R = Wd / 2; c.new_path()
+    c.arc(cx - L / 2 + R, cy, R, math.pi / 2, 3 * math.pi / 2); c.arc(cx + L / 2 - R, cy, R, -math.pi / 2, math.pi / 2); c.close_path()
 
 
 class Sky(Gtk.DrawingArea):
+    """The QOS rain, as a weather sky: every shape is painted once into a small picture; each frame only places them."""
     def __init__(self):
         super().__init__(hexpand=True, vexpand=True)
-        self.kind = os.environ.get('QOS_SKY') or 'clear-day'; self.t0 = time.monotonic(); self._cache = None; self._bolt = None; self._next_bolt = 3.0; self._flash = 0
+        self.kind = os.environ.get('QOS_SKY') or 'clear-day'; self.t0 = time.monotonic(); self._cache = None
+        self._bolt = None; self._next_bolt = 3.0; self._flash = 0
         self.set_draw_func(self.draw)
         self.add_tick_callback(lambda w, clk: (self.get_mapped() and self.queue_draw(), GLib.SOURCE_CONTINUE)[1])
 
@@ -125,48 +143,116 @@ class Sky(Gtk.DrawingArea):
         if kind != self.kind: self.kind = kind; self._cache = None
 
     def _build(self, W, H):
-        rnd = random.Random(11); k = self.kind if self.kind in PRESET else 'clear-day'; P = PRESET[k]; out = {'W': W, 'H': H, 'P': P}
-        bg = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(bg)   # the still part of the sky, painted once
-        top, bot = SKY.get(k, SKY['clear-day'])
-        g = cairo.LinearGradient(0, 0, 0, H); g.add_color_stop_rgb(0, *top); g.add_color_stop_rgb(1, *bot); c.set_source(g); c.paint()
-        if P.get('moon') or P.get('stars'):
-            for _ in range(140 if P.get('moon') else 60):
-                c.set_source_rgba(1, 1, 1, 0.25 + rnd.random() * 0.6); c.arc(rnd.random() * W, rnd.random() * H * 0.8, 0.6 + rnd.random() * 1.1, 0, 2 * math.pi); c.fill()
+        r = random.Random(7).random; k = self.kind if self.kind in PRESET else 'rain'; P = PRESET[k]
+        U = min(W, H) / 1000 * 1.25; out = {'W': W, 'H': H, 'P': P, 'movers': [], 'twinkle': [], 'flakes': [], 'streaks': []}
+        top, bot = SKY.get(k, SKY['rain'])
+        bg = cairo.ImageSurface(cairo.FORMAT_RGB24, W, H); c = cairo.Context(bg)
+        g = cairo.LinearGradient(0, 0, W * 0.3, H); g.add_color_stop_rgb(0, *top); g.add_color_stop_rgb(1, *bot); c.set_source(g); c.paint()
+        rs = random.Random(3).random
+        if P.get('stars'):
+            for _ in range(130):
+                c.set_source_rgba(0.85, 0.92, 1, 0.12 + rs() * 0.45); c.arc(rs() * W, rs() * H * (0.85 if P.get('moon') else 1), 0.6 + rs() * 1.2, 0, 2 * math.pi); c.fill()
         if P.get('moon'):
-            mx, my = W * 0.84, H * 0.22
-            rg = cairo.RadialGradient(mx, my, 0, mx, my, 70); rg.add_color_stop_rgba(0, 1, 1, 1, 0.45); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
-            c.set_source(rg); c.arc(mx, my, 70, 0, 2 * math.pi); c.fill()
-            c.set_source_rgba(0.96, 0.97, 1, 0.95); c.arc(mx, my, 16, 0, 2 * math.pi); c.fill()
-            c.set_source_rgba(*top, 0.9); c.arc(mx + 7, my - 4, 14, 0, 2 * math.pi); c.fill()
-        if P.get('sun') or k == 'cloud':
-            sx, sy = W * 0.84, H * 0.2
-            rg = cairo.RadialGradient(sx, sy, 0, sx, sy, W * 0.4); rg.add_color_stop_rgba(0, 1, 0.97, 0.85, 0.6 if P.get('sun') else 0.3); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
-            c.set_source(rg); c.paint()
+            mx, my, rr = W * 0.82, H * 0.2, 30 * U
+            rg = cairo.RadialGradient(mx, my, 0, mx, my, rr * 5); rg.add_color_stop_rgba(0, 1, 1, 1, 0.4); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
+            c.set_source(rg); c.arc(mx, my, rr * 5, 0, 2 * math.pi); c.fill()
+            c.push_group(); c.set_source_rgba(0.97, 0.97, 1, 0.97); c.arc(mx, my, rr, 0, 2 * math.pi); c.fill()   # a real crescent: the bite is cut out
+            c.set_operator(cairo.OPERATOR_CLEAR); c.arc(mx + rr * 0.45, my - rr * 0.25, rr * 0.88, 0, 2 * math.pi); c.fill()
+            c.set_operator(cairo.OPERATOR_OVER); c.pop_group_to_source(); c.paint()
+        if P.get('sun') or P.get('hidden_sun'):
+            sx, sy = W * 0.8, H * 0.2
+            rg = cairo.RadialGradient(sx, sy, 0, sx, sy, W * (0.45 if P.get('sun') else 0.3))
+            rg.add_color_stop_rgba(0, 1, 0.96, 0.82, 0.45 if P.get('sun') else 0.35); rg.add_color_stop_rgba(1, 1, 1, 1, 0); c.set_source(rg); c.paint()
+        if P.get('sun'):   # a round 3D sun shaded like the drops, sitting on soft rings
+            R, sx, sy = 70 * U, W * 0.8, H * 0.2
+            for kk, a in ((3.4, 0.07), (2.5, 0.10), (1.75, 0.14)):
+                c.set_source_rgba(1, 0.95, 0.78, a); c.arc(sx, sy, R * kk, 0, 2 * math.pi); c.fill()
+            c.set_source_rgba(0.98, 0.70, 0.30, 0.9); c.arc(sx + R * 0.06, sy + R * 0.12, R, 0, 2 * math.pi); c.fill()
+            lg = cairo.LinearGradient(0, sy - R, 0, sy + R); lg.add_color_stop_rgba(0, 1, 0.94, 0.62, 1); lg.add_color_stop_rgba(1, 1, 0.80, 0.38, 1)
+            c.set_source(lg); c.arc(sx, sy, R, 0, 2 * math.pi); c.fill()
+            c.new_path(); c.arc(sx, sy, R * 0.72, 1.08 * math.pi, 1.42 * math.pi); c.set_line_width(R * 0.13); c.set_line_cap(cairo.LINE_CAP_ROUND)
+            c.set_source_rgba(1, 1, 1, 0.45); c.stroke()
         out['bg'] = bg
-        if P.get('sun'):   # soft rays, turned a little every frame
-            D = int(min(W, H) * 0.7); rs = cairo.ImageSurface(cairo.FORMAT_ARGB32, D, D); rc = cairo.Context(rs); rc.translate(D / 2, D / 2)
-            for i in range(14):
-                rc.save(); rc.rotate(i * math.pi / 7); lg = cairo.LinearGradient(0, 0, D / 2, 0)
-                lg.add_color_stop_rgba(0, 1, 0.97, 0.8, 0.32); lg.add_color_stop_rgba(1, 1, 0.97, 0.8, 0)
-                rc.set_source(lg); rc.move_to(0, -D * 0.035); rc.line_to(D / 2, -D * 0.006); rc.line_to(D / 2, D * 0.006); rc.line_to(0, D * 0.035); rc.fill(); rc.restore()
-            out['rays'] = (rs, D)
-        out['stars'] = [(rnd.random() * W, rnd.random() * H * 0.7, 0.6 + rnd.random() * 1.6, rnd.random() * 6, 1.2 + rnd.random() * 1.8) for _ in range(18)] if P.get('twinkle') else []
-        tone = (0.70, 0.73, 0.79) if P.get('grey') else None
-        clouds = []
-        for i in range(P.get('clouds', 0)):
-            w = W * (0.45 + rnd.random() * 0.45); h = w * (0.32 + rnd.random() * 0.12)
-            sf, sc = soft_cloud(w, h, tone or (P.get('dark') and rnd.random() < 0.7) or (k.endswith('night')), i * 7 + 3)
-            y = ((0.32 + 0.3 * (i % 2)) + rnd.random() * 0.12 if (P.get('sun') or P.get('moon')) else rnd.random() * (0.8 if P.get('grey') else 0.45)) * H
-            sp = (6 + rnd.random() * 14) * (1 + 3 * (P.get('snow') or (0, 0, 0, 0))[3])
-            clouds.append((sf, sc, rnd.random() * (W + w) - w, y, w, sp))
-        out['clouds'] = clouds
-        out['fog'] = [(rnd.random() * W, (0.3 + i / max(1, P.get('fog', 1)) * 0.65) * H, H * (0.14 + rnd.random() * 0.1), (1 if i % 2 else -1) * (8 + rnd.random() * 10)) for i in range(P.get('fog', 0))]
-        rp = P.get('rain'); out['rspeed'] = rp[3] if rp else 1
-        # rain streaks: three depths (far: short and faint, near: long and bright), nearly vertical
-        out['drops'] = [(rnd.random(), rnd.random(), d) for d in (0, 1, 2) for _ in range(rp[d])] if rp else []
-        sn = P.get('snow'); out['snowp'] = sn
-        out['flakes'] = [(rnd.random(), rnd.random(), rnd.random(), rnd.random() * 6) for _ in range(sn[0])] if sn else []
-        out['hail'] = [(rnd.random(), rnd.random(), rnd.random()) for _ in range(P.get('hail', 0))]
+        add = lambda sf, x0, y0, vx, vy: out['movers'].append((sf, x0, y0, vx, vy))
+        if P.get('twinkle'):
+            out['twinkle'] = [(r() * W, r() * H * 0.7, (3 + r() * 4) * max(1, U), 0.6 + r() * 1.6, r() * 6) for _ in range(18)]
+        rp = P.get('rain')
+        if rp:
+            far, mid, near, scale, speed, streaks = rp
+            for _ in range(streaks):
+                L = 160 * U * (0.5 + r()) * (0.6 + 0.4 * speed); sp = (0.35 + r() * 0.3) * H * speed
+                out['streaks'].append((r() * 1.4 * W, r() * H, math.cos(ANG) * L, math.sin(ANG) * L, VX * sp, VY * sp))
+
+            def drop(sc, alpha, far_):
+                L = 300 * U * sc * (0.55 + r() * 0.6); Wd = 92 * U * sc * (0.8 + r() * 0.3); box = L * 1.25 + Wd
+                def paint(cr, w, h):
+                    cr.translate(w / 2, h / 2); cr.rotate(ANG)
+                    if far_:
+                        for grow, kk in ((1.22, 0.22), (1.1, 0.32), (1.0, 0.42)):
+                            cr.save(); cr.scale(grow, grow); _pill(cr, L, Wd, 0, 0); cr.restore(); cr.set_source_rgba(0.55, 0.70, 0.86, alpha * kk); cr.fill()
+                        return
+                    _pill(cr, L, Wd, Wd * 0.08, Wd * 0.16); cr.set_source_rgba(0.36, 0.52, 0.72, alpha * 0.95); cr.fill()
+                    _pill(cr, L, Wd, 0, 0); lg = cairo.LinearGradient(0, -Wd / 2, 0, Wd / 2)
+                    lg.add_color_stop_rgba(0, 0.64, 0.78, 0.91, alpha); lg.add_color_stop_rgba(1, 0.52, 0.68, 0.85, alpha); cr.set_source(lg); cr.fill()
+                    R = Wd / 2; cr.new_path(); cr.arc(-L / 2 + R * 1.2, -R * 0.35, R * 0.38, math.pi, 1.5 * math.pi); cr.line_to(L / 2 - R * 1.4, -R * 0.73)
+                    cr.set_line_width(R * 0.18); cr.set_source_rgba(1, 1, 1, 0.18 * alpha); cr.stroke()
+                return _sprite(box, box, paint), box
+
+            def layer(n, sc, alpha, sp0, far_):
+                for i in range(n):
+                    sf, box = drop(sc * scale, alpha, far_); sp = sp0 * speed * (0.8 + r() * 0.5) * H
+                    add(sf, ((i + 0.15 + r() * 0.7) / n) * 1.5 * W - box / 2, ((((i * 0.618) % 1) + r() * 0.2) % 1) * 1.35 * H - box, VX * sp, VY * sp)
+        if rp: layer(rp[0], 0.45, 0.30, 0.05, True)
+        tone = TONE[P.get('tone', 'rain')]
+        def puff(s_, alpha):
+            def paint(cr, pw, ph):
+                ox, oy = s_ * 0.95, ph * 0.55
+                def shape(dx0, dy0):
+                    cr.new_path()
+                    for dx, dy, rr in ((0, 0, 0.62), (0.55, -0.28, 0.5), (1.05, 0.05, 0.55), (0.45, 0.25, 0.55), (-0.45, 0.2, 0.42)):
+                        cr.new_sub_path(); cr.arc(ox + dx * s_ + dx0, oy + dy * s_ + dy0, rr * s_, 0, 2 * math.pi)
+                shape(s_ * 0.04, s_ * 0.09); cr.set_source_rgba(*(v * 0.82 for v in tone[1]), alpha * 0.55); cr.fill()
+                shape(0, 0); lg = cairo.LinearGradient(0, 0, 0, ph); lg.add_color_stop_rgba(0, *tone[0], alpha); lg.add_color_stop_rgba(1, *tone[1], alpha * 0.88)
+                cr.set_source(lg); cr.fill()
+                cr.new_path(); cr.arc(ox, oy, 0.48 * s_, 1.1 * math.pi, 1.45 * math.pi); cr.set_line_width(s_ * 0.06); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                cr.set_source_rgba(1, 1, 1, 0.22 * alpha); cr.stroke()
+            return _sprite(s_ * 2.9, s_ * 1.9, paint)
+        nP = P.get('puffs', 0); wind = (P.get('snow') or (0, 0, 0, 0, 0))[4] * 0.02 + (0.004 if rp else 0)
+        for i in range(nP):
+            s_ = 95 * U * (0.5 + r() * 0.45) * (1.6 if P.get('big') else 1 if rp else 1.3)
+            y = ((0.08 + (i % 2) * 0.32 + r() * 0.12) if (P.get('sun') or P.get('moon')) else (((i * 0.618) % 1) * 0.85 - 0.08 + r() * 0.1) if P.get('big') else 0.05 + ((i * 0.37) % 1) * 0.75) * H
+            add(puff(s_, 0.95 if P.get('big') else 0.85), ((i + r() * 0.6) / nP) * 1.3 * W, y, (-1 if rp else 1) * (0.004 + r() * 0.006 + wind) * W * (rp[4] if rp else 1), 0)
+        if rp: layer(rp[1], 0.72, 0.55, 0.08, False); layer(rp[2], 1.0, 0.92, 0.12, False)
+        for i in range(P.get('fog', 0)):   # fog: long soft lying-down capsules
+            L = W * (0.7 + r() * 0.6); Wd = H * (0.07 + r() * 0.06); far_ = i % 2 == 0
+            def paint(cr, pw, ph, L=L, Wd=Wd, far_=far_):
+                for grow, kk in (((1.5, 0.05), (1.25, 0.07), (1.0, 0.09)) if far_ else ((1.3, 0.06), (1.12, 0.09), (1.0, 0.16))):
+                    cr.save(); cr.translate(pw / 2, ph / 2); cr.scale(1, grow); _pill(cr, L, Wd, 0, 0); cr.restore(); cr.set_source_rgba(0.86, 0.90, 0.96, kk); cr.fill()
+            add(_sprite(L + Wd * 2, Wd * 3, paint), r() * W - L / 2, (0.15 + i / P['fog'] * 0.8) * H, (1 if i % 2 else -1) * (0.006 + r() * 0.008) * W, 0)
+
+        def ball(R, cols, alpha, far_):
+            def paint(cr, w, h):
+                cx, cy = w / 2, h / 2
+                if far_:
+                    for grow, kk in ((1.3, 0.22), (1.12, 0.32), (1.0, 0.42)): cr.set_source_rgba(*cols[1], alpha * kk); cr.arc(cx, cy, R * grow, 0, 2 * math.pi); cr.fill()
+                    return
+                cr.set_source_rgba(*cols[2], alpha * 0.95); cr.arc(cx + R * 0.08, cy + R * 0.16, R, 0, 2 * math.pi); cr.fill()
+                lg = cairo.LinearGradient(0, cy - R, 0, cy + R); lg.add_color_stop_rgba(0, *cols[0], alpha); lg.add_color_stop_rgba(1, *cols[1], alpha)
+                cr.set_source(lg); cr.arc(cx, cy, R, 0, 2 * math.pi); cr.fill()
+                cr.new_path(); cr.arc(cx, cy, R * 0.66, 1.08 * math.pi, 1.45 * math.pi); cr.set_line_width(R * 0.16); cr.set_line_cap(cairo.LINE_CAP_ROUND)
+                cr.set_source_rgba(1, 1, 1, 0.5 * alpha); cr.stroke()
+            return _sprite(R * 3, R * 3, paint)
+        SNOWC = ((1, 1, 1), (0.84, 0.90, 0.98), (0.62, 0.72, 0.86)); ICEC = ((0.95, 0.98, 1), (0.70, 0.82, 0.95), (0.45, 0.58, 0.76))
+        for i in range(P.get('hail', 0)):
+            R = (7 + r() * 7) * U; far_ = i % 3 == 0; sp = (0.55 if far_ else 0.85 + r() * 0.4) * H
+            add(ball(R, ICEC, 0.6 if far_ else 0.95, far_), r() * W, r() * H, -0.08 * sp, sp)
+        sn = P.get('snow')
+        if sn:
+            for n, R0, alpha, sp0, far_ in ((sn[0], 7, 0.55, 0.05, True), (sn[1], 12, 0.85, 0.08, False), (sn[2], 19, 0.97, 0.12, False)):
+                for _ in range(n):
+                    R = R0 * U * (0.75 + r() * 0.5) * (0.6 if rp else 1)
+                    out['flakes'].append((ball(R, SNOWC, alpha, far_), r() * W, r() * H, sp0 * H * sn[3] * (0.8 + r() * 0.4), (10 + r() * 26) * U / (1 + sn[4]),
+                                          r() * 6, 0.4 + r() * 0.8, sn[4] * sp0 * 0.9 * W, R * 3))
         return out
 
     def _bolt_path(self, W, H):
@@ -180,57 +266,37 @@ class Sky(Gtk.DrawingArea):
         if not self._cache or self._cache['W'] != W or self._cache['H'] != H: self._cache = self._build(W, H)
         C = self._cache; t = time.monotonic() - self.t0; P = C['P']
         cr.set_source_surface(C['bg'], 0, 0); cr.paint()
-        if 'rays' in C:   # the sun: slowly turning rays and a breathing disc
-            rs, D = C['rays']; sx, sy = W * 0.84, H * 0.2
-            cr.save(); cr.translate(sx, sy); cr.rotate(t * 0.06); cr.set_source_surface(rs, -D / 2, -D / 2); cr.paint(); cr.restore()
-            R = min(W, H) * 0.055 * (1 + 0.035 * math.sin(t * 0.9))
-            rg = cairo.RadialGradient(sx, sy, 0, sx, sy, R * 1.8)
-            rg.add_color_stop_rgba(0, 1, 1, 0.96, 1); rg.add_color_stop_rgba(0.55, 1, 0.97, 0.78, 1); rg.add_color_stop_rgba(0.62, 1, 0.92, 0.6, 0.5); rg.add_color_stop_rgba(1, 1, 0.92, 0.6, 0)
-            cr.set_source(rg); cr.arc(sx, sy, R * 1.8, 0, 2 * math.pi); cr.fill()
-        for x, y, fr, ph, sz in C['stars']:   # twinkle
-            a = 0.2 + 0.8 * (0.5 + 0.5 * math.sin(t * fr + ph)) ** 2
-            rg = cairo.RadialGradient(x, y, 0, x, y, sz * 3); rg.add_color_stop_rgba(0, 1, 1, 1, a); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
-            cr.set_source(rg); cr.arc(x, y, sz * 3, 0, 2 * math.pi); cr.fill()
-        for sf, sc, x0, y, w, sp in C['clouds']:   # soft clouds drift to the right
-            x = (x0 + t * sp) % (W + w) - w
-            cr.save(); cr.translate(x, y); cr.scale(sc, sc); cr.set_source_surface(sf, 0, 0); cr.get_source().set_filter(cairo.FILTER_GOOD); cr.paint(); cr.restore()
-        for x0, y, h, sp in C['fog']:   # fog bands sliding past
-            x = (x0 + t * sp) % W
-            for xx in (x - W, x):
-                lg = cairo.LinearGradient(0, y - h / 2, 0, y + h / 2)
-                lg.add_color_stop_rgba(0, 0.93, 0.94, 0.96, 0); lg.add_color_stop_rgba(0.5, 0.93, 0.94, 0.96, 0.35); lg.add_color_stop_rgba(1, 0.93, 0.94, 0.96, 0)
-                cr.set_source(lg); cr.rectangle(xx, y - h / 2, W, h); cr.fill()
-        if C['drops']:
-            cr.set_line_cap(cairo.LINE_CAP_ROUND); k = C['rspeed']
-            for d, (alpha, length, speed, width) in enumerate(((0.35, 10, 700, 1.0), (0.6, 16, 1000, 1.3), (0.85, 24, 1400, 1.7))):
-                cr.set_source_rgba(1, 1, 1, alpha); cr.set_line_width(width * (0.7 + 0.3 * k)); L = length * k; sl = 0.08 + 0.08 * k
-                for x, y, dd in C['drops']:
-                    if dd != d: continue
-                    yy = (y * (H + 60) + t * speed * k) % (H + 60) - 30; xx = (x * (W + 80) - yy * sl) % (W + 80) - 40
-                    cr.move_to(xx, yy); cr.line_to(xx - L * sl, yy + L)
-                cr.stroke()
-        for x, y, s in C['hail']:   # icy pellets, fast and nearly straight
-            yy = (y * (H + 20) + t * (500 + s * 500)) % (H + 20) - 10; xx = (x * W - yy * 0.05) % W; r = 1.6 + s * 2.4
-            rg = cairo.RadialGradient(xx - r * 0.3, yy - r * 0.3, 0, xx, yy, r); rg.add_color_stop_rgba(0, 1, 1, 1, 1); rg.add_color_stop_rgba(1, 0.8, 0.88, 1, 0.5)
-            cr.set_source(rg); cr.arc(xx, yy, r, 0, 2 * math.pi); cr.fill()
-        if C['flakes']:
-            n, size, speed, wind = C['snowp']
-            for x, y, s, p in C['flakes']:
-                depth = 0.6 + s
-                yy = (y * (H + 20) + t * (25 + s * 55) * speed) % (H + 20) - 10
-                xx = (x * W + t * wind * 60 * depth + math.sin(t * (0.5 + s) + p) * (8 + s * 18) / (1 + wind)) % W
-                cr.set_source_rgba(1, 1, 1, 0.55 + 0.45 * s); cr.arc(xx, yy, (0.8 + s * 2.2) * size, 0, 2 * math.pi); cr.fill()
-        if P.get('bolt'):   # lightning: a jagged bolt and a flash every few seconds
+        for x, y, sz, fr, ph in C['twinkle']:
+            a = 0.25 + 0.75 * (0.5 + 0.5 * math.sin(t * fr + ph)) ** 2
+            rg = cairo.RadialGradient(x, y, 0, x, y, sz); rg.add_color_stop_rgba(0, 1, 1, 1, a); rg.add_color_stop_rgba(0.25, 0.9, 0.95, 1, a * 0.6); rg.add_color_stop_rgba(1, 0.9, 0.95, 1, 0)
+            cr.set_source(rg); cr.arc(x, y, sz, 0, 2 * math.pi); cr.fill()
+        if C['streaks']:
+            cr.set_line_width(max(1, 1.2 * min(W, H) / 800)); cr.set_line_cap(cairo.LINE_CAP_ROUND); cr.set_source_rgba(0.75, 0.86, 1, 0.18)
+            for x0, y0, dx, dy, vx, vy in C['streaks']:
+                spanX, spanY = W * 1.5 + 200, H + 200
+                x = ((x0 + vx * t + 100) % spanX + spanX) % spanX - 100; y = ((y0 + vy * t + 100) % spanY) - 100
+                cr.move_to(x, y); cr.line_to(x + dx, y + dy)
+            cr.stroke()
+        for sf, x0, y0, vx, vy in C['movers']:
+            w, h = sf.get_width(), sf.get_height(); spanX, spanY = W + w * 2 + W * 0.5, H + h * 2
+            x = ((x0 + vx * t + w) % spanX + spanX) % spanX - w
+            y = ((y0 + vy * t + h) % spanY + spanY) % spanY - h if vy else y0
+            cr.set_source_surface(sf, x, y); cr.paint()
+        for sf, x0, y0, sp, sw, ph, fr, wind, pad in C['flakes']:
+            span, spanY = W + pad, H + pad
+            x = ((x0 + wind * t + math.sin(t * fr + ph) * sw) % span + span) % span - pad; y = (y0 + sp * t) % spanY - pad
+            cr.set_source_surface(sf, x, y); cr.paint()
+        if P.get('bolt'):   # lightning: a jagged bolt and a flash
             if t > self._next_bolt:
                 self._bolt = (self._bolt_path(W, H), t); self._flash = 1.0; self._next_bolt = t + P['bolt'][0] + random.random() * P['bolt'][1]
-            if self._bolt and t - self._bolt[1] < 0.22:
-                pts = self._bolt[0]
-                for lw, a in ((9, 0.18), (4, 0.4), (1.8, 1.0)):
-                    cr.set_line_width(lw); cr.set_source_rgba(1, 1, 1, a); cr.move_to(*pts[0])
+            if self._bolt and t - self._bolt[1] < 0.38:
+                fade = 1 - (t - self._bolt[1]) / 0.38; pts = self._bolt[0]
+                for lw, a in ((10, 0.15), (4.5, 0.4), (2, 1.0)):
+                    cr.set_line_width(lw); cr.set_source_rgba(1, 1, 1, a * fade); cr.move_to(*pts[0])
                     for p in pts[1:]: cr.line_to(*p)
                     cr.stroke()
             if self._flash > 0.02:
-                cr.set_source_rgba(1, 1, 1, self._flash * 0.35); cr.paint(); self._flash *= 0.86
+                cr.set_source_rgba(1, 1, 1, self._flash * 0.35); cr.paint(); self._flash *= 0.88
 
 
 class Hourly(Gtk.DrawingArea):
@@ -387,7 +453,7 @@ class Win(Adw.ApplicationWindow):
         cur = d['current_condition'][0]; w0 = d['weather'][0]
         area = (d.get('nearest_area') or [{}])[0]
         self.place.set_label((area.get('areaName') or [{'value': ''}])[0]['value'])
-        hour = time.localtime().tm_hour; night = hour < 6 or hour >= 18
+        hour = time.localtime().tm_hour; night = is_night(d)
         kind = kind_of(cur.get('weatherCode'), night); self.sky.set_kind(kind)
         self.feels.set_label(f"Feels like {cur['FeelsLikeC']}°"); self.temp.set_label(f"{cur['temp_C']}°")
         self.cond.set_label(f"{cur['weatherDesc'][0]['value'].strip()} {EMOJI.get(kind, '')}")

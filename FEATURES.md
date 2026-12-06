@@ -1,4 +1,4 @@
-# QOS Beta 1.44 — 176 features
+# QOS Beta 1.45 — 178 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -219,3 +219,7 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - QOS apps follow your accent colour
 - Music takes the colour of the album
 - Window previews and peek on the taskbar
+
+## 1.45
+- QOS Weather uses the QOS rain style for all 20 skies
+- Night and day follow the real sunrise and sunset
