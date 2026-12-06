@@ -30,7 +30,7 @@
 **Under the hood**
 19. Notifications from QOS Auto can't crash it any more.
 20. Phone link only shows pictures from Pictures and Pictures/Screenshots — nothing else on the PC.
-21. Phone link clipboard is read only when the page asks.
+21. Phone link shares the PC clipboard only while Phone link is running (Stop ends it).
 22. All new switches default OFF except Quiet while full screen.
 
 ## 3.6 — 10 more launcher answers
