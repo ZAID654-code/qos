@@ -1,7 +1,7 @@
 {
   "uuid": "qos-widgets@qos.os",
   "name": "QOS Widgets",
-  "description": "Glass widgets on the desktop: clock and date, live weather, CPU, memory and battery.",
+  "description": "Widgets 2: clock, weather with the live QOS sky, up next (calendar + tasks), now playing, this PC.",
   "shell-version": ["46", "47", "48", "49", "50", "51"],
   "url": "https://github.com/ZAID654-code/qos"
 }

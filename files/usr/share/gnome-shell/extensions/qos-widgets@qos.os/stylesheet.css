@@ -29,3 +29,35 @@
 /* depth: lit top edge, deep shadow, lifts further on hover */
 .qos-widget { border-top-color: rgba(255,255,255,0.32); border-bottom-color: rgba(0,0,0,0.25); box-shadow: 0 14px 36px rgba(4,8,16,0.28); }
 .qos-widget:hover { box-shadow: 0 20px 48px rgba(4,8,16,0.38); }
+
+/* ---------- Widgets 2 (3.8): sky glass like QOS Weather ---------- */
+.qos-widgets { spacing: 16px; }
+.qos-widget {
+  background-gradient-direction: vertical;
+  background-gradient-start: rgba(92, 140, 220, 0.42);
+  background-gradient-end: rgba(40, 70, 140, 0.48);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-top-color: rgba(255, 255, 255, 0.45);
+  border-radius: 26px;
+  box-shadow: 0 16px 40px rgba(6, 14, 34, 0.30);
+}
+.qos-widget.qos-w-sky { padding: 0; background-gradient-start: rgba(0,0,0,0); background-gradient-end: rgba(0,0,0,0); background-color: rgba(60, 110, 200, 0.6); border-width: 0; box-shadow: none; }
+.qos-w-shade { background-gradient-direction: vertical; background-gradient-start: rgba(0, 10, 30, 0.05); background-gradient-end: rgba(0, 10, 30, 0.38); }
+.qos-w-place { font-size: 11pt; font-weight: 700; color: rgba(255, 255, 255, 0.92); }
+.qos-w-sky .qos-w-temp { font-size: 40pt; font-weight: 300; color: #ffffff; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.qos-w-sky .qos-w-wicon { icon-size: 30px; }
+.qos-w-sky .qos-w-cond, .qos-w-sky .qos-w-small { text-shadow: 0 1px 4px rgba(0, 0, 0, 0.3); }
+.qos-w-hours { spacing: 4px; padding-top: 6px; }
+.qos-w-hour { spacing: 3px; }
+.qos-w-htemp { font-size: 10.5pt; font-weight: 700; color: #ffffff; }
+.qos-w-ev { font-size: 11.5pt; font-weight: 700; color: #ffffff; }
+.qos-w-dot { width: 10px; height: 10px; border-radius: 999px; background-color: #3b82f6; }
+.qos-w-dot.c-green { background-color: #22c55e; } .qos-w-dot.c-orange { background-color: #f97316; } .qos-w-dot.c-pink { background-color: #ec4899; }
+.qos-w-dot.c-purple { background-color: #8b5cf6; } .qos-w-dot.c-red { background-color: #ef4444; }
+.qos-w-chip { background-color: rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 6px 12px; color: #ffffff; font-size: 10pt; font-weight: 600; }
+.qos-w-chip:hover { background-color: rgba(255, 255, 255, 0.26); }
+.qos-w-btn { background-color: rgba(255, 255, 255, 0.16); border-radius: 999px; padding: 7px; color: #ffffff; }
+.qos-w-btn:hover { background-color: rgba(255, 255, 255, 0.3); }
+.qos-w-art { border-radius: 14px; color: rgba(255, 255, 255, 0.85); background-color: rgba(255, 255, 255, 0.14); padding: 6px; }
+.qos-w-fill { background-color: #ffffff; }
+.qos-w-bar { background-color: rgba(255, 255, 255, 0.18); }

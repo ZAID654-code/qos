@@ -1,5 +1,20 @@
 # QOS changelog
 
+## 3.8 — Widgets 2 (big desktop update)
+The desktop widgets are rebuilt from scratch and switched ON (turn them off or change them in **QOS Settings › Widgets**).
+1. **Weather widget with the live QOS sky** — the same moving sky as QOS Weather and the Living wallpaper (rain falls, snow drifts, stars twinkle), with rounded glass corners.
+2. **Next 5 hours** in the weather widget: time, icon, temperature.
+3. **City, high / low and "feels like"** on the sky.
+4. **Up next widget:** your next 3 calendar events (today, tomorrow, this week) with their colours.
+5. **Today's tasks** in Up next — tap to open Tasks.
+6. **Now playing widget:** song, artist, cover, previous / play-pause / next — works with QOS Music, Spotify, browsers (any MPRIS player); hides when nothing plays.
+7. **Clock widget** shows your next alarm.
+8. **New sky-glass look** for all widgets (matches the QOS apps).
+9. **QOS Settings › Widgets:** switch each widget on/off, change the order, left or right side, live sky on/off.
+10. **Fits any screen:** on small screens the column shrinks so it never goes under the taskbar.
+11. **Calm on battery:** meters pause while a game/film is full screen or the PC is locked; the weather comes from QOS Weather's shared file (no extra downloads).
+12. Click any widget to open its app (Clock, Weather, Calendar, Tasks, Monitor).
+
 ## 3.7 — Phone link 2, auto-tidy, fixes in one word (22 features)
 **Phone link 2 (iPhone, no app)**
 1. **PC clipboard → phone:** tap "Get what's copied on the PC" — it lands in the iPhone clipboard too.

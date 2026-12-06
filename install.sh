@@ -177,6 +177,17 @@ qos_icons3(){ # QOS 3.2: the polished Colloid icon style everywhere (QOS apps ma
   [ -f "$HOME/.config/qos/icons" ] && { qos-icons --refresh >/dev/null 2>&1; return 0; }
   qos-icons colloid >/dev/null 2>&1 && ok "Icons: Colloid everywhere (QOS Settings › Appearance › App look › Icons to change)" || warn "icon download failed — QOS icons stay; try QOS Settings › App look › Icons later"
 }
+qos_widgets2(){ # 3.8 Widgets 2 on the desktop (QOS Settings › Widgets turns them off or picks which)
+  gnome-extensions enable qos-widgets@qos.os >/dev/null 2>&1 || python3 - <<'PY' 2>/dev/null
+import subprocess, ast
+g = lambda k: ast.literal_eval(subprocess.run(['gsettings','get','org.gnome.shell',k],capture_output=True,text=True).stdout.replace('@as ',''))
+en, dis = g('enabled-extensions'), g('disabled-extensions')
+if 'qos-widgets@qos.os' not in en: en.append('qos-widgets@qos.os')
+dis = [e for e in dis if e != 'qos-widgets@qos.os']
+subprocess.run(['gsettings','set','org.gnome.shell','enabled-extensions',str(en)]); subprocess.run(['gsettings','set','org.gnome.shell','disabled-extensions',str(dis)])
+PY
+  ok "Widgets 2 on the desktop (QOS Settings › Widgets)"
+}
 qos_v34(){ # 3.4 shortcuts: Super+Shift+T Tasks, Super+Shift+C Calendar
   qos_kb qos-tasks "QOS Tasks" "qos-tasks" "<Super><Shift>t"
   qos_kb qos-calendar "QOS Calendar" "qos-calendar" "<Super><Shift>c"
@@ -219,14 +230,17 @@ qos_files(){ # QOS Files on the taskbar in place of GNOME Files (GNOME Files sta
   case "$F" in *os.qos.Files*) ;; *) F=$(echo "$F" | sed "s/^\[/['os.qos.Files.desktop', /; s/, ]/]/");; esac
   gsettings set org.gnome.shell favorite-apps "$F"; ok "QOS Files"
 }
-qos_lunaria5(){ # desktop like the reference: no widgets, Trash on the desktop (widgets: QOS Settings › Effects)
-  gnome-extensions disable qos-widgets@qos.os >/dev/null 2>&1
-  python3 - <<'PY' 2>/dev/null
+qos_lunaria5(){ # Trash on the desktop; before 3.8 also: no widgets (since 3.8 the widgets keep YOUR choice, QOS Settings › Widgets)
+  W2=0; grep -qx "widgets2-v1" "$STATE/known-extensions" 2>/dev/null && W2=1
+  [ $W2 = 1 ] || gnome-extensions disable qos-widgets@qos.os >/dev/null 2>&1
+  W2=$W2 python3 - <<'PY' 2>/dev/null
 import subprocess, ast
 g = lambda k: ast.literal_eval(subprocess.run(['gsettings','get','org.gnome.shell',k],capture_output=True,text=True).stdout.replace('@as ',''))
 en, dis = g('enabled-extensions'), g('disabled-extensions')
-en = [e for e in en if e != 'qos-widgets@qos.os'] + ([] if 'ding@rastersoft.com' in en else ['ding@rastersoft.com'])
-dis = [e for e in dis if e != 'ding@rastersoft.com'] + ['qos-widgets@qos.os']
+import os
+w2 = os.environ.get('W2') == '1'
+en = [e for e in en if w2 or e != 'qos-widgets@qos.os'] + ([] if 'ding@rastersoft.com' in en else ['ding@rastersoft.com'])
+dis = [e for e in dis if e != 'ding@rastersoft.com'] + ([] if w2 else ['qos-widgets@qos.os'])
 subprocess.run(['gsettings','set','org.gnome.shell','enabled-extensions',str(en)]); subprocess.run(['gsettings','set','org.gnome.shell','disabled-extensions',str(dis)])
 PY
   dconf write /org/gnome/shell/extensions/ding/show-trash true; dconf write /org/gnome/shell/extensions/ding/show-home false
@@ -477,6 +491,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "lite21-v1" "$STATE/known-extensions" 2>/dev/null; then echo lite21-v1 >> "$STATE/known-extensions"; qos_lite21; fi
   if ! grep -qx "icons-v3" "$STATE/known-extensions" 2>/dev/null; then echo icons-v3 >> "$STATE/known-extensions"; qos_icons3; fi
   if ! grep -qx "v34-v1" "$STATE/known-extensions" 2>/dev/null; then echo v34-v1 >> "$STATE/known-extensions"; qos_v34; fi
+  if ! grep -qx "widgets2-v1" "$STATE/known-extensions" 2>/dev/null; then echo widgets2-v1 >> "$STATE/known-extensions"; qos_widgets2; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -509,7 +524,7 @@ dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
 CUREXT=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null); GMAJ=$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -1)
-OPTFX="compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com"
+OPTFX="qos-widgets@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com"
 for e in qos-style@qos.os qos-widgets@qos.os qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
@@ -526,7 +541,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 icons-v3 v34-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 icons-v3 v34-v1 widgets2-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -567,6 +582,7 @@ qos_lunaria3
 qos_icons2
 qos_icons3
 qos_v34
+qos_widgets2
 qos_lunaria4
 qos_silk
 qos_halo

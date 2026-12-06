@@ -500,7 +500,7 @@ def apply_theme_core(t):
     open(THEME_FILE, 'w').write(t['id'])
 
 
-TILE = {'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'accounts': 'blue', 'privacy': 'slate', 'mouse': 'slate', 'printers': 'slate', 'access': 'blue', 'phone': 'green', 'lang': 'slate', 'datetime': 'slate', 'bluetooth': 'blue',
+TILE = {'widgets': 'blue', 'themes': 'pink', 'appearance': 'purple', 'taskbar': 'slate', 'lock': 'indigo', 'effects': 'orange', 'network': 'blue', 'accounts': 'blue', 'privacy': 'slate', 'mouse': 'slate', 'printers': 'slate', 'access': 'blue', 'phone': 'green', 'lang': 'slate', 'datetime': 'slate', 'bluetooth': 'blue',
         'display': 'teal', 'sound': 'red', 'power': 'green', 'notifications': 'red', 'apps': 'slate', 'keys': 'slate', 'index': 'blue', 'updates': 'green', 'about': 'slate'}
 KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'appearance': 'dark light mode accent background wallpaper',
             'taskbar': 'bar dock panel position compact floating auto hide', 'lock': 'lock screen clock font layout password login',
@@ -547,7 +547,7 @@ class Win(Adw.ApplicationWindow):
     # sidebar in the reference order; Themes / Taskbar / Lock Screen / Effects / Updates open from inside Appearance and System
     SECTIONS = [('network', 'Network', 'network-wireless-symbolic'), ('bluetooth', 'Bluetooth', 'bluetooth-active-symbolic'),
                 ('display', 'Displays', 'video-display-symbolic'), ('sound', 'Sound', 'audio-speakers-symbolic'),
-                ('power', 'Power', 'battery-good-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
+                ('power', 'Power', 'battery-good-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'), ('widgets', 'Widgets', 'view-dual-symbolic'),
                 ('apps', 'Apps', 'view-app-grid-symbolic'), ('notifications', 'Notifications', 'preferences-system-notifications-symbolic'),
                 ('screentime', 'Screen Time', 'qos-timer-symbolic'), ('spaces', 'Spaces', 'view-grid-symbolic'),
                 ('index', 'Index', 'system-search-symbolic'), ('accounts', 'Accounts', 'system-users-symbolic'),
@@ -633,7 +633,7 @@ class Win(Adw.ApplicationWindow):
                  'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page,
                  'storage': self.storage_page, 'backup': self.backup_page, 'startup': self.startup_page,
                  'webapps': self.webapps_page, 'winapps': self.winapps_page, 'phone': self.phone_page, 'fonts': self.fonts_page, 'applook': self.applook_page,
-                 'screentime': self.screentime_page, 'spaces': self.spaces_page}[key]
+                 'screentime': self.screentime_page, 'spaces': self.spaces_page, 'widgets': self.widgets_page}[key]
         if getattr(self, '_inner', None): return
         self._current = key
         self.nav.replace([build()])
@@ -991,6 +991,51 @@ class Win(Adw.ApplicationWindow):
         return self.page_wrap('Windows apps', page, None)
 
     # ---- phone (KDE Connect protocol via GSConnect)
+    # ---- Widgets 2: which widgets on the desktop, in what order, which side
+    def widgets_page(self):
+        WP = os.path.join(HOME, '.config/qos/widgets.json'); ALL = [('clock', 'Clock', 'Time, date and your next alarm', 'qos-clock'),
+            ('weather', 'Weather', 'The live QOS sky with the next hours', 'weather-few-clouds-symbolic'),
+            ('upnext', 'Up next', 'Your next events and today\'s tasks', 'x-office-calendar-symbolic'),
+            ('music', 'Now playing', 'What\'s playing in any app, with play/pause (hides when nothing plays)', 'audio-x-generic-symbolic'),
+            ('pc', 'This PC', 'CPU, memory, battery and disk', 'utilities-system-monitor-symbolic')]
+        def get():
+            d = {'widgets': [k for k, *_ in ALL], 'side': 'right', 'sky': True}
+            try: d.update(json.load(open(WP)))
+            except Exception: pass
+            return d
+        def put(**kw):
+            d = get(); d.update(kw); os.makedirs(os.path.dirname(WP), exist_ok=True); json.dump(d, open(WP, 'w'))
+        page = Adw.PreferencesPage()
+        g0 = Adw.PreferencesGroup(description='Widgets sit on the desktop under your windows. Click one to open its app.')
+        on = Adw.SwitchRow(title='Show widgets', active='qos-widgets@qos.os' in sh('gnome-extensions', 'list', '--enabled').split())
+        on.add_prefix(Gtk.Image(icon_name='view-dual-symbolic'))
+        on.connect('notify::active', lambda r, _p: run_bg('gnome-extensions', 'enable' if r.get_active() else 'disable', 'qos-widgets@qos.os')); g0.add(on)
+        side = Adw.ComboRow(title='Side of the screen', model=Gtk.StringList.new(['Right', 'Left'])); side.set_selected(1 if get()['side'] == 'left' else 0)
+        side.connect('notify::selected', lambda r, _p: put(side=['right', 'left'][r.get_selected()])); g0.add(side)
+        sky = Adw.SwitchRow(title='Live sky in the weather widget', subtitle='The same moving sky as QOS Weather', active=get().get('sky', True))
+        sky.connect('notify::active', lambda r, _p: put(sky=r.get_active())); g0.add(sky)
+        page.add(g0)
+        g = Adw.PreferencesGroup(title='Widgets', description='Switch them on or off; the arrows change the order.')
+        rows = []
+        def fill():
+            for r in rows: g.remove(r)
+            rows.clear(); cur = get()['widgets']; order = cur + [k for k, *_ in ALL if k not in cur]
+            for i, k in enumerate(order):
+                _k, t, sub, icon = next(a for a in ALL if a[0] == k)
+                r = Adw.SwitchRow(title=t, subtitle=sub, active=k in cur); r.add_prefix(Gtk.Image(icon_name=icon))
+                def tog(rr, _p, k=k):
+                    w = get()['widgets']; o = [x for x in order]
+                    put(widgets=[x for x in o if (x in w and x != k) or (x == k and rr.get_active())])
+                r.connect('notify::active', tog)
+                for ic, dlt in (('go-up-symbolic', -1), ('go-down-symbolic', 1)):
+                    b = Gtk.Button(icon_name=ic, valign=Gtk.Align.CENTER, css_classes=['flat', 'circular'], sensitive=0 <= i + dlt < len(order))
+                    def mv(_b, i=i, dlt=dlt):
+                        o = list(order); o[i], o[i + dlt] = o[i + dlt], o[i]; w = get()['widgets']; put(widgets=[x for x in o if x in w]); fill()
+                    b.connect('clicked', mv); r.add_suffix(b)
+                g.add(r); rows.append(r)
+        fill(); page.add(g)
+        return self.page_wrap('Widgets', page, None)
+
     def phone_page(self):
         page = Adw.PreferencesPage()
         has = os.path.isdir('/usr/share/gnome-shell/extensions/gsconnect@andyholmes.github.io') or os.path.isdir(os.path.join(HOME, '.local/share/gnome-shell/extensions/gsconnect@andyholmes.github.io'))
