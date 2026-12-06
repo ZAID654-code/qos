@@ -113,3 +113,8 @@ switch:checked { background-image: linear-gradient(120deg, @qs_grad_a, @qs_grad_
 entry.search, .qs-pane searchentry { border-radius: 999px; background: rgba(20,30,60,0.05); box-shadow: inset 0 0 0 1px @qs_line; min-height: 36px; }
 .qs-pane searchentry:focus-within, entry.search:focus-within { box-shadow: 0 0 0 3px alpha(@accent_bg_color, 0.25), inset 0 0 0 1px @qs_grad_a; }
 scale highlight, progressbar progress { background-image: linear-gradient(90deg, @qs_grad_a, @qs_grad_b); }
+/* usage bars (memory, disk): your accent when fine, amber when getting full, red when almost full */
+levelbar.qs-usage trough { min-height: 8px; border-radius: 99px; background: alpha(@window_fg_color, 0.10); }
+levelbar.qs-usage block.filled { border-radius: 99px; background-image: linear-gradient(90deg, shade(@accent_bg_color, 1.12), mix(@accent_bg_color, #6a5cff, 0.35)); }
+levelbar.qs-usage.warn block.filled { background-image: linear-gradient(90deg, #ffc15c, #ff8a3d); }
+levelbar.qs-usage.crit block.filled { background-image: linear-gradient(90deg, #ff9a5c, #ff4f6d); }

@@ -1516,7 +1516,8 @@ class Win(Adw.ApplicationWindow):
         def bar_row(title, used, total, unit='GB'):
             r = Adw.ActionRow(title=title, subtitle=f'{used:.1f} {unit} used of {total:.1f} {unit}')
             lb = Gtk.LevelBar(min_value=0, max_value=1, value=min(1, used / total) if total else 0, valign=Gtk.Align.CENTER, width_request=180)
-            lb.add_offset_value('low', 0.6); lb.add_offset_value('high', 0.85); lb.add_offset_value('full', 1.0)
+            for o in ('low', 'high', 'full'): lb.remove_offset_value(o)
+            k = used / total if total else 0; lb.add_css_class('qs-usage'); lb.add_css_class('crit' if k > 0.92 else 'warn' if k > 0.8 else 'ok')
             r.add_suffix(lb); use.add(r)
         if mi.get('MemTotal'):
             tot = mi['MemTotal'] / 1048576; bar_row('Memory', tot - mi.get('MemAvailable', 0) / 1048576, tot)

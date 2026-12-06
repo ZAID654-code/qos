@@ -1,5 +1,8 @@
 # QOS changelog
 
+## 1.47
+- QOS Settings › About: the Memory and Disk bars use your accent colour, turn amber when getting full and red when almost full (a full disk used to show green).
+
 ## 1.46 — Smarter apps
 - QOS Clock: your time now sits on your live sky — the same QOS rain-style weather as the lock screen, changing with the real weather, day and night.
 - QOS Notes: type like you think. "- " makes a bullet, "[] " a checklist box, "1. " a numbered line; Enter continues the list, Enter on an empty item ends it.

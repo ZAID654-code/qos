@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 1.46** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 1.47** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -44,8 +44,8 @@ QOS Clock reuses QOS Weather's `Sky` by loading `/usr/local/bin/qos-weather` as 
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 1.46 the next must be **bigger**: 1.47, … or **2.0**. "1.2" would look *older* than
-1.46 and nobody would get it.
+`update.sh` uses `sort -V`, so after 1.47 the next must be **bigger**: 1.48, … or **2.0**. "1.2" would look *older* than
+1.47 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.
