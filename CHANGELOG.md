@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.50 — New icons, drawn properly
+- All 14 QOS app icons redrawn by hand: a true rounded-square (superellipse) tile, quiet top-to-bottom colour, real details instead of gloss —
+  a machined gear for Settings, a white dial with ticks for Clock, a real calculator with an orange operator column, a folder with a back flap,
+  a sheet with a folded corner and pencil for Notes, hills and sun for Gallery, a sun behind a shaded cloud for Weather.
+- Every icon reads clearly at taskbar size too.
+
 ## 1.49 — More skies, and QOS fixes itself
 - QOS Weather (LunariaOS look): 5 new skies, 25 in all — Sunrise and Sunset (a big warm sun low on the horizon, pink clouds), Heatwave (the air shimmers),
   Windy (clouds race past, wind strokes sweep across) and Dust (warm haze with blowing sand — real dusty days in Jordan).
