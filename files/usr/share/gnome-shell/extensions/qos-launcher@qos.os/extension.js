@@ -174,6 +174,40 @@ class Launcher {
         Main.layoutManager.uiGroup.add_child(this.actor);
     }
 
+    // "Today" strip at the top of the launcher: weather, what's next in your calendar, your tasks — tap to open
+    _today() {
+        const read = p => { try { return JSON.parse(new TextDecoder().decode(GLib.file_get_contents(p)[1])); } catch (_e) { return null; } };
+        const cfg = GLib.get_user_config_dir(), now = new Date(), iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        const box = new St.BoxLayout({style_class: 'qos-today', x_expand: true});
+        const card = (icon, big, small, cmd) => {
+            const b = new St.Button({style_class: 'qos-today-card', x_expand: true, can_focus: true});
+            const v = new St.BoxLayout({...VBOX}); const h = new St.BoxLayout({style: 'spacing: 8px;'});
+            h.add_child(new St.Icon({icon_name: icon, icon_size: 18, style_class: 'qos-today-icon'})); h.add_child(new St.Label({text: big, style_class: 'qos-today-big'}));
+            v.add_child(h); v.add_child(new St.Label({text: small, style_class: 'qos-today-small'})); b.set_child(v);
+            b.connect('clicked', () => { spawn(cmd); this.close(); }); box.add_child(b);
+        };
+        const w = read(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']));
+        const cur = w?.current_condition?.[0];
+        card('weather-few-clouds-symbolic', cur ? `${cur.temp_C}°` : now.toLocaleDateString([], {weekday: 'long'}),
+             cur ? cur.weatherDesc?.[0]?.value?.trim() ?? '' : now.toLocaleDateString([], {day: 'numeric', month: 'long'}), ['qos-weather']);
+        const cal = read(GLib.build_filenamev([cfg, 'qos', 'calendar.json']));
+        const today = iso(now), mins = now.getHours() * 60 + now.getMinutes();
+        const occurs = e => {
+            const s = new Date(e.date + 'T00:00:00'); const d0 = new Date(today + 'T00:00:00');
+            if (d0 < s) return false;
+            const r = e.repeat ?? 'none';
+            return r === 'none' ? e.date === today : r === 'weekly' ? Math.round((d0 - s) / 86400000) % 7 === 0
+                : r === 'monthly' ? s.getDate() === d0.getDate() : r === 'yearly' ? s.getDate() === d0.getDate() && s.getMonth() === d0.getMonth() : false;
+        };
+        const evs = (cal?.events ?? []).filter(occurs).filter(e => e.allday || (+e.time.slice(0, 2) * 60 + +e.time.slice(3)) >= mins)
+            .sort((a, b) => (a.allday ? '' : a.time).localeCompare(b.allday ? '' : b.time));
+        card('x-office-calendar-symbolic', evs.length ? (evs[0].allday ? 'Today' : evs[0].time) : 'Free', evs.length ? evs[0].title : 'Nothing else today', ['qos-calendar']);
+        const tk = read(GLib.build_filenamev([cfg, 'qos', 'tasks.json']));
+        const due = (tk?.tasks ?? []).filter(t => !t.done && t.due && t.due <= today);
+        card('object-select-symbolic', `${due.length}`, due.length === 1 ? 'task for today' : 'tasks for today', ['qos-tasks']);
+        return box;
+    }
+
     // bottom strip: you (avatar + name) on the left, Files / QOS Settings / Power on the right
     _footer() {
         const foot = new St.BoxLayout({style_class: 'qos-launcher-foot', x_expand: true});
@@ -248,6 +282,7 @@ class Launcher {
         let row = null;
         const animate = this._ripple; this._ripple = false;
         if (!q && this._cat === 0) {
+            try { this._grid.add_child(this._today()); } catch (e) { logError(e, 'QOS today strip'); }
             const recent = Shell.AppUsage.get_default().get_most_used().filter(a => a && this._shown.includes(a)).slice(0, COLS);
             if (recent.length) {
                 this._grid.add_child(new St.Label({style_class: 'qos-launcher-section', text: 'Recent'}));

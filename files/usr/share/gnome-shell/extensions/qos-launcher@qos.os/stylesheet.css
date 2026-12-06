@@ -103,3 +103,11 @@
 .qos-launcher-search:focus { background-color: rgba(255, 255, 255, 0.30); border-color: #ffffff; }
 .qos-chip { background-color: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.28); }
 .qos-chip:checked { background-color: #ffffff; color: #2a5fdf; border-color: #ffffff; }
+
+/* 3.4 Today strip at the top of the launcher */
+.qos-today { spacing: 10px; padding: 2px 4px 8px 4px; }
+.qos-today-card { background-color: rgba(255, 255, 255, 0.16); border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 18px; padding: 10px 14px; transition-duration: 160ms; }
+.qos-today-card:hover { background-color: rgba(255, 255, 255, 0.26); }
+.qos-today-big { color: #ffffff; font-size: 18px; font-weight: 800; }
+.qos-today-small { color: rgba(255, 255, 255, 0.78); font-size: 12px; font-weight: 600; }
+.qos-today-icon { color: #ffffff; }

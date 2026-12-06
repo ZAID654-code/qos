@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 3.3** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 3.4** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -47,6 +47,8 @@ Icons: `qos-icons qos|colloid|fluent|--refresh` (git clone vinceliuice theme, it
 
 Shell colours come from ~/.config/qos/theme.css (theme_css() in qos-appearance, rebuilt every update) which loads ABOVE the extensions' stylesheets — style the shell there or with a more specific selector (the launcher uses `.qos-launcher.qos-sky`).
 
+Live sky: App look preset 'live' (default) — `live_phase()`/`LIVE_SKIES` in qos-appearance, refreshed by qos-auto via `qos-appearance --refresh-look`. Launcher Today strip = `_today()` in qos-launcher (reads weather cache, calendar.json, tasks.json).
+
 ## How things were tested (no real PC here)
 - Apps: an Ubuntu 26.04 chroot, run under Xvfb, screenshots with `import`.
 - Shell: a Debian GNOME 48 headless shell with a screenshot extension. GNOME 50 differences show up only on Zaid's PC —
@@ -60,8 +62,8 @@ Shell colours come from ~/.config/qos/theme.css (theme_css() in qos-appearance, 
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 3.3 the next must be **bigger**: 3.4, … or **2.0**. "1.2" would look *older* than
-3.3 and nobody would get it.
+`update.sh` uses `sort -V`, so after 3.4 the next must be **bigger**: 3.5, … or **2.0**. "1.2" would look *older* than
+3.4 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.

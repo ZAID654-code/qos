@@ -159,6 +159,8 @@ class Win(Adw.ApplicationWindow):
             c.append(big); c.append(sub); c.append(sp); sv.append(c); return big, sub, sp
         self.cpu_big, self.cpu_sub, self.cpu_sp = card('PROCESSOR', (0.36, 0.55, 1.0))
         self.mem_big, self.mem_sub, self.mem_sp = card('MEMORY', (0.55, 0.36, 1.0))
+        self.bat = next((os.path.join('/sys/class/power_supply', b) for b in sorted(os.listdir('/sys/class/power_supply')) if b.startswith('BAT')), None) if os.path.isdir('/sys/class/power_supply') else None
+        if self.bat: self.bat_big, self.bat_sub, self.bat_sp = card('BATTERY', (0.29, 0.87, 0.5))
         self.tip = Gtk.Label(xalign=0, wrap=True, css_classes=['mo-tip']); sv.append(self.tip)
         side.append(Gtk.ScrolledWindow(child=sv, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
 
@@ -194,6 +196,15 @@ class Win(Adw.ApplicationWindow):
         tot = m.get('MemTotal', 1); avail = m.get('MemAvailable', 0); used = tot - avail
         self.cpu_big.set_label(f'{cpu:.0f}%'); self.cpu_sub.set_label(f'{os.cpu_count()} cores · load {os.getloadavg()[0]:.2f}'); self.cpu_sp.push(cpu)
         self.mem_big.set_label(hsize(used)); self.mem_sub.set_label(f'of {hsize(tot)} · {hsize(avail)} free'); self.mem_sp.push(100 * used / tot)
+        if self.bat:
+            rd = lambda f: read(os.path.join(self.bat, f)).strip()
+            try:
+                cap = int(rd('capacity') or 0); stt = rd('status')
+                en = int(rd('energy_now') or rd('charge_now') or 0); full = int(rd('energy_full') or rd('charge_full') or 0); pw = int(rd('power_now') or rd('current_now') or 0)
+                hrs = ((full - en) if stt == 'Charging' else en) / pw if pw else 0
+                tl = f' · {int(hrs)} h {int(hrs * 60) % 60} min {"to full" if stt == "Charging" else "left"}' if 0 < hrs < 30 else ''
+                self.bat_big.set_label(f'{cap}%'); self.bat_sub.set_label({'Charging': 'Charging', 'Discharging': 'On battery', 'Full': 'Full'}.get(stt, stt) + tl); self.bat_sp.push(cap)
+            except Exception: pass
         hog = max(apps, key=lambda a: a['cpu']) if apps else None
         if hog and hog['cpu'] > 60 and hog['name'] not in SYSTEM: self.tip.set_label(f"{hog['name']} is using a lot of the processor ({hog['cpu']:.0f}%). If things feel slow, close it.")
         elif used / tot > 0.85: self.tip.set_label('Memory is almost full — closing a browser tab or two frees the most.')

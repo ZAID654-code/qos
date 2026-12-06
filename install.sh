@@ -177,6 +177,11 @@ qos_icons3(){ # QOS 3.2: the polished Colloid icon style everywhere (QOS apps ma
   [ -f "$HOME/.config/qos/icons" ] && { qos-icons --refresh >/dev/null 2>&1; return 0; }
   qos-icons colloid >/dev/null 2>&1 && ok "Icons: Colloid everywhere (QOS Settings › Appearance › App look › Icons to change)" || warn "icon download failed — QOS icons stay; try QOS Settings › App look › Icons later"
 }
+qos_v34(){ # 3.4 shortcuts: Super+Shift+T Tasks, Super+Shift+C Calendar
+  qos_kb qos-tasks "QOS Tasks" "qos-tasks" "<Super><Shift>t"
+  qos_kb qos-calendar "QOS Calendar" "qos-calendar" "<Super><Shift>c"
+  ok "Shortcuts: Super+Shift+T Tasks, Super+Shift+C Calendar"
+}
 qos_keys3(){ # Super+V clipboard history, Super+. emoji, Super+Shift+D QOS Drop (notification list stays on Super+M)
   gsettings set org.gnome.shell.keybindings toggle-message-tray "['<Super>m']" 2>/dev/null
   local Q='gdbus call --session --dest org.gnome.Shell --object-path /os/qos/Launcher --method os.qos.Launcher.Open'
@@ -460,6 +465,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "files-v1" "$STATE/known-extensions" 2>/dev/null; then echo files-v1 >> "$STATE/known-extensions"; qos_files; fi
   grep -qx "theme-v2" "$STATE/known-extensions" 2>/dev/null || echo theme-v2 >> "$STATE/known-extensions"
   qos-appearance --refresh-theme-css >/dev/null 2>&1 && ok "Theme colours refreshed (sky glass shell)"
+  qos-appearance --refresh-look >/dev/null 2>&1 || true   # Live sky for the QOS apps (follows the sun)
   if ! grep -qx "photos-v1" "$STATE/known-extensions" 2>/dev/null; then echo photos-v1 >> "$STATE/known-extensions"; qos_photos; fi
   if ! grep -qx "term-v1" "$STATE/known-extensions" 2>/dev/null; then echo term-v1 >> "$STATE/known-extensions"; qos_term; fi
   if ! grep -qx "zorin-v1" "$STATE/known-extensions" 2>/dev/null; then echo zorin-v1 >> "$STATE/known-extensions"; qos_zorin; fi
@@ -470,6 +476,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "cal-v1" "$STATE/known-extensions" 2>/dev/null; then echo cal-v1 >> "$STATE/known-extensions"; qos_calendar; fi
   if ! grep -qx "lite21-v1" "$STATE/known-extensions" 2>/dev/null; then echo lite21-v1 >> "$STATE/known-extensions"; qos_lite21; fi
   if ! grep -qx "icons-v3" "$STATE/known-extensions" 2>/dev/null; then echo icons-v3 >> "$STATE/known-extensions"; qos_icons3; fi
+  if ! grep -qx "v34-v1" "$STATE/known-extensions" 2>/dev/null; then echo v34-v1 >> "$STATE/known-extensions"; qos_v34; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -519,7 +526,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 icons-v3 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 icons-v3 v34-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -559,6 +566,7 @@ qos_font
 qos_lunaria3
 qos_icons2
 qos_icons3
+qos_v34
 qos_lunaria4
 qos_silk
 qos_halo

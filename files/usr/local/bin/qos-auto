@@ -96,8 +96,22 @@ def weather_news(c, st):
     if c['morning'] and 6 <= hr < 12 and st.get('morningDay') != today:
         cur = d['current_condition'][0]
         rain = max(int(h.get('chanceofrain', 0) or 0) for h in w0['hourly'])
+        extra = ''
+        try:   # your day in one line: today's tasks and the first thing in your calendar
+            tk = json.load(open(os.path.expanduser('~/.config/qos/tasks.json'))); n = sum(1 for t in tk.get('tasks', []) if not t.get('done') and t.get('due') and t['due'] <= today)
+            if n: extra += f"\n{n} task{'s' if n != 1 else ''} for today"
+        except Exception: pass
+        try:
+            import datetime as _dt
+            cal = json.load(open(os.path.expanduser('~/.config/qos/calendar.json'))); d0 = _dt.date.today(); evs = []
+            for e in cal.get('events', []):
+                s0 = _dt.date.fromisoformat(e['date']); r = e.get('repeat', 'none')
+                if d0 >= s0 and (r == 'none' and s0 == d0 or r == 'weekly' and (d0 - s0).days % 7 == 0 or r == 'monthly' and s0.day == d0.day or r == 'yearly' and (s0.month, s0.day) == (d0.month, d0.day)):
+                    evs.append(('' if e.get('allday') else e.get('time', ''), e['title']))
+            if evs: tm, ti = sorted(evs)[0]; extra += f"\nFirst up: {ti}" + (f' at {tm}' if tm else ' (all day)')
+        except Exception: pass
         notify(f"Good morning · {cur['temp_C']}°, {cur['weatherDesc'][0]['value'].strip().lower()}",
-               f"Today {w0['maxtempC']}° / {w0['mintempC']}°" + (f" · {rain}% chance of rain, take an umbrella" if rain >= 50 else ''))
+               f"Today {w0['maxtempC']}° / {w0['mintempC']}°" + (f" · {rain}% chance of rain, take an umbrella" if rain >= 50 else '') + extra)
         st['morningDay'] = today
     if c['rainAlert']:
         nxt = [h for w in d['weather'][:2] for h in w['hourly']]
@@ -187,10 +201,15 @@ def crash_watch(c, st):
         subprocess.run(['qos-doctor', '--fix'], capture_output=True, timeout=120)
 
 
+def live_sky(c, st):
+    """QOS apps' Live sky: dawn, day, golden hour, dusk, night — following your real sunrise and sunset."""
+    subprocess.run(['qos-appearance', '--refresh-look'], capture_output=True, timeout=60)
+
+
 def main():
     c = load(CONF, DEFAULT); st = load(STATE, {})
     for k in [k for k in st if k.startswith('space-') and not k.endswith(time.strftime('%Y-%m-%d'))]: st.pop(k)
-    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean, disk_watch, crash_watch):
+    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean, disk_watch, crash_watch, live_sky):
         try: f(c, st)
         except Exception as e: print(f.__name__, e, file=sys.stderr)
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))

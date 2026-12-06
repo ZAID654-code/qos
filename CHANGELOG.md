@@ -1,5 +1,28 @@
 # QOS changelog
 
+## 3.4 — 20 things better
+Planned around one idea: QOS should show you your day without you asking.
+1. **Live sky (new default):** the sky behind every QOS app follows the real sun — dawn pinks, blue day, golden hour, dusk purple, night — updated every few minutes.
+2. **Launcher "Today" strip:** open the launcher and the top shows the weather, what's next in your calendar and how many tasks are due — tap any to open it.
+3. **Good-morning note** now also says how many tasks are due and the first thing in your calendar.
+4. **Calendar › Coming up:** the next few events of the week under the day you picked (tap to jump there).
+5. **Calendar › Tasks:** the day's tasks, tick them off in Calendar (from 3.0, now with times).
+6. **Clock:** the next alarm shows under the time ("⏰ Mon 07:00").
+7. **Tasks › progress ring:** how much of today you've done (2/5) next to the title.
+8. **Tasks › Upcoming** is grouped by day (Tomorrow, Friday, …).
+9. **Notes › colours:** give any note a colour (yellow, green, blue, purple, pink, orange) — it gets a coloured stripe in the list.
+10. **Music › dancing bars** next to the song that's playing (they stop when you pause).
+11. **Gallery › On this day:** photos from this date in earlier years.
+12. **Files › New in Downloads:** this week's downloads at the top of Recents.
+13. **Monitor › Battery:** charge, charging or not, time left/to full, with a live graph.
+14. **Settings › About › Up for:** how long since the last restart.
+15. **Super+Shift+T** opens Tasks, **Super+Shift+C** opens Calendar.
+16. **Live** is also a choice in App look (with the 8 colour skies).
+17. **Shell:** the sky glass launcher shows the Today strip in your theme's colour.
+18. **Every QOS app re-checked** for crashes on start: none.
+19. **Smarter refresh:** the Live sky only rewrites the look when the phase of the day changes.
+20. **Notes:** the colour sits in the More (+) menu, right above Checklist item.
+
 ## 3.3 — Sky shell
 The desktop itself now has the sky look the QOS apps have:
 - **Quick settings:** a sky-glass panel in your theme's colour — bright at the top, deep at the bottom — with white text, glass buttons and white "on" toggles.

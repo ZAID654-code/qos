@@ -10,6 +10,19 @@ DIR = os.path.join(GLib.get_user_data_dir(), 'qos-notes')
 TAGS = ('bold', 'italic', 'underline', 'strike', 'h1', 'h2', 'big', 'mono', 'mark', 'done')
 
 CSS = '''
+.qs-cards > row.qn-c-yellow { box-shadow: inset 5px 0 #facc15, inset 0 0 0 1px rgba(255,255,255,0.22); background-image: linear-gradient(90deg, alpha(#facc15, 0.22), alpha(#facc15, 0.04) 60%); }
+.qn-dot.qn-c-yellow { background: #facc15; min-width: 22px; min-height: 22px; }
+.qs-cards > row.qn-c-green { box-shadow: inset 5px 0 #22c55e, inset 0 0 0 1px rgba(255,255,255,0.22); background-image: linear-gradient(90deg, alpha(#22c55e, 0.22), alpha(#22c55e, 0.04) 60%); }
+.qn-dot.qn-c-green { background: #22c55e; min-width: 22px; min-height: 22px; }
+.qs-cards > row.qn-c-blue { box-shadow: inset 5px 0 #3b82f6, inset 0 0 0 1px rgba(255,255,255,0.22); background-image: linear-gradient(90deg, alpha(#3b82f6, 0.22), alpha(#3b82f6, 0.04) 60%); }
+.qn-dot.qn-c-blue { background: #3b82f6; min-width: 22px; min-height: 22px; }
+.qs-cards > row.qn-c-purple { box-shadow: inset 5px 0 #8b5cf6, inset 0 0 0 1px rgba(255,255,255,0.22); background-image: linear-gradient(90deg, alpha(#8b5cf6, 0.22), alpha(#8b5cf6, 0.04) 60%); }
+.qn-dot.qn-c-purple { background: #8b5cf6; min-width: 22px; min-height: 22px; }
+.qs-cards > row.qn-c-pink { box-shadow: inset 5px 0 #ec4899, inset 0 0 0 1px rgba(255,255,255,0.22); background-image: linear-gradient(90deg, alpha(#ec4899, 0.22), alpha(#ec4899, 0.04) 60%); }
+.qn-dot.qn-c-pink { background: #ec4899; min-width: 22px; min-height: 22px; }
+.qs-cards > row.qn-c-orange { box-shadow: inset 5px 0 #f97316, inset 0 0 0 1px rgba(255,255,255,0.22); background-image: linear-gradient(90deg, alpha(#f97316, 0.22), alpha(#f97316, 0.04) 60%); }
+.qn-dot.qn-c-orange { background: #f97316; min-width: 22px; min-height: 22px; }
+.qn-dot.qn-c-none { background: rgba(255,255,255,0.3); min-width: 22px; min-height: 22px; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.6); }
 .qn-emoji { font-size: 19px; min-width: 28px; }
 .qn-rtitle { font-weight: 500; font-size: 16px; }
 .qn-prev { opacity: 0.6; font-size: 14px; }
@@ -201,6 +214,11 @@ class Win(Adw.ApplicationWindow):
         tbtn(loose, 'mark', 'Highlight', '<span size="large">✎</span>')
         plus = Gtk.MenuButton(icon_name='list-add-symbolic', tooltip_text='More', css_classes=['qn-plus'])
         pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=4, margin_bottom=4)
+        cb = Gtk.Box(spacing=6, margin_start=8, margin_end=8, margin_top=4, margin_bottom=6)
+        for col in ('none', 'yellow', 'green', 'blue', 'purple', 'pink', 'orange'):
+            dot = Gtk.Button(css_classes=['circular', 'qn-dot', 'qn-c-' + col], tooltip_text=col.title() if col != 'none' else 'No colour', width_request=24, height_request=24)
+            dot.connect('clicked', lambda _b, c=col: (pop.popdown(), self._set_color(c))); cb.append(dot)
+        pv.append(Gtk.Label(label='Colour', xalign=0, css_classes=['caption'], margin_start=10)); pv.append(cb)
         for lab, fn in (('Checklist item', self._check), ('Today’s date', self._date), ('Cover picture', self._cover_menu),
                         ('Pin to top', lambda *_: self.pin_btn.set_active(not self.pin_btn.get_active())), ('Export as Markdown', self._export)):
             it = Gtk.Button(label=lab, css_classes=['flat']); it.get_child().set_xalign(0)
@@ -277,6 +295,11 @@ class Win(Adw.ApplicationWindow):
         if self.cur.get('cover'): self._clear_cover()
         else: self._pick_cover()
 
+    def _set_color(self, c):
+        """A colour for this note: a coloured stripe in the list, so notes are easy to tell apart."""
+        if not self.cur: return
+        self.cur['color'] = None if c == 'none' else c; self.store.save(self.cur); self.refill(keep=self.cur['id'])
+
     # ---------- list
     def refill(self, select_first=False, keep=None):
         self.list.remove_all()
@@ -292,7 +315,9 @@ class Win(Adw.ApplicationWindow):
             v.append(t)
             pv = re.sub(r'\s+', ' ', plain(n)).strip()[:80] or 'No text'
             v.append(Gtk.Label(label=pv, xalign=0, max_width_chars=24, ellipsize=Pango.EllipsizeMode.END, css_classes=['qn-prev']))
-            b.append(v); r.set_child(b); self.list.append(r)
+            b.append(v); r.set_child(b)
+            if n.get('color'): r.add_css_class('qn-c-' + n['color'])
+            self.list.append(r)
         self.trash_count.set_label(str(len(self.store.listed(True))))
         want = keep or (self.cur['id'] if self.cur else None)
         sel = None

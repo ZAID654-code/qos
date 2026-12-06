@@ -93,7 +93,7 @@ class Win(Adw.ApplicationWindow):
 
         self.nav = Gtk.ListBox(css_classes=['qs-nav'])
         for key, label, icon in (('all', 'All photos', 'image-x-generic-symbolic'), ('fav', 'Favourites', 'starred-symbolic'),
-                                 ('dup', 'Duplicates', 'edit-copy-symbolic'), ('shots', 'Screenshots', 'camera-photo-symbolic'),
+                                 ('dup', 'Duplicates', 'edit-copy-symbolic'), ('shots', 'Screenshots', 'camera-photo-symbolic'), ('memories', 'On this day', 'document-open-recent-symbolic'),
                                  (None, 'Albums', None)):
             r = Gtk.ListBoxRow(); r.key = key
             if key is None:
@@ -219,9 +219,14 @@ class Win(Adw.ApplicationWindow):
     def show(self, key):
         self.view = key; self.close_viewer(quiet=True)
         P = self.photos
+        self.empty.set_title('No photos yet'); self.empty.set_description('Photos in your Pictures, Downloads and Desktop folders show up here')
         if key == 'all': sel, t = P, 'All photos'
         elif key == 'fav': sel, t = [x for x in P if x[0] in self.favs], 'Favourites'
         elif key == 'shots': sel, t = [x for x in P if 'screenshot' in os.path.basename(x[0]).lower() or '/Screenshots/' in x[0]], 'Screenshots'
+        elif key == 'memories':   # photos taken on this date (within 3 days) in earlier years — or, if none, this week last month
+            now = time.localtime(); doy = now.tm_yday
+            sel = [x for x in P if time.localtime(x[1]).tm_year < now.tm_year and abs(time.localtime(x[1]).tm_yday - doy) <= 3]
+            t = 'On this day'; self.empty.set_title('No memories today'); self.empty.set_description('Photos from this date in earlier years show up here.')
         elif key == 'dup': sel, t = self._dups(), 'Duplicates'
         else: d = key[4:]; sel, t = [x for x in P if os.path.dirname(x[0]) == d], os.path.basename(d)
         self.shown = sel; self.ptitle.set_title(t); self.ptitle.set_subtitle(f'{len(sel)} photo{"s" if len(sel) != 1 else ""}')
@@ -321,7 +326,7 @@ class Win(Adw.ApplicationWindow):
         if getattr(self, '_slide', 0): self.slideshow()
         if self.stack.get_visible_child_name() == 'viewer':
             self.back.set_visible(False); self.stack.set_visible_child_name('grid' if self.shown else 'empty')
-            if not quiet: self.ptitle.set_title({'all': 'All photos', 'fav': 'Favourites', 'dup': 'Duplicates', 'shots': 'Screenshots'}.get(self.view, os.path.basename(self.view[4:])))
+            if not quiet: self.ptitle.set_title({'all': 'All photos', 'fav': 'Favourites', 'dup': 'Duplicates', 'shots': 'Screenshots', 'memories': 'On this day'}.get(self.view, os.path.basename(self.view[4:])))
 
     def step(self, d): self.open_viewer(self.cur_i + d)
 

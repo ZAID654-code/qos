@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """QOS Files (c) 2026 Zaid. Recents with Quick Access folders and last used files, Favorites, Applications, Drives, Trash Bin.
 Grid or list, search, back/forward, new folder, rename, move to Trash, open with."""
-import gi, json, os, re, sys, subprocess, shutil, threading
+import gi, json, os, re, sys, subprocess, shutil, threading, time
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
 
@@ -291,6 +291,17 @@ class Win(Adw.ApplicationWindow):
         try:
             ti = tg.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None); ti.set_display_name('Trash Bin'); self._tile(tg, ti, cont)
         except GLib.Error: pass
+        dl = GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser('~/Downloads')
+        try: new = sorted((os.path.join(dl, f) for f in os.listdir(dl) if not f.startswith('.') and not f.endswith(('.part', '.crdownload'))), key=os.path.getmtime, reverse=True)[:8]
+        except OSError: new = []
+        new = [f for f in new if time.time() - os.path.getmtime(f) < 7 * 86400]
+        if new:   # what you downloaded this week, newest first
+            self.body.append(Gtk.Label(label='New in Downloads', xalign=0, css_classes=['qf-sec']))
+            cont3 = self._grid(); self.body.append(cont3)
+            for f in new:
+                gf = Gio.File.new_for_path(f)
+                try: self._tile(gf, gf.query_info(ATTRS, Gio.FileQueryInfoFlags.NONE, None), cont3)
+                except GLib.Error: pass
         self.body.append(Gtk.Label(label='Last used files', xalign=0, css_classes=['qf-sec']))
         cont2 = self._grid(); self.body.append(cont2)
         items = sorted(Gtk.RecentManager.get_default().get_items(), key=lambda x: -x.get_modified().to_unix())

@@ -52,11 +52,11 @@ def sky_combo(title, sub, cur, on_pick):
 # ---- App look (2.3): the sky behind every QOS app, fully yours
 APPLOOK = os.path.join(GLib.get_user_config_dir(), 'qos', 'applook.json')
 APPLOOK_CSS = os.path.join(GLib.get_user_config_dir(), 'qos', 'applook.css')
-LOOK_PRESETS = [('sky', 'Sky', '#3f74e6', '#9cc0f7', '#0f1a3d', '#33509a'), ('sunset', 'Sunset', '#ff7e5f', '#ffcf9c', '#3a1c4f', '#7a3a6a'),
+LOOK_PRESETS = [('live', 'Live', '#5b74d8', '#ffb08a', '#0f1a3d', '#33509a'), ('sky', 'Sky', '#3f74e6', '#9cc0f7', '#0f1a3d', '#33509a'), ('sunset', 'Sunset', '#ff7e5f', '#ffcf9c', '#3a1c4f', '#7a3a6a'),
                 ('aurora', 'Aurora', '#1fa79a', '#8ad7c1', '#0b2b33', '#1f6f6a'), ('lavender', 'Lavender', '#7466ff', '#c3b8ff', '#1f1846', '#4a3c8f'),
                 ('rose', 'Rose', '#ff6f91', '#ffc1d0', '#3b1328', '#7a2a4f'), ('ocean', 'Ocean', '#1583c4', '#7fd0f0', '#072a40', '#0f5a7a'),
                 ('forest', 'Forest', '#2f8f5b', '#a6d99a', '#0d2418', '#245a3c'), ('graphite', 'Graphite', '#4b5565', '#9aa3b2', '#111520', '#2b3242')]
-LOOK_DEFAULT = {'preset': 'sky', 'top': '#3f74e6', 'bottom': '#9cc0f7', 'glass': 0.13, 'radius': 22, 'glow': True, 'text': 'light', 'night': True, 'gap': 10}
+LOOK_DEFAULT = {'preset': 'live', 'top': '#3f74e6', 'bottom': '#9cc0f7', 'glass': 0.13, 'radius': 22, 'glow': True, 'text': 'light', 'night': True, 'gap': 10}
 
 
 def look_get():
@@ -72,9 +72,30 @@ def _rgb(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2,
 def _dark(h, k=0.28): r, g, b = _rgb(h); return '#%02x%02x%02x' % (int(r * k), int(g * k), int(b * k))
 
 
+LIVE_SKIES = {'dawn': ('#5b6fd6', '#ffb08a'), 'day': ('#2a5fdf', '#8db7f6'), 'golden': ('#3f6fe0', '#ffc387'),
+              'dusk': ('#3b2f7a', '#e0708a'), 'night': ('#0f1a3d', '#33509a')}
+
+
+def live_phase():
+    """Where the sun is right now (from the weather file's real sunrise/sunset, else 6:00/18:00)."""
+    t = time.localtime(); m = t.tm_hour * 60 + t.tm_min; rise, sset = 360, 1080
+    try:
+        w = json.load(open(os.path.join(GLib.get_user_cache_dir(), 'qos-weather.json'))); a = w['weather'][0]['astronomy'][0]
+        def p_(x): hm, ap = x.split(); h, mm = map(int, hm.split(':')); return (h % 12 + (12 if ap.upper() == 'PM' else 0)) * 60 + mm
+        rise, sset = p_(a['sunrise']), p_(a['sunset'])
+    except Exception: pass
+    if rise - 50 <= m < rise + 50: return 'dawn'
+    if sset - 80 <= m < sset + 10: return 'golden'
+    if sset + 10 <= m < sset + 60: return 'dusk'
+    if rise + 50 <= m < sset - 80: return 'day'
+    return 'night'
+
+
 def look_css(d):
     """The CSS for every QOS app's window, from your App look choices (loaded above the built-in look)."""
     pre = next((p for p in LOOK_PRESETS if p[0] == d['preset']), None)
+    if d['preset'] == 'live':   # the sky of right now: dawn, day, golden hour, dusk or night (QOS refreshes it every few minutes)
+        t_, b_ = LIVE_SKIES[live_phase()]; pre = ('live', 'Live', t_, b_, t_ if live_phase() == 'night' else LIVE_SKIES['night'][0], b_ if live_phase() == 'night' else LIVE_SKIES['night'][1])
     top, bot = (pre[2], pre[3]) if pre else (d['top'], d['bottom'])
     ntop, nbot = (pre[4], pre[5]) if pre else (_dark(d['top'], 0.22), _dark(d['bottom'], 0.42))
     g = max(0.0, min(0.6, float(d['glass']))); R = int(d['radius']); gap = int(d.get('gap', 10))
@@ -1684,6 +1705,10 @@ class Win(Adw.ApplicationWindow):
             tot = mi['MemTotal'] / 1048576; bar_row('Memory', tot - mi.get('MemAvailable', 0) / 1048576, tot)
         st = os.statvfs('/'); tot = st.f_blocks * st.f_frsize / 1e9
         bar_row('Disk', tot - st.f_bavail * st.f_frsize / 1e9, tot)
+        try:
+            up = float(open('/proc/uptime').read().split()[0]); d_, h_ = int(up // 86400), int(up // 3600 % 24); m_ = int(up // 60 % 60)
+            ur_ = Adw.ActionRow(title='Up for', subtitle=(f'{d_} day{"s" if d_ != 1 else ""}, ' if d_ else '') + f'{h_} h {m_} min since the last restart'); use.add(ur_)
+        except Exception: pass
         page.add(use)
         hp = Adw.PreferencesGroup(title='Help')
         fx = Adw.ActionRow(title='Fix problems', subtitle='Restart anything that crashed, switch off effects your GNOME can’t run', activatable=True)
@@ -2367,6 +2392,14 @@ class App(Adw.Application):
 
 
 if __name__ == '__main__':
+    if '--refresh-look' in sys.argv:   # qos-auto, every few minutes: the Live sky follows the sun (only when you use Live)
+        d = look_get()
+        if d.get('preset') == 'live':
+            try: old = open(APPLOOK_CSS).read()
+            except OSError: old = ''
+            new = look_css(d)
+            if new != old: look_apply(d)
+        sys.exit(0)
     if '--refresh-theme-css' in sys.argv:   # updates: rebuild theme.css only (wallpaper and your choices stay)
         try: cur = open(THEME_FILE).read().strip()
         except OSError: cur = 'halo-night'

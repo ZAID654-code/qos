@@ -380,6 +380,21 @@ class Win(Adw.ApplicationWindow):
         self.t_go.set_label('Pause' if run else 'Start'); self.t_go.set_css_classes(['ck-circle', 'destructive-action' if run else 'suggested-action'])
 
     # ---------- focus (pomodoro): work blocks with Do not Disturb on, short breaks, a long break every 4
+    def _next_alarm(self, now):
+        """The next alarm that will ring (today or later this week), as 'Tue 07:00' / '07:00'."""
+        best = None; wd = now.get_day_of_week() - 1; nm = now.get_hour() * 60 + now.get_minute()
+        for a in self.d.get('alarms', []):
+            if not a.get('on'): continue
+            days = a.get('days') or list(range(7))
+            for k in range(8):
+                d = (wd + k) % 7; t = a['h'] * 60 + a['m']
+                if d in days and (k > 0 or t > nm):
+                    cand = k * 1440 + t - nm
+                    if best is None or cand < best[0]: best = (cand, k, a)
+                    break
+        if not best: return None
+        _c, k, a = best; return (f"{DAYS[(wd + k) % 7]} " if k else '') + f"{a['h']:02d}:{a['m']:02d}"
+
     def _prayer(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_start=16, margin_end=16, margin_bottom=16)
         self.pr_next = Gtk.Label(css_classes=['ck-mid'], margin_top=6); self.pr_sub = Gtk.Label(css_classes=['ck-sub'])
@@ -468,7 +483,10 @@ class Win(Adw.ApplicationWindow):
         now = GLib.DateTime.new_now_local()
         vis = self.get_visible() and self.stack.get_visible_child_name()
         if vis == 'world':
-            self.w_time.set_label(now.format('%H:%M:%S')); self.w_date.set_label(now.format('%A, %d %B %Y'))
+            self.w_time.set_label(now.format('%H:%M:%S'))
+            if now.get_second() == 0 or not getattr(self, '_wd_set', False):
+                self._wd_set = True; na = self._next_alarm(now)
+                self.w_date.set_label(now.format('%A, %d %B %Y') + (f'   ·   ⏰ {na}' if na else ''))
             for tz, lbl, sub, sky in self.w_rows:
                 t = now.to_timezone(tz); lbl.set_label(t.format('%H:%M'))
                 h = t.get_hour(); kind = 'night' if h < 6 or h >= 20 else 'dusk' if h < 8 or h >= 17 else 'day'

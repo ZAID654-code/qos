@@ -271,7 +271,26 @@ class Win(Adw.ApplicationWindow):
             v.append(Gtk.Label(label=sub, xalign=0, css_classes=['cl-time'])); b.append(v)
             ed = Gtk.Button(icon_name='document-edit-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Edit'); ed.connect('clicked', lambda _b, x=e: self.edit(x)); b.append(ed)
             r.set_child(b); self.ag.append(r)
-        self._fill_tasks()
+        self._fill_tasks(); self._fill_soon()
+
+    def _fill_soon(self):
+        """Coming up: the next few events in the week after the picked day."""
+        out = []
+        for i in range(1, 8):
+            day = self.sel + datetime.timedelta(days=i)
+            for e in events_on(self.d, day): out.append((day, e))
+            if len(out) >= 4: break
+        if not out: return
+        h = Gtk.ListBoxRow(activatable=False, selectable=False, css_classes=['cl-head']); h.set_child(Gtk.Label(label='Coming up', xalign=0, css_classes=['heading'], margin_top=6)); self.ag.append(h)
+        for day, e in out[:4]:
+            r = Gtk.ListBoxRow(); b = Gtk.Box(spacing=10)
+            b.append(Gtk.Box(css_classes=['cl-dot', 'c-' + e.get('color', 'blue')], valign=Gtk.Align.CENTER))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+            v.append(Gtk.Label(label=e['title'], xalign=0, ellipsize=3))
+            when = 'Tomorrow' if day == datetime.date.today() + datetime.timedelta(days=1) else day.strftime('%A %d')
+            v.append(Gtk.Label(label=when + ('' if e.get('allday') else ' · ' + e.get('time', '')), xalign=0, css_classes=['cl-time'])); b.append(v)
+            r.set_child(b); r.set_activatable(True); self.ag.append(r)
+            ck = Gtk.GestureClick(); ck.connect('released', lambda *_a, d=day: self.goto(d)); r.add_controller(ck)
 
     def _tasks_for(self, day):
         """Tasks from QOS Tasks due that day (tick them off right here)."""

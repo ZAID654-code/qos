@@ -1,4 +1,4 @@
-# QOS Beta 3.3 — 243 features
+# QOS Beta 3.4 — 260 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -308,3 +308,19 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Sky-glass launcher
 - Sky-glass menus, calendar, notifications
 - Blue-glass floating taskbar
+
+## 3.4 — 20 things better
+- Live sky
+- Launcher Today strip
+- Morning note with tasks + first event
+- Calendar Coming up
+- Clock next alarm
+- Tasks progress ring
+- Tasks Upcoming by day
+- Note colours
+- Music dancing bars
+- Gallery On this day
+- Files New in Downloads
+- Monitor battery
+- Settings uptime
+- Super+Shift+T / Super+Shift+C
