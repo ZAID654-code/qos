@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.57 — No "Ubuntu" on screen
+- Login screen: the Ubuntu logo at the bottom is now the QOS moon and name.
+- Terminal login (TTY/SSH): the welcome says QOS, without Ubuntu help links or Ubuntu news.
+- Together with 1.55–1.56 (boot menu, boot logo, Settings › About, fastfetch), QOS is the name you see everywhere. `qos-brand --undo` brings Ubuntu's names back.
+
 ## 1.56 — This PC is QOS
 - The whole system now calls itself **QOS Beta x.xx** instead of Ubuntu: GNOME Settings › About (with the QOS logo), the login and terminal welcome, fastfetch/neofetch, `/etc/os-release`, `lsb_release -d`.
 - It stays Ubuntu-compatible underneath (same ID and codename), so apt, snaps, PPAs and system updates keep working; after a system upgrade QOS puts its name back by itself.

@@ -14,6 +14,7 @@ if [ "$1" = "--undo" ]; then
   [ -f /etc/lsb-release.ubuntu ] && $SUDO mv -f /etc/lsb-release.ubuntu /etc/lsb-release
   [ -f /etc/issue.ubuntu ] && $SUDO mv -f /etc/issue.ubuntu /etc/issue
   [ -f /etc/issue.net.ubuntu ] && $SUDO mv -f /etc/issue.net.ubuntu /etc/issue.net
+  for m in 10-help-text 50-motd-news; do [ -f "/etc/update-motd.d/$m" ] && $SUDO chmod +x "/etc/update-motd.d/$m"; done
   echo "Back to Ubuntu names."; exit 0
 fi
 
@@ -45,6 +46,8 @@ for f in /etc/issue /etc/issue.net; do
   [ -f "$f.ubuntu" ] || $SUDO cp "$f" "$f.ubuntu"
   if [ "$f" = /etc/issue ]; then printf 'QOS Beta %s \\n \\l\n\n' "$Q" | $SUDO tee "$f" >/dev/null; else printf 'QOS Beta %s\n' "$Q" | $SUDO tee "$f" >/dev/null; fi
 done
+# terminal login (TTY/SSH): no Ubuntu help links or Ubuntu news
+for m in 10-help-text 50-motd-news 91-contract-ua-esm-status 88-esm-announce; do [ -x "/etc/update-motd.d/$m" ] && $SUDO chmod -x "/etc/update-motd.d/$m"; done
 # the logo Settings › About shows
 if [ -f /usr/share/pixmaps/qos-logo.svg ]; then
   $SUDO install -Dm644 /usr/share/pixmaps/qos-logo.svg /usr/share/icons/hicolor/scalable/apps/qos-logo.svg

@@ -15,7 +15,7 @@ esac
 # Ubuntu's own login-screen background setting (works even if the theme swap below is skipped)
 if [ -d /etc/dconf/profile ] && grep -qs "system-db:gdm" /etc/dconf/profile/gdm && command -v dconf >/dev/null; then
   mkdir -p /etc/dconf/db/gdm.d
-  printf "[com/ubuntu/login-screen]\nbackground-picture-uri='file:///usr/share/backgrounds/qos/qos-halo-night.jpg'\nbackground-size='cover'\n" > /etc/dconf/db/gdm.d/90-qos-login
+  printf "[com/ubuntu/login-screen]\nbackground-picture-uri='file:///usr/share/backgrounds/qos/qos-halo-night.jpg'\nbackground-size='cover'\n\n[org/gnome/login-screen]\nlogo='/usr/share/pixmaps/qos-login-logo.png'\n" > /etc/dconf/db/gdm.d/90-qos-login
   dconf update 2>/dev/null || true
 fi
 command -v update-alternatives >/dev/null || { echo "no update-alternatives: skipped"; exit 0; }
