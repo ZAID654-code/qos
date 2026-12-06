@@ -7,6 +7,9 @@ import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+// GNOME 48 replaced St.BoxLayout 'vertical' with 'orientation' (and newer GNOME drops 'vertical'): use whichever this shell has
+const VBOX = (() => { try { new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy(); return {orientation: Clutter.Orientation.VERTICAL}; } catch (_e) { return {vertical: true}; } })();
+
 const BAR_W = 170;
 // wttr.in weather codes -> symbolic icons
 const WX = [[[113], 'weather-clear'], [[116], 'weather-few-clouds'], [[119, 122], 'weather-overcast'],
@@ -45,21 +48,21 @@ class Meter {
 export default class QosWidgets extends Extension {
     enable() {
         this._timers = [];
-        this.box = new St.BoxLayout({style_class: 'qos-widgets', vertical: true, reactive: false});
+        this.box = new St.BoxLayout({style_class: 'qos-widgets', ...VBOX, reactive: false});
 
         // clock
-        const clock = new St.BoxLayout({style_class: 'qos-widget', vertical: true});
+        const clock = new St.BoxLayout({style_class: 'qos-widget', ...VBOX});
         this._date = new St.Label({style_class: 'qos-w-date'});
         this._time = new St.Label({style_class: 'qos-w-time'});
         clock.add_child(this._date); clock.add_child(this._time);
         this.box.add_child(clock);
 
         // weather
-        const wx = new St.BoxLayout({style_class: 'qos-widget', vertical: true});
+        const wx = new St.BoxLayout({style_class: 'qos-widget', ...VBOX});
         wx.add_child(new St.Label({style_class: 'qos-w-title', text: 'WEATHER'}));
         const wrow = new St.BoxLayout({style: 'spacing: 14px;'});
         this._wicon = new St.Icon({style_class: 'qos-w-wicon', icon_name: 'weather-few-clouds-symbolic', y_align: Clutter.ActorAlign.CENTER});
-        const wtext = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+        const wtext = new St.BoxLayout({...VBOX, y_align: Clutter.ActorAlign.CENTER});
         this._temp = new St.Label({style_class: 'qos-w-temp', text: '--°'});
         this._cond = new St.Label({style_class: 'qos-w-cond', text: 'Loading…'});
         this._place = new St.Label({style_class: 'qos-w-small', text: ''});
@@ -69,7 +72,7 @@ export default class QosWidgets extends Extension {
         this.box.add_child(wx);
 
         // system
-        const sys = new St.BoxLayout({style_class: 'qos-widget', vertical: true, style: 'spacing: 10px;'});
+        const sys = new St.BoxLayout({style_class: 'qos-widget', ...VBOX, style: 'spacing: 10px;'});
         sys.add_child(new St.Label({style_class: 'qos-w-title', text: 'THIS PC'}));
         this._cpu = new Meter('CPU'); this._mem = new Meter('Memory'); this._bat = new Meter('Battery'); this._disk = new Meter('Disk');
         for (const m of [this._cpu, this._mem, this._bat, this._disk]) sys.add_child(m.actor);

@@ -14,6 +14,9 @@ import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js'
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {RainSky, skyKind, isNight} from './rain.js';
 
+// GNOME 48 replaced St.BoxLayout 'vertical' with 'orientation' (and newer GNOME drops 'vertical'): use whichever this shell has
+const VBOX = (() => { try { new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy(); return {orientation: Clutter.Orientation.VERTICAL}; } catch (_e) { return {vertical: true}; } })();
+
 const SPRING = Clutter.AnimationMode.EASE_OUT_BACK;   // the QOS "spring": quick, with a small overshoot
 const SETTLE = Clutter.AnimationMode.EASE_OUT_QUINT;  // for things that should glide to rest
 const SPEEDS = {calm: 1.3, normal: 1.0, snappy: 0.75};
@@ -351,7 +354,7 @@ export default class QosMotion extends Extension {
             // top-left layouts: our own date + time (GNOME's clock is clipped by its box when moved to the corner)
             let corner = null;
             if (!centered && clock) guard('lock corner clock', () => {
-                corner = new St.BoxLayout({vertical: true, style_class: 'qos-lock-corner', reactive: false});
+                corner = new St.BoxLayout({...VBOX, style_class: 'qos-lock-corner', reactive: false});
                 const dl = new St.Label({style_class: 'qos-lock-corner-date'}), tl = new St.Label({style_class: 'qos-lock-corner-time'});
                 corner.add_child(dl); corner.add_child(tl); d.add_child(corner);
                 const W = ['twelve', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'];
@@ -650,7 +653,7 @@ export default class QosMotion extends Extension {
                 fill.x_align = Clutter.ActorAlign.START;
                 track.add_child(fill);
                 cap.add_child(new St.Icon({icon_name: 'battery-full-charging-symbolic', style_class: 'qos-charge-icon'}));
-                const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;'});
+                const col = new St.BoxLayout({...VBOX, y_align: Clutter.ActorAlign.CENTER, style: 'spacing: 6px;'});
                 col.add_child(new St.Label({style_class: 'qos-charge-label', text: pct ? `Charging · ${pct}%` : 'Charging'}));
                 col.add_child(track);
                 cap.add_child(col);

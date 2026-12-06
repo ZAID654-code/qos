@@ -10,6 +10,9 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as PopupMenu from 'resource:///org/gnome/shell/ui/popupMenu.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
+// GNOME 48 replaced St.BoxLayout 'vertical' with 'orientation' (and newer GNOME drops 'vertical'): use whichever this shell has
+const VBOX = (() => { try { new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy(); return {orientation: Clutter.Orientation.VERTICAL}; } catch (_e) { return {vertical: true}; } })();
+
 const COLS = 6;
 const RADIUS = 28;
 const f = v => Number(v) + 1e-4; // float uniforms
@@ -126,7 +129,7 @@ class Launcher {
         this._backdrop.connect('button-press-event', () => { this.close(); return Clutter.EVENT_STOP; });
         this._backdrop.connect('touch-event', () => { this.close(); return Clutter.EVENT_STOP; });
 
-        this.actor = new St.BoxLayout({style_class: 'qos-launcher', vertical: true, reactive: true, visible: false, width: COLS * 110 + 44, height: 616});
+        this.actor = new St.BoxLayout({style_class: 'qos-launcher', ...VBOX, reactive: true, visible: false, width: COLS * 110 + 44, height: 616});
         this.actor.set_pivot_point(0, 1);
         frost(this.actor, shaderPath);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));
@@ -161,7 +164,7 @@ class Launcher {
         });
         this.actor.add_child(chipScroll);
 
-        this._grid = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
+        this._grid = new St.BoxLayout({...VBOX, style: 'spacing: 6px;'});
         this._scroll = new St.ScrollView({x_expand: true, y_expand: true, hscrollbar_policy: St.PolicyType.NEVER, vscrollbar_policy: St.PolicyType.AUTOMATIC, overlay_scrollbars: true});
         if (this._scroll.set_child) this._scroll.set_child(this._grid); else this._scroll.add_actor(this._grid);
         this.actor.add_child(this._scroll);
@@ -176,7 +179,7 @@ class Launcher {
         const foot = new St.BoxLayout({style_class: 'qos-launcher-foot', x_expand: true});
         this._avatar = new St.Bin({style_class: 'qos-foot-avatar', y_align: Clutter.ActorAlign.CENTER});
         foot.add_child(this._avatar);
-        const who = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
+        const who = new St.BoxLayout({...VBOX, y_align: Clutter.ActorAlign.CENTER, x_expand: true});
         const real = GLib.get_real_name();
         who.add_child(new St.Label({style_class: 'qos-foot-name', text: real && real !== 'Unknown' ? real : GLib.get_user_name()}));
         who.add_child(new St.Label({style_class: 'qos-foot-host', text: GLib.get_host_name()}));
@@ -265,7 +268,7 @@ class Launcher {
         const row = (icon, title, sub, cb, accent = false) => {
             const box = new St.BoxLayout({style: 'spacing: 12px;', x_expand: true, x_align: Clutter.ActorAlign.START});
             box.add_child(new St.Icon({icon_name: icon, icon_size: 26, style_class: accent ? 'qos-quick-icon accent' : 'qos-quick-icon'}));
-            const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+            const col = new St.BoxLayout({...VBOX, y_align: Clutter.ActorAlign.CENTER});
             col.add_child(new St.Label({style_class: accent ? 'qos-quick-title big' : 'qos-quick-title', text: title}));
             if (sub) col.add_child(new St.Label({style_class: 'qos-file-dir', text: sub}));
             box.add_child(col);
@@ -500,7 +503,7 @@ class Launcher {
                     try { icon = file.query_info('standard::icon', 0, null).get_icon(); } catch (_e) {}
                     const row = new St.BoxLayout({style: 'spacing: 12px;', x_expand: true, x_align: Clutter.ActorAlign.START});
                     row.add_child(new St.Icon({gicon: icon ?? Gio.ThemedIcon.new('text-x-generic'), icon_size: 28}));
-                    const col = new St.BoxLayout({vertical: true, y_align: Clutter.ActorAlign.CENTER});
+                    const col = new St.BoxLayout({...VBOX, y_align: Clutter.ActorAlign.CENTER});
                     col.add_child(new St.Label({style_class: 'qos-file-name', text: GLib.path_get_basename(f)}));
                     col.add_child(new St.Label({style_class: 'qos-file-dir', text: '~/' + GLib.path_get_dirname(f).slice(home.length)}));
                     row.add_child(col);
@@ -542,7 +545,7 @@ class Launcher {
     }
 
     _tile(app, order) {
-            const box = new St.BoxLayout({vertical: true, style: 'spacing: 6px;'});
+            const box = new St.BoxLayout({...VBOX, style: 'spacing: 6px;'});
             box.add_child(new St.Icon({gicon: app.get_icon(), icon_size: 60, x_align: Clutter.ActorAlign.CENTER}));
             const l = new St.Label({style_class: 'qos-app-label', text: app.get_name(), x_align: Clutter.ActorAlign.CENTER});
             l.clutter_text.set_ellipsize(3); box.add_child(l);
@@ -736,7 +739,7 @@ export default class QosLauncher extends Extension {
         // other parts of QOS (keyboard shortcuts) open the launcher over D-Bus: Super+V clipboard, Super+. emoji, Super+Space search
         const xml = '<node><interface name="os.qos.Launcher"><method name="Open"><arg type="s" direction="in" name="query"/></method></interface></node>';
         this._dbus = Gio.DBusExportedObject.wrapJSObject(xml, {Open: q => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this._launcher?.openWith(q); return GLib.SOURCE_REMOVE; })});
-        this._dbus.export(Gio.DBus.session, '/os/qos/Launcher');
+        try { this._dbus.export(Gio.DBus.session, '/os/qos/Launcher'); } catch (e) { logError(e, 'QOS launcher D-Bus (shortcuts)'); } // never let a stale export stop the launcher
         this._hooked = [];
         this._tries = 0;
         this._poll = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {

@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.48 — Launcher fix for GNOME 50
+- Fixed: the QOS Launcher failed to start on GNOME 50 (ERROR in qos-doctor). New GNOME changed how vertical boxes are made; the launcher, lock screen and widgets now use whichever way your GNOME has. Its keyboard shortcuts can no longer stop it from starting.
+- QOS Weather is back to the LunariaOS-style sky it was built from (soft painted clouds, fine rain streaks, gentle snow), keeping the light/heavy variants, the real crescent moon and real sunrise/sunset.
+- qos-doctor now says WHY an extension failed, and shows the shell's own errors instead of install logs.
+
 ## 1.47
 - QOS Settings › About: the Memory and Disk bars use your accent colour, turn amber when getting full and red when almost full (a full disk used to show green).
 
