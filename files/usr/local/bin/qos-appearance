@@ -49,6 +49,70 @@ def sky_combo(title, sub, cur, on_pick):
     return row
 
 
+# ---- App look (2.3): the sky behind every QOS app, fully yours
+APPLOOK = os.path.join(GLib.get_user_config_dir(), 'qos', 'applook.json')
+APPLOOK_CSS = os.path.join(GLib.get_user_config_dir(), 'qos', 'applook.css')
+LOOK_PRESETS = [('sky', 'Sky', '#3f74e6', '#9cc0f7', '#0f1a3d', '#33509a'), ('sunset', 'Sunset', '#ff7e5f', '#ffcf9c', '#3a1c4f', '#7a3a6a'),
+                ('aurora', 'Aurora', '#1fa79a', '#8ad7c1', '#0b2b33', '#1f6f6a'), ('lavender', 'Lavender', '#7466ff', '#c3b8ff', '#1f1846', '#4a3c8f'),
+                ('rose', 'Rose', '#ff6f91', '#ffc1d0', '#3b1328', '#7a2a4f'), ('ocean', 'Ocean', '#1583c4', '#7fd0f0', '#072a40', '#0f5a7a'),
+                ('forest', 'Forest', '#2f8f5b', '#a6d99a', '#0d2418', '#245a3c'), ('graphite', 'Graphite', '#4b5565', '#9aa3b2', '#111520', '#2b3242')]
+LOOK_DEFAULT = {'preset': 'sky', 'top': '#3f74e6', 'bottom': '#9cc0f7', 'glass': 0.13, 'radius': 22, 'glow': True, 'text': 'light', 'night': True, 'gap': 10}
+
+
+def look_get():
+    d = dict(LOOK_DEFAULT)
+    try: d.update(json.load(open(APPLOOK)))
+    except Exception: pass
+    return d
+
+
+def _rgb(h): h = h.lstrip('#'); return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _dark(h, k=0.28): r, g, b = _rgb(h); return '#%02x%02x%02x' % (int(r * k), int(g * k), int(b * k))
+
+
+def look_css(d):
+    """The CSS for every QOS app's window, from your App look choices (loaded above the built-in look)."""
+    pre = next((p for p in LOOK_PRESETS if p[0] == d['preset']), None)
+    top, bot = (pre[2], pre[3]) if pre else (d['top'], d['bottom'])
+    ntop, nbot = (pre[4], pre[5]) if pre else (_dark(d['top'], 0.22), _dark(d['bottom'], 0.42))
+    g = max(0.0, min(0.6, float(d['glass']))); R = int(d['radius']); gap = int(d.get('gap', 10))
+    glow = 'radial-gradient(circle at 85% 8%, rgba(255, 246, 214, 0.55), rgba(255, 246, 214, 0) 42%), ' if d['glow'] else ''
+    nglow = 'radial-gradient(circle at 85% 8%, rgba(190, 205, 255, 0.28), rgba(190, 205, 255, 0) 40%), ' if d['glow'] else ''
+    fg = '#1b2233' if d['text'] == 'dark' else 'white'; dim = 'rgba(27, 34, 51, 0.65)' if d['text'] == 'dark' else 'rgba(255, 255, 255, 0.72)'
+    edge = 'rgba(255, 255, 255, 0.24)'
+    css = f"""/* QOS App look (made by QOS Settings › Appearance › App look) */
+window.qos-split, window.qos-split.csd {{ background-image: {glow}linear-gradient(170deg, {top} 0%, {bot} 100%); border-radius: {R + 4}px; --window-fg-color: {fg}; --view-fg-color: {fg}; --card-fg-color: {fg}; --headerbar-fg-color: {fg}; }}
+window.qos-split.maximized {{ border-radius: 0; }}
+.qs-root {{ padding: {gap}px; border-spacing: {gap}px; }}
+.qs-pane {{ background-color: rgba(255, 255, 255, {g:.2f}); border-radius: {R}px; color: {fg}; box-shadow: inset 0 0 0 1px {edge}; }}
+.qs-card, .qs-cards > row {{ background-color: rgba(255, 255, 255, {min(0.9, g + 0.05):.2f}); border-radius: {max(6, R - 2)}px; color: {fg}; }}
+window.qos-split list.boxed-list > row, window.qos-split .boxed-list > row {{ background-color: rgba(255, 255, 255, {min(0.9, g + 0.05):.2f}); border-radius: {max(6, R - 4)}px; color: {fg}; }}
+.qs-pane label, .qs-pane image, .qs-pane headerbar label, .qs-pane headerbar image, .qs-tools button image, .qs-tools button label, .qs-winbtns button image,
+.qs-pane entry text, .qs-pane textview text, window.qos-split row label {{ color: {fg}; }}
+.qs-pane .dim-label, .qs-pane .caption, .qs-sec, .qs-desc, window.qos-split row .subtitle {{ color: {dim}; }}
+.qs-tools button:checked image, .qs-tools button.on image, .qs-tools button:checked label, .qs-pill.blue label, .qs-pane .suggested-action label {{ color: {top}; }}
+@media (prefers-color-scheme: dark) {{
+  window.qos-split, window.qos-split.csd {{ background-image: {nglow if d.get('night', True) else glow}linear-gradient(170deg, {ntop if d.get('night', True) else top} 0%, {nbot if d.get('night', True) else bot} 100%); }}
+  .qs-pane {{ background-color: rgba(255, 255, 255, {max(0.04, g - 0.05):.2f}); }}
+  .qs-card, .qs-cards > row, window.qos-split list.boxed-list > row {{ background-color: rgba(255, 255, 255, {max(0.06, g - 0.03):.2f}); }}
+}}
+"""
+    return css
+
+
+def look_apply(d):
+    os.makedirs(os.path.dirname(APPLOOK), exist_ok=True)
+    json.dump(d, open(APPLOOK, 'w'))
+    open(APPLOOK_CSS, 'w').write(look_css(d))
+    gcss = os.path.join(GLib.get_user_config_dir(), 'gtk-4.0', 'gtk.css'); line = f"@import url('file://{APPLOOK_CSS}');"
+    try: cur = open(gcss).read()
+    except OSError: cur = ''
+    if line not in cur:
+        os.makedirs(os.path.dirname(gcss), exist_ok=True); open(gcss, 'w').write(cur.rstrip('\n') + '\n' + line + '\n')
+
+
 LOCK_DEFAULT = {'size': 60, 'weight': 600, 'color': '#ffffff', 'date': True, 'hint': False, 'avatar': 'circle', 'field': 'pill', 'layout': 'classic', 'font': '', 'clockStyle': 'thin', 'clockPos': 'upper', 'chips': True, 'card': False, 'background': 'weather'}
 LAYOUTS = [('qos', 'QOS'), ('centered', 'Centered'), ('classic', 'Classic'), ('inverted', 'Inverted'), ('stacked', 'Stacked'), ('text', 'Text'), ('one', 'One')]
 LOCK_FONTS = ['', 'DM Sans', 'Manrope', 'Quicksand', 'Inter', 'Ubuntu', 'Noto Serif', 'DejaVu Sans Mono']
@@ -461,7 +525,7 @@ class Win(Adw.ApplicationWindow):
                 ('access', 'Accessibility', 'preferences-desktop-accessibility-symbolic'), ('lang', 'Language & Region', 'preferences-desktop-locale-symbolic'),
                 ('datetime', 'Date & Time', 'preferences-system-time-symbolic'), ('phone', 'Phone', 'phone-symbolic'), ('about', 'System', 'computer-symbolic')]
     INNER = {'themes': 'appearance', 'taskbar': 'appearance', 'lock': 'appearance', 'effects': 'appearance', 'updates': 'about',
-             'storage': 'about', 'backup': 'about', 'startup': 'apps', 'webapps': 'apps', 'winapps': 'apps', 'fonts': 'appearance'}
+             'storage': 'about', 'backup': 'about', 'startup': 'apps', 'webapps': 'apps', 'winapps': 'apps', 'fonts': 'appearance', 'applook': 'appearance'}
 
     def __init__(self, app):
         super().__init__(application=app, title='QOS Settings', default_width=1080, default_height=760)
@@ -537,7 +601,7 @@ class Win(Adw.ApplicationWindow):
                  'accounts': self.accounts_page, 'privacy': self.privacy_page, 'mouse': self.mouse_page, 'printers': self.printers_page,
                  'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page,
                  'storage': self.storage_page, 'backup': self.backup_page, 'startup': self.startup_page,
-                 'webapps': self.webapps_page, 'winapps': self.winapps_page, 'phone': self.phone_page, 'fonts': self.fonts_page,
+                 'webapps': self.webapps_page, 'winapps': self.winapps_page, 'phone': self.phone_page, 'fonts': self.fonts_page, 'applook': self.applook_page,
                  'screentime': self.screentime_page, 'spaces': self.spaces_page}[key]
         if getattr(self, '_inner', None): return
         self._current = key
@@ -933,6 +997,62 @@ class Win(Adw.ApplicationWindow):
             ac.connect('notify::selected', lambda c, _p: iface.set_string('font-antialiasing', av[c.get_selected()])); g2.add(ac)
         page.add(g2)
         return self.page_wrap('Fonts', page, None)
+
+    # ---- App look: the sky behind every QOS app
+    def applook_page(self):
+        page = Adw.PreferencesPage(); d = look_get()
+        if not hasattr(self, '_look_live'):
+            self._look_live = Gtk.CssProvider(); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), self._look_live, 850)
+        def apply():
+            look_apply(d); css = look_css(d)
+            self._look_live.load_from_string(css) if hasattr(self._look_live, 'load_from_string') else self._look_live.load_from_data(css.encode(), -1)
+        g = Adw.PreferencesGroup(title='Background', description='The sky behind every QOS app. Open apps change the next time you open them; this window changes right away.')
+        flow = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, min_children_per_line=4, max_children_per_line=5, column_spacing=10, row_spacing=10, homogeneous=True)
+        btns = {}
+        def pick(key):
+            d['preset'] = key; apply()
+            for k, b in btns.items(): (b.add_css_class if k == key else b.remove_css_class)('selected')
+            cust.set_visible(key == 'custom')
+        for key, name, t, b_, *_n in LOOK_PRESETS + [('custom', 'Your colours', d['top'], d['bottom'])]:
+            sw = Gtk.Box(height_request=70, css_classes=['look-swatch'])
+            prov = Gtk.CssProvider(); css = f'box {{ border-radius: 16px; background-image: linear-gradient(170deg, {t}, {b_}); }}'
+            prov.load_from_string(css) if hasattr(prov, 'load_from_string') else prov.load_from_data(css.encode(), -1)
+            sw.get_style_context().add_provider(prov, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6); v.append(sw); v.append(Gtk.Label(label=name, css_classes=['caption']))
+            bt = Gtk.Button(child=v, css_classes=['wall', 'flat'] + (['selected'] if d['preset'] == key else []))
+            bt.connect('clicked', lambda _b, k=key: pick(k)); btns[key] = bt; flow.append(bt)
+        g.add(flow); page.add(g)
+        cust = Adw.PreferencesGroup(title='Your colours', visible=d['preset'] == 'custom')
+        for title, key in (('Top', 'top'), ('Bottom', 'bottom')):
+            r = Adw.ActionRow(title=title); cb = Gtk.ColorDialogButton(dialog=Gtk.ColorDialog(with_alpha=False), valign=Gtk.Align.CENTER)
+            rgba = Gdk.RGBA(); rgba.parse(d[key]); cb.set_rgba(rgba)
+            def chg(b, _p, k=key):
+                c = b.get_rgba(); d[k] = '#%02x%02x%02x' % (int(c.red * 255), int(c.green * 255), int(c.blue * 255)); apply()
+            cb.connect('notify::rgba', chg); r.add_suffix(cb); cust.add(r)
+        page.add(cust)
+        g2 = Adw.PreferencesGroup(title='Glass and shape')
+        def slider(title, sub, lo, hi, step, key, digits=0):
+            r = Adw.ActionRow(title=title, subtitle=sub)
+            sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, lo, hi, step); sc.set_value(float(d[key])); sc.set_size_request(220, -1); sc.set_draw_value(True); sc.set_digits(digits)
+            sc.connect('value-changed', lambda w: (d.__setitem__(key, round(w.get_value(), 2) if digits else int(w.get_value())), apply())); r.add_suffix(sc); g2.add(r)
+        slider('Glass strength', 'How frosted the panes and cards are', 0.0, 0.6, 0.01, 'glass', 2)
+        slider('Roundness', 'Corner size of windows, panes and cards', 4, 36, 1, 'radius')
+        slider('Space between panes', 'The gap that shows the sky', 0, 24, 1, 'gap')
+        page.add(g2)
+        g3 = Adw.PreferencesGroup(title='Light and text')
+        gl = Adw.SwitchRow(title='Sun glow', subtitle='A soft sun (or moon at night) in the corner', active=bool(d['glow']))
+        gl.connect('notify::active', lambda r, _p: (d.__setitem__('glow', r.get_active()), apply())); g3.add(gl)
+        nt = Adw.SwitchRow(title='Night sky in dark mode', subtitle='Off: the same colours day and night', active=bool(d.get('night', True)))
+        nt.connect('notify::active', lambda r, _p: (d.__setitem__('night', r.get_active()), apply())); g3.add(nt)
+        tc = Adw.ComboRow(title='Text colour', subtitle='Dark text suits light skies', model=Gtk.StringList.new(['White', 'Dark']))
+        tc.set_selected(1 if d['text'] == 'dark' else 0)
+        tc.connect('notify::selected', lambda r, _p: (d.__setitem__('text', 'dark' if r.get_selected() else 'light'), apply())); g3.add(tc)
+        rs = Adw.ActionRow(title='Back to the QOS look', activatable=True); rs.add_suffix(Gtk.Image(icon_name='edit-undo-symbolic'))
+        def reset(*_):
+            d.clear(); d.update(LOOK_DEFAULT); apply(); self.open_section('applook'); self.toast_msg('App look reset')
+        rs.connect('activated', reset); g3.add(rs)
+        page.add(g3)
+        return self.page_wrap('App look', page, None)
 
     # ---- screen time
     def screentime_page(self):
@@ -1682,6 +1802,7 @@ class Win(Adw.ApplicationWindow):
 
         g2 = Adw.PreferencesGroup(title='Customization')
         for title, icon, fn in (('Themes', 'applications-graphics-symbolic', lambda *_: self.goto('themes')),
+                                ('App look', 'applications-graphics-symbolic', lambda *_: self.goto('applook')),
                                 ('Fonts', 'font-x-generic-symbolic', lambda *_: self.goto('fonts')),
                                 ('Taskbar', 'preferences-desktop-display-symbolic', lambda *_: self.goto('taskbar')),
                                 ('Lock Screen', 'system-lock-screen-symbolic', lambda *_: self.goto('lock'))):

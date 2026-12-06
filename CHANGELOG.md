@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 2.3 — Make it yours
+- New: QOS Settings › Appearance › **App look** — customise the look of every QOS app:
+  - **Background:** Sky, Sunset, Aurora, Lavender, Rose, Ocean, Forest, Graphite, or **your own two colours**.
+  - **Glass strength** (clear to frosted), **roundness** of windows, panes and cards, and the **space between panes**.
+  - **Sun glow** on or off, **night sky in dark mode** on or off, and **white or dark text** (dark suits light skies).
+  - Settings changes right away; other apps change the next time you open them. "Back to the QOS look" undoes it all.
+- Already customisable elsewhere in QOS Settings: themes, accent colour, wallpapers, desktop layout, taskbar, lock screen, Living sky, fonts, effects, keyboard shortcuts, startup apps and more.
+
 ## 2.2 — Every app on the sky
 - New look for every QOS app, made like QOS Weather: one sky gradient behind the whole window (blue by day with a soft sun glow, a deep night sky in dark mode),
   frosted glass panes and cards, white type, glass pills, and a bright glass highlight for what you picked.

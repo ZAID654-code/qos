@@ -1,4 +1,4 @@
-# QOS Beta 2.2 — 209 features
+# QOS Beta 2.3 — 216 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -260,3 +260,12 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 
 ## 2.2
 - Sky look for every QOS app (day and night)
+
+## 2.3 — App look
+- 8 sky presets + your own colours
+- Glass strength
+- Roundness
+- Space between panes
+- Sun glow
+- Night sky on/off
+- White or dark text
