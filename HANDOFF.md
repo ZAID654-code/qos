@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 1.53** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 1.54** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -35,6 +35,8 @@ Zaid's choices on skies: lock screen / Living wallpaper = the rain style (rain.j
 Never name a window attribute after a Gtk.Widget method (`pick`, `show`, `get_*`…): `getattr(self, 'pick')` returned Widget.pick and broke the Weather sky in 1.49.
 GNOME 50: never use St.BoxLayout `vertical: true` — use the `VBOX` helper (orientation).
 
+install.sh keeps the user's optional effects (OPTFX list) across updates; on GNOME 50+ wobbly + cube start off (freeze suspects). `qos-boot-iso` = GRUB loopback entry in /etc/grub.d/42_qos_iso.
+
 ## How things were tested (no real PC here)
 - Apps: an Ubuntu 26.04 chroot, run under Xvfb, screenshots with `import`.
 - Shell: a Debian GNOME 48 headless shell with a screenshot extension. GNOME 50 differences show up only on Zaid's PC —
@@ -48,8 +50,8 @@ GNOME 50: never use St.BoxLayout `vertical: true` — use the `VBOX` helper (ori
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 1.53 the next must be **bigger**: 1.54, … or **2.0**. "1.2" would look *older* than
-1.53 and nobody would get it.
+`update.sh` uses `sort -V`, so after 1.54 the next must be **bigger**: 1.55, … or **2.0**. "1.2" would look *older* than
+1.54 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.

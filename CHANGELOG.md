@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 1.54 — Steadier, and boot an ISO without a USB
+- Freezes: on GNOME 50 the two effects most likely to freeze the desktop — wobbly windows and the 3D cube — now start off (turn them back on in QOS Settings › Effects).
+- Fixed: every update switched all the optional effects back on, even ones you had turned off. Updates now keep your choices.
+- QOS Weather and Clock draw their sky at a calm 30 frames a second, so they never hog the CPU.
+- New `qos-doctor --freeze`: after a freeze and restart, shows what went wrong just before it.
+- New `qos-boot-iso`: start a live system straight from an .iso file on your disk — no USB stick. `qos-boot-iso file.iso` adds it to the boot menu, `--now` restarts into it once, `--remove` takes it away. Works with Ubuntu- and Debian-style ISOs (not on encrypted disks).
+
 ## 1.53 — Every update, in one place
 - New: QOS Settings › About › Update history — every QOS update from 1.01 to now, newest first, each one opens to show what changed, with a search box (try "weather" or "launcher").
 - What's New (after each update) has an "Every update" button that opens the full history.

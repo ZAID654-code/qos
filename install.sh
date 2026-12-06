@@ -146,6 +146,14 @@ qos_v137(){ # Spaces ready, Screen Time starts counting (QOS Settings)
   qos-space --init >/dev/null 2>&1
   ok "Spaces, Screen Time, Living wallpaper (QOS Settings › Appearance)"
 }
+qos_stable50(){ # GNOME 50+: the two effects most likely to freeze the desktop start off (QOS Settings › Effects turns them back on)
+  local maj; maj=$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -1)
+  if [ "${maj:-0}" -ge 50 ]; then
+    gnome-extensions disable compiz-windows-effect@hermes83.github.com >/dev/null 2>&1
+    gnome-extensions disable desktop-cube@schneegans.github.com >/dev/null 2>&1
+    ok "Steadier on GNOME $maj: wobbly windows and 3D cube are off (QOS Settings › Effects)"
+  fi
+}
 qos_keys3(){ # Super+V clipboard history, Super+. emoji, Super+Shift+D QOS Drop (notification list stays on Super+M)
   gsettings set org.gnome.shell.keybindings toggle-message-tray "['<Super>m']" 2>/dev/null
   local Q='gdbus call --session --dest org.gnome.Shell --object-path /os/qos/Launcher --method os.qos.Launcher.Open'
@@ -432,6 +440,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "drop-v1" "$STATE/known-extensions" 2>/dev/null; then echo drop-v1 >> "$STATE/known-extensions"; qos_drop; fi
   if ! grep -qx "keys-v3" "$STATE/known-extensions" 2>/dev/null; then echo keys-v3 >> "$STATE/known-extensions"; qos_keys3; fi
   if ! grep -qx "spaces-v1" "$STATE/known-extensions" 2>/dev/null; then echo spaces-v1 >> "$STATE/known-extensions"; qos_v137; fi
+  if ! grep -qx "stable-v1" "$STATE/known-extensions" 2>/dev/null; then echo stable-v1 >> "$STATE/known-extensions"; qos_stable50; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -463,17 +472,25 @@ dconf load / < "$HERE/qos-ubuntu.dconf"
 dconf load / < "$HERE/qos-look.dconf"
 has(){ [ -d "/usr/share/gnome-shell/extensions/$1" ] || [ -d "$HOME/.local/share/gnome-shell/extensions/$1" ]; }
 EXT=()
+CUREXT=$(gsettings get org.gnome.shell enabled-extensions 2>/dev/null); GMAJ=$(gnome-shell --version 2>/dev/null | grep -oE '[0-9]+' | head -1)
+OPTFX="compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com"
 for e in qos-style@qos.os qos-widgets@qos.os qos@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com compiz-alike-magic-lamp-effect@hermes83.github.com burn-my-windows@schneegans.github.com desktop-cube@schneegans.github.com \
          dash-to-panel@jderose9.github.com user-theme@gnome-shell-extensions.gcampax.github.com blur-my-shell@aunetx ubuntu-appindicators@ubuntu.com \
          gsconnect@andyholmes.github.io caffeine@patapon.info GPaste@gnome-shell-extensions.gnome.org; do
-  has "$e" && EXT+=("'$e'") || warn "extension $e not available"
+  has "$e" || { warn "extension $e not available"; continue; }
+  # optional effects keep YOUR choice (QOS Settings › Effects) across updates; on GNOME 50+ the cube and wobbly windows start off
+  case " $OPTFX " in *" $e "*)
+    if echo "$CUREXT" | grep -q "qos@qos.os"; then echo "$CUREXT" | grep -q "'$e'" || continue
+    elif [ "${GMAJ:-0}" -ge 50 ] && { [ "$e" = desktop-cube@schneegans.github.com ] || [ "$e" = compiz-windows-effect@hermes83.github.com ]; }; then continue; fi ;;
+  esac
+  EXT+=("'$e'")
 done
 if has tiling-assistant@leleat-on-github; then EXT+=("'tiling-assistant@leleat-on-github'"); elif has tiling-assistant@ubuntu.com; then EXT+=("'tiling-assistant@ubuntu.com'"); fi
 gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -501,6 +518,7 @@ qos_zorin
 qos_drop
 qos_keys3
 qos_v137
+qos_stable50
 TERM_CMD="gnome-terminal"; command -v ptyxis >/dev/null && TERM_CMD="ptyxis --new-window"
 dconf write /org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/term/command "'$TERM_CMD'"
 gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null

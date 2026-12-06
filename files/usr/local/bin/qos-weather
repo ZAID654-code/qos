@@ -166,7 +166,15 @@ class Sky(Gtk.DrawingArea):
         super().__init__(hexpand=True, vexpand=True)
         self.kind = os.environ.get('QOS_SKY') or 'clear-day'; self.t0 = time.monotonic(); self._cache = None; self._bolt = None; self._next_bolt = 3.0; self._flash = 0
         self.set_draw_func(self.draw)
-        self.add_tick_callback(lambda w, clk: (self.get_mapped() and self.queue_draw(), GLib.SOURCE_CONTINUE)[1])
+        self._last = 0
+        self.add_tick_callback(self._tick)
+
+    def _tick(self, w, clk):
+        # 30 frames a second is plenty for drifting weather and keeps the CPU (and the rest of QOS) calm
+        now = clk.get_frame_time()
+        if self.get_mapped() and now - self._last >= 33000:
+            self._last = now; self.queue_draw()
+        return GLib.SOURCE_CONTINUE
 
     def set_kind(self, kind):
         kind = os.environ.get('QOS_SKY') or kind   # preview any sky: QOS_SKY=blizzard qos-weather

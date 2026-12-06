@@ -1,0 +1,65 @@
+#!/bin/bash
+# QOS boot-from-ISO (c) 2026 Zaid. Start a live system straight from an .iso file on this PC — no USB stick.
+#   qos-boot-iso ~/Downloads/QOS-Linux.iso        add it to the boot menu
+#   qos-boot-iso ~/Downloads/QOS-Linux.iso --now  add it and restart into it once (next restart goes back to normal)
+#   qos-boot-iso --remove                         take it off the boot menu
+# Works with Ubuntu-style (casper) and Debian-style (live) ISOs. The .iso is copied to /qos-iso/ so it stays put.
+set -e
+DIR=/qos-iso; CFG=/etc/grub.d/42_qos_iso; NAME="QOS Live (from ISO)"
+say(){ printf '\033[1;34m›\033[0m %s\n' "$*"; }
+die(){ printf '\033[1;31m✗\033[0m %s\n' "$*" >&2; exit 1; }
+
+if [ "$1" = "--remove" ]; then
+  sudo rm -f "$CFG"; sudo rm -rf "$DIR"; sudo update-grub >/dev/null 2>&1
+  say "Removed. The boot menu is back to normal."; exit 0
+fi
+ISO="$1"; [ -f "$ISO" ] || die "Give the path to an .iso file, e.g.  qos-boot-iso ~/Downloads/QOS-Linux.iso"
+[ -d /sys/firmware/efi ] || say "Note: this PC starts in legacy (BIOS) mode — this still works with GRUB."
+
+case "$(findmnt -no SOURCE /)" in /dev/mapper/*) die "Your disk is encrypted (or uses LVM), and the boot menu can't read files inside it. Use a VM (GNOME Boxes) or Ventoy instead.";; esac
+free=$(df --output=avail -B1 / | tail -1); size=$(stat -c %s "$ISO")
+[ "$free" -gt $((size + 2*1024*1024*1024)) ] || die "Not enough free space: the ISO needs $((size/1048576)) MB plus 2 GB to spare."
+
+say "Looking inside the ISO…"
+MNT=$(mktemp -d); sudo mount -o loop,ro "$ISO" "$MNT" || die "This file isn't a readable ISO."
+pick(){ for f in "$@"; do [ -e "$MNT/$f" ] && { echo "$f"; return; }; done; }
+if [ -d "$MNT/casper" ]; then
+  KIND=casper; K=$(cd "$MNT" && ls casper/vmlinuz* 2>/dev/null | head -1); I=$(cd "$MNT" && ls casper/initrd* 2>/dev/null | head -1)
+elif [ -d "$MNT/live" ]; then
+  KIND=live; K=$(cd "$MNT" && ls live/vmlinuz* 2>/dev/null | head -1); I=$(cd "$MNT" && ls live/initrd* 2>/dev/null | head -1)
+else KIND=""; fi
+sudo umount "$MNT"; rmdir "$MNT"
+[ -n "$KIND" ] && [ -n "$K" ] && [ -n "$I" ] || die "This ISO isn't an Ubuntu- or Debian-style live system, so it can't start from the disk. Use a VM (GNOME Boxes) or Ventoy instead."
+
+say "Copying the ISO to $DIR (once)…"
+sudo mkdir -p "$DIR"; sudo cp "$ISO" "$DIR/qos.iso"; P="$DIR/qos.iso"
+if [ "$KIND" = casper ]; then ARGS="boot=casper iso-scan/filename=$P quiet splash"; else ARGS="boot=live findiso=$P components quiet splash"; fi
+
+sudo tee "$CFG" >/dev/null <<EOF
+#!/bin/sh
+cat <<'GRUB'
+menuentry "$NAME" --class gnu-linux {
+    insmod part_gpt
+    insmod part_msdos
+    insmod ext2
+    insmod btrfs
+    insmod loopback
+    insmod iso9660
+    search --no-floppy --set=root --file $P
+    loopback loop $P
+    linux (loop)/$K $ARGS
+    initrd (loop)/$I
+}
+GRUB
+EOF
+sudo chmod +x "$CFG"
+say "Adding it to the boot menu…"; sudo update-grub >/dev/null 2>&1 || die "update-grub failed."
+echo
+say "Done. Restart and pick “$NAME” in the boot menu (hold Shift, or tap Esc, while the PC starts if you don't see the menu)."
+say "Your Ubuntu + QOS stays exactly as it is; the live system changes nothing unless you install it."
+if [ "$2" = "--now" ]; then
+  if grep -q '^GRUB_DEFAULT=saved' /etc/default/grub /etc/default/grub.d/*.cfg 2>/dev/null; then :; else
+    echo 'GRUB_DEFAULT=saved' | sudo tee /etc/default/grub.d/98-qos-saved.cfg >/dev/null; sudo grub-set-default 0; sudo update-grub >/dev/null 2>&1; fi
+  sudo grub-reboot "$NAME"
+  read -r -p "Restart into it now? [y/N] " a; [ "$a" = y ] || [ "$a" = Y ] && sudo reboot
+fi

@@ -19,6 +19,14 @@ if [ "$1" = "--fix" ]; then
   echo "Done."
   exit 0
 fi
+if [ "$1" = "--freeze" ]; then
+  # after a freeze + restart: what went wrong just before it (the boot before this one)
+  echo "== QOS freeze report (previous boot) =="
+  journalctl -b -1 --no-pager -o short-monotonic -p warning 2>/dev/null | grep -iE "gnome-shell|mutter|JS ERROR|gpu|i915|drm|hung|watchdog|oom|qos|extension|segfault|killed" | tail -60
+  echo "-- last lines before it stopped --"
+  journalctl -b -1 --no-pager -o short-monotonic 2>/dev/null | tail -25
+  exit 0
+fi
 echo "== QOS doctor =="
 echo "GNOME $(gnome-shell --version | grep -oE '[0-9.]+$') · session $XDG_SESSION_TYPE · $(. /etc/os-release; echo $PRETTY_NAME)"
 for e in qos-style@qos.os qos@qos.os qos-motion@qos.os qos-launcher@qos.os dash-to-panel@jderose9.github.com blur-my-shell@aunetx \

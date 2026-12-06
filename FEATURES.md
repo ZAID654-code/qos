@@ -1,4 +1,4 @@
-# QOS Beta 1.53 — 192 features
+# QOS Beta 1.54 — 194 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -240,3 +240,7 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 
 ## 1.53
 - Update history (every update, searchable)
+
+## 1.54
+- qos-boot-iso: boot an ISO from disk, no USB
+- qos-doctor --freeze
