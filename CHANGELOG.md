@@ -1,5 +1,17 @@
 # QOS changelog
 
+## 3.6 — 10 more launcher answers
+1. `split 120 4` — what each person pays.
+2. `tip 15 40` — tip and total.
+3. `age 2008-05-14` — age and days to the next birthday.
+4. `words <text>` — word and character count.
+5. `upper` / `lower` / `title <text>` — change the case, click to copy.
+6. `base64 <text>` and `unbase64 <text>`.
+7. `uuid` — a fresh random ID.
+8. `epoch` — Unix time now.
+9. `ts 1700000000` — Unix time → your date and time.
+10. All of them copy with one click.
+
 ## 3.5 — Living sky + Phone link (31 real features)
 No new apps — things you'd use every day, inside what's already there.
 

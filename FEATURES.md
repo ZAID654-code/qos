@@ -1,4 +1,4 @@
-# QOS Beta 3.5 — 291 features
+# QOS Beta 3.6 — 301 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 

@@ -505,6 +505,40 @@ class Launcher {
                 row('weather-clear-symbolic', `Sunrise ${a.sunrise} · Sunset ${a.sunset}`, `Today in ${w.nearest_area?.[0]?.areaName?.[0]?.value ?? 'your city'}`, () => { this.close(); spawn(['qos-weather']); }, true);
             } catch (_e) { row('weather-clear-symbolic', 'Open Weather once first', 'It learns your city and sun times', () => { this.close(); spawn(['qos-weather']); }, true); }
         }
+        // 3.6: money, text and dev helpers
+        if ((m_ = /^split\s+([\d.]+)\s+(?:by\s+|between\s+|\/\s*)?(\d+)(?:\s*people)?$/.exec(low))) {
+            answered = true; const each = (+m_[1] / +m_[2]).toFixed(2);
+            copyRow('system-users-symbolic', each, `${m_[1]} split between ${m_[2]} people · click to copy`);
+        }
+        if ((m_ = /^tip\s+(\d+(?:\.\d+)?)%?\s+(?:on\s+|of\s+)?([\d.]+)$/.exec(low))) {
+            answered = true; const tip = +m_[2] * +m_[1] / 100;
+            copyRow('emblem-money-symbolic', (+m_[2] + tip).toFixed(2), `Tip ${tip.toFixed(2)} (${m_[1]}%) · total, click to copy`);
+        }
+        if ((m_ = /^age\s+(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(low))) {
+            answered = true; const b = new Date(+m_[1], +m_[2] - 1, +m_[3]), n = new Date();
+            let y = n.getFullYear() - b.getFullYear(); if (n < new Date(n.getFullYear(), b.getMonth(), b.getDate())) y--;
+            const next = new Date(n.getFullYear() + (n > new Date(n.getFullYear(), b.getMonth(), b.getDate()) ? 1 : 0), b.getMonth(), b.getDate());
+            row('avatar-default-symbolic', `${y} years old`, `Next birthday in ${Math.ceil((next - n) / 864e5)} days`, () => {}, true);
+        }
+        if ((m_ = /^(?:words|count)\s+([\s\S]+)$/i.exec(raw.trim()))) {
+            answered = true; const t = m_[1].trim();
+            row('accessories-text-editor-symbolic', `${t.split(/\s+/).filter(Boolean).length} words · ${t.length} characters`, `${t.replace(/\s/g, '').length} without spaces`, () => {}, true);
+        }
+        if ((m_ = /^(upper|lower|title)\s+([\s\S]+)$/i.exec(raw.trim()))) {
+            answered = true; const t = m_[2], k = m_[1].toLowerCase();
+            copyRow('format-text-bold-symbolic', k === 'upper' ? t.toUpperCase() : k === 'lower' ? t.toLowerCase() : t.toLowerCase().replace(/\b\w/g, c => c.toUpperCase()));
+        }
+        if ((m_ = /^(base64|b64|unbase64|decode64)\s+(.+)$/i.exec(raw.trim()))) {
+            answered = true; let out = '';
+            try { out = /^(un|de)/i.test(m_[1]) ? new TextDecoder().decode(GLib.base64_decode(m_[2])) : GLib.base64_encode(new TextEncoder().encode(m_[2])); } catch (_e) { out = 'Not valid base64'; }
+            copyRow('dialog-password-symbolic', out);
+        }
+        if (/^(uuid|guid)$/.test(low)) { answered = true; copyRow('dialog-password-symbolic', GLib.uuid_string_random()); }
+        if (/^(epoch|timestamp|unix time|now unix)$/.test(low)) { answered = true; copyRow('preferences-system-time-symbolic', String(Math.floor(Date.now() / 1000)), 'Unix time now · click to copy'); }
+        if ((m_ = /^(?:ts|epoch|timestamp)\s+(\d{9,13})$/.exec(low))) {
+            answered = true; const d = new Date(m_[1].length > 10 ? +m_[1] : +m_[1] * 1000);
+            copyRow('preferences-system-time-symbolic', d.toLocaleString(), `Unix ${m_[1]} · your time`);
+        }
         // "qr <link or text>": a QR code to scan with your phone's camera (needs qrencode)
         if ((m_ = /^qr\s+(.+)$/i.exec(raw.trim())) && GLib.find_program_in_path('qrencode')) {
             answered = true;
