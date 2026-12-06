@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Calendar reminders
+Exec=qos-calendar --sync-reminders
+NoDisplay=true

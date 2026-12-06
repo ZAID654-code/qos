@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 2.0 — QOS 2.0
+The big one: 56 updates since 1.01, and QOS is now its own system from the boot menu to the login screen.
+- **New app: QOS Calendar.** A month you can flip with arrows or the mouse wheel, coloured events, all-day events, repeats (every week, month, or year for birthdays) and reminders that ring even when the app is closed. Today's card shows your weather. Keys: ← → months, T today, N new event, double-click a day to add. It takes GNOME Calendar's place on the taskbar.
+- New Calendar icon in the QOS icon set.
+- Everything from 1.40–1.57 in one: hand-drawn icons, your accent colour everywhere, 25 LunariaOS-style weather skies, Clock on your live sky, smart Notes lists, Gallery zoom, Files drive bars, self-repair, update history, boot-from-ISO, and the whole PC named QOS.
+
 ## 1.57 — No "Ubuntu" on screen
 - Login screen: the Ubuntu logo at the bottom is now the QOS moon and name.
 - Terminal login (TTY/SSH): the welcome says QOS, without Ubuntu help links or Ubuntu news.

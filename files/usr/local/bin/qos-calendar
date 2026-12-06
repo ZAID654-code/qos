@@ -1,0 +1,299 @@
+#!/usr/bin/python3
+"""QOS Calendar (c) 2026 Zaid. Month view, events with colours, repeats and reminders that ring with the app closed; today shows your weather."""
+import gi, os, sys, json, datetime, subprocess, threading, uuid
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GObject
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Calendar'
+DATA = os.path.join(GLib.get_user_config_dir(), 'qos', 'calendar.json')
+MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
+DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+COLORS = [('blue', '#3b82f6'), ('green', '#22c55e'), ('orange', '#f97316'), ('pink', '#ec4899'), ('purple', '#8b5cf6'), ('red', '#ef4444')]
+REPEATS = [('none', "Doesn't repeat"), ('weekly', 'Every week'), ('monthly', 'Every month'), ('yearly', 'Every year (birthdays)')]
+REMINDS = [(-1, 'No reminder'), (0, 'At the time'), (10, '10 minutes before'), (30, '30 minutes before'), (60, '1 hour before'), (1440, '1 day before')]
+
+CSS = '''
+.cl-side-title { font-size: 26px; font-weight: 700; }
+.cl-month { font-size: 24px; font-weight: 700; letter-spacing: -0.3px; }
+.cl-dow { font-size: 12px; font-weight: 700; opacity: 0.45; }
+.cl-day { border-radius: 14px; padding: 6px 8px; background: alpha(@window_fg_color, 0.03); transition: background 160ms ease, box-shadow 160ms ease; }
+.cl-day:hover { background: alpha(@window_fg_color, 0.07); }
+.cl-day.other { opacity: 0.38; }
+.cl-day.sel { background: alpha(@accent_bg_color, 0.12); box-shadow: inset 0 0 0 2px @accent_bg_color; }
+.cl-num { font-size: 14px; font-weight: 600; min-width: 26px; min-height: 26px; border-radius: 999px; }
+.cl-day.today .cl-num { background-image: linear-gradient(135deg, shade(@accent_bg_color, 1.12), mix(@accent_bg_color, #6a5cff, 0.35)); color: white; }
+.cl-chip { font-size: 11px; border-radius: 6px; padding: 1px 6px; color: white; }
+.cl-more { font-size: 11px; opacity: 0.6; }
+.cl-agenda-day { font-size: 18px; font-weight: 700; }
+.cl-dot { min-width: 10px; min-height: 10px; border-radius: 999px; }
+.cl-time { font-feature-settings: "tnum"; opacity: 0.7; font-size: 13px; }
+.cl-wx { border-radius: 18px; padding: 12px 14px; color: white; background-image: linear-gradient(135deg, #4f8cff, #7a6cff); }
+.cl-wx label { color: white; }
+.cl-wx-t { font-size: 26px; font-weight: 300; }
+'''
+for k, c in COLORS:
+    CSS += f'.c-{k} {{ background-color: {c}; }}\n'
+
+
+def load():
+    try: return json.load(open(DATA))
+    except Exception: return {'events': []}
+
+
+def save(d):
+    os.makedirs(os.path.dirname(DATA), exist_ok=True)
+    tmp = DATA + '.tmp'; json.dump(d, open(tmp, 'w'), indent=1); os.replace(tmp, DATA)
+
+
+def occurs(ev, day):
+    """Does this event happen on this date (date object)?"""
+    s = datetime.date.fromisoformat(ev['date'])
+    if day < s: return False
+    r = ev.get('repeat', 'none')
+    if r == 'none': return day == s
+    if r == 'weekly': return (day - s).days % 7 == 0
+    if r == 'monthly': return day.day == s.day
+    if r == 'yearly': return (day.month, day.day) == (s.month, s.day)
+    return False
+
+
+def events_on(d, day):
+    return sorted((e for e in d['events'] if occurs(e, day)), key=lambda e: (e.get('allday', False) is False, e.get('time', '')))
+
+
+def sync_reminders(d=None):
+    """Reminders ring with the app closed: one systemd user timer per upcoming reminder (next 14 days)."""
+    d = d or load()
+    try: subprocess.run(['bash', '-c', 'for t in $(systemctl --user list-timers --all --no-legend 2>/dev/null | grep -o "qos-cal-[a-z0-9-]*\\.timer"); do systemctl --user stop "$t"; done'], timeout=20)
+    except Exception: pass
+    now = datetime.datetime.now(); n = 0
+    for i in range(15):
+        day = (now + datetime.timedelta(days=i)).date()
+        for e in events_on(d, day):
+            m = e.get('remind', -1)
+            if m < 0 or e.get('allday'): continue
+            hh, mm = map(int, e.get('time', '09:00').split(':'))
+            at = datetime.datetime.combine(day, datetime.time(hh, mm)) - datetime.timedelta(minutes=m)
+            if at <= now: continue
+            unit = f"qos-cal-{e['id']}-{day.isoformat()}".lower()
+            body = e.get('time', '') + ('' if m == 0 else f' · in {m // 60} h' if m >= 60 and m < 1440 else ' · tomorrow' if m == 1440 else f' · in {m} min')
+            try:
+                subprocess.run(['systemd-run', '--user', '--quiet', f'--unit={unit}', f"--on-calendar={at.strftime('%Y-%m-%d %H:%M:00')}", '--timer-property=AccuracySec=1s',
+                                'notify-send', '-a', 'Calendar', '-i', 'qos-calendar', '-u', 'critical', e['title'], body], timeout=10)
+                n += 1
+            except Exception: pass
+    return n
+
+
+def weather_today():
+    try:
+        w = json.load(open(os.path.join(GLib.get_user_cache_dir(), 'qos-weather.json')))
+        cur = w['current_condition'][0]; t = w['weather'][0]
+        return f"{cur['temp_C']}°", cur['weatherDesc'][0]['value'].strip(), f"↑ {t['maxtempC']}°  ↓ {t['mintempC']}°"
+    except Exception: return None
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='QOS Calendar', default_width=1040, default_height=680)
+        self.add_css_class('qos-split')
+        self.d = load(); today = datetime.date.today(); self.sel = today; self.y, self.m = today.year, today.month
+
+        # sidebar: the selected day, its weather (today) and its events
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=300, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Calendar', css_classes=['cl-side-title'], margin_start=10))
+        side.append(sh)
+        sv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=16, margin_end=16, margin_bottom=16)
+        self.wx = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['cl-wx']); sv.append(self.wx)
+        self.ag_title = Gtk.Label(xalign=0, css_classes=['cl-agenda-day']); sv.append(self.ag_title)
+        self.ag = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE); sv.append(self.ag)
+        addb = Gtk.Button(label='New event', css_classes=['qs-pill', 'blue'], halign=Gtk.Align.START); addb.connect('clicked', lambda *_: self.edit(None)); sv.append(addb)
+        side.append(Gtk.ScrolledWindow(child=sv, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        # month
+        self.hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        nav = Gtk.Box(css_classes=['qs-tools'])
+        for icon, tip, dlt in (('go-previous-symbolic', 'Previous month', -1), ('go-next-symbolic', 'Next month', 1)):
+            b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda _b, x=dlt: self.step(x)); nav.append(b)
+        tb = Gtk.Button(label='Today', css_classes=['qs-pill']); tb.connect('clicked', lambda *_: self.goto(datetime.date.today()))
+        self.hb.pack_start(nav); self.hb.pack_start(tb)
+        self.title = Gtk.Label(css_classes=['cl-month']); self.hb.set_title_widget(self.title)
+        self.hb.pack_end(qos_winbuttons(self))
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
+        dow = Gtk.Box(homogeneous=True, margin_start=14, margin_end=14, margin_bottom=4)
+        for dn in DAYS: dow.append(Gtk.Label(label=dn.upper(), css_classes=['cl-dow']))
+        self.stack = Gtk.Stack(transition_type=Gtk.StackTransitionType.SLIDE_LEFT_RIGHT, transition_duration=240, vexpand=True)
+        main.append(self.hb); main.append(dow); main.append(self.stack)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(main)
+        self.set_content(root)
+        kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
+        sc = Gtk.EventControllerScroll(flags=Gtk.EventControllerScrollFlags.VERTICAL); sc.connect('scroll', lambda c, dx, dy: (self.step(1 if dy > 0 else -1), True)[1]); main.add_controller(sc)
+        self._gen = 0; self.render(); self.fill_side()
+
+    # ---------- month grid
+    def step(self, dlt):
+        m = self.m + dlt; y = self.y + (m - 1) // 12; m = (m - 1) % 12 + 1
+        self.y, self.m = y, m; self.render(dlt)
+
+    def goto(self, day):
+        dlt = (day.year - self.y) * 12 + day.month - self.m
+        self.sel = day; self.y, self.m = day.year, day.month; self.render(dlt or 0); self.fill_side()
+
+    def render(self, dlt=0):
+        self.title.set_label(f'{MONTHS[self.m - 1]} {self.y}')
+        g = Gtk.Grid(row_homogeneous=True, column_homogeneous=True, row_spacing=6, column_spacing=6, margin_start=14, margin_end=14, margin_bottom=14, vexpand=True)
+        first = datetime.date(self.y, self.m, 1); start = first - datetime.timedelta(days=first.weekday()); today = datetime.date.today()
+        for i in range(42):
+            day = start + datetime.timedelta(days=i)
+            cell = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, css_classes=['cl-day'])
+            if day.month != self.m: cell.add_css_class('other')
+            if day == today: cell.add_css_class('today')
+            if day == self.sel: cell.add_css_class('sel')
+            cell.append(Gtk.Label(label=str(day.day), css_classes=['cl-num'], halign=Gtk.Align.START))
+            evs = events_on(self.d, day)
+            for e in evs[:2]:
+                cell.append(Gtk.Label(label=e['title'], tooltip_text=(e.get('time', '') + ' · ' if not e.get('allday') else '') + e['title'], xalign=0, ellipsize=3, css_classes=['cl-chip', 'c-' + e.get('color', 'blue')]))
+            if len(evs) > 2: cell.append(Gtk.Label(label=f'+{len(evs) - 2} more', xalign=0, css_classes=['cl-more']))
+            ck = Gtk.GestureClick(); ck.connect('pressed', lambda g_, n, x, y, d=day: self._pick(d, n)); cell.add_controller(ck)
+            g.attach(cell, i % 7, i // 7, 1, 1)
+        self._gen += 1; name = f'm{self._gen}'
+        self.stack.set_transition_type(Gtk.StackTransitionType.SLIDE_LEFT if dlt > 0 else Gtk.StackTransitionType.SLIDE_RIGHT if dlt < 0 else Gtk.StackTransitionType.CROSSFADE)
+        old = self.stack.get_visible_child(); self.stack.add_named(g, name); self.stack.set_visible_child_name(name)
+        if old is not None and old is not g: GLib.timeout_add(300, lambda: (self.stack.remove(old) if old.get_parent() else None, False)[1])
+
+    def _pick(self, day, n):
+        self.sel = day
+        if day.month != self.m: self.goto(day)
+        else: self.render(); self.fill_side()
+        if n == 2: self.edit(None)
+
+    # ---------- sidebar
+    def fill_side(self):
+        while (c := self.wx.get_first_child()) is not None: self.wx.remove(c)
+        today = datetime.date.today(); w = weather_today() if self.sel == today else None
+        if w:
+            self.wx.set_visible(True)
+            self.wx.append(Gtk.Label(label='Today', xalign=0, css_classes=['caption']))
+            self.wx.append(Gtk.Label(label=w[0], xalign=0, css_classes=['cl-wx-t']))
+            self.wx.append(Gtk.Label(label=f'{w[1]} · {w[2]}', xalign=0, wrap=True))
+        else: self.wx.set_visible(False)
+        lab = 'Today' if self.sel == today else 'Tomorrow' if self.sel == today + datetime.timedelta(days=1) else self.sel.strftime('%A')
+        self.ag_title.set_label(f"{lab}, {self.sel.day} {MONTHS[self.sel.month - 1]}")
+        while (c := self.ag.get_first_child()) is not None: self.ag.remove(c)
+        evs = events_on(self.d, self.sel)
+        if not evs:
+            r = Gtk.ListBoxRow(activatable=False); r.set_child(Gtk.Label(label='Nothing planned — double-click a day or press N to add something.', wrap=True, xalign=0, css_classes=['dim-label'])); self.ag.append(r)
+        for e in evs:
+            r = Gtk.ListBoxRow(); b = Gtk.Box(spacing=10)
+            b.append(Gtk.Box(css_classes=['cl-dot', 'c-' + e.get('color', 'blue')], valign=Gtk.Align.CENTER))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+            v.append(Gtk.Label(label=e['title'], xalign=0, ellipsize=3, css_classes=['heading']))
+            sub = 'All day' if e.get('allday') else e.get('time', '')
+            if e.get('repeat', 'none') != 'none': sub += ' · ' + dict(REPEATS)[e['repeat']].lower()
+            if e.get('remind', -1) >= 0 and not e.get('allday'): sub += ' · 🔔'
+            v.append(Gtk.Label(label=sub, xalign=0, css_classes=['cl-time'])); b.append(v)
+            ed = Gtk.Button(icon_name='document-edit-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Edit'); ed.connect('clicked', lambda _b, x=e: self.edit(x)); b.append(ed)
+            r.set_child(b); self.ag.append(r)
+
+    # ---------- add / edit
+    def edit(self, ev):
+        dlg = Adw.Dialog(title='Edit event' if ev else 'New event', content_width=420)
+        tv = Adw.ToolbarView(); hb = Adw.HeaderBar(); tv.add_top_bar(hb)
+        pg = Adw.PreferencesPage(); gr = Adw.PreferencesGroup(); pg.add(gr)
+        title = Adw.EntryRow(title='Title'); title.set_text(ev['title'] if ev else ''); gr.add(title)
+        date = Adw.EntryRow(title='Date (YYYY-MM-DD)'); date.set_text(ev['date'] if ev else self.sel.isoformat()); gr.add(date)
+        allday = Adw.SwitchRow(title='All day', active=bool(ev and ev.get('allday'))); gr.add(allday)
+        tm = Adw.EntryRow(title='Time (HH:MM)'); tm.set_text(ev.get('time', '09:00') if ev else '09:00'); gr.add(tm)
+        allday.bind_property('active', tm, 'sensitive', GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN)
+        rep = Adw.ComboRow(title='Repeat', model=Gtk.StringList.new([n for _k, n in REPEATS])); rep.set_selected([k for k, _n in REPEATS].index(ev.get('repeat', 'none')) if ev else 0); gr.add(rep)
+        rem = Adw.ComboRow(title='Reminder', model=Gtk.StringList.new([n for _k, n in REMINDS])); rem.set_selected([k for k, _n in REMINDS].index(ev.get('remind', 10)) if ev and ev.get('remind', 10) in [k for k, _n in REMINDS] else 2); gr.add(rem)
+        colr = Adw.ActionRow(title='Colour'); cb = Gtk.Box(spacing=8, valign=Gtk.Align.CENTER); pickc = [ev.get('color', 'blue') if ev else 'blue']; btns = {}
+        for k, c in COLORS:
+            b = Gtk.ToggleButton(css_classes=['circular', 'c-' + k], active=pickc[0] == k, width_request=26, height_request=26)
+            b.connect('toggled', lambda bb, kk=k: bb.get_active() and (pickc.__setitem__(0, kk), [x.set_active(x is bb) for x in btns.values()])); btns[k] = b; cb.append(b)
+        colr.add_suffix(cb); gr.add(colr)
+        err = Gtk.Label(css_classes=['error'], visible=False); gr.add(err)
+        ok = Gtk.Button(label='Save', css_classes=['suggested-action']); hb.pack_end(ok)
+        if ev:
+            de = Gtk.Button(label='Delete', css_classes=['destructive-action']); hb.pack_start(de)
+            de.connect('clicked', lambda *_: (self.d['events'].remove(ev), self._commit(), dlg.close()))
+        def save_it(*_):
+            t = title.get_text().strip()
+            try: dd = datetime.date.fromisoformat(date.get_text().strip())
+            except ValueError: err.set_label('Date looks wrong — use 2026-12-24'); err.set_visible(True); return
+            hm = tm.get_text().strip()
+            if not allday.get_active():
+                try: h, mi = map(int, hm.split(':')); assert 0 <= h < 24 and 0 <= mi < 60; hm = f'{h:02d}:{mi:02d}'
+                except Exception: err.set_label('Time looks wrong — use 18:30'); err.set_visible(True); return
+            if not t: err.set_label('Give it a title'); err.set_visible(True); return
+            e = ev or {'id': uuid.uuid4().hex[:10]}
+            e.update({'title': t, 'date': dd.isoformat(), 'allday': allday.get_active(), 'time': hm, 'repeat': REPEATS[rep.get_selected()][0],
+                      'remind': REMINDS[rem.get_selected()][0], 'color': pickc[0]})
+            if not ev: self.d['events'].append(e)
+            self.sel = dd; self._commit(); dlg.close()
+            if (dd.year, dd.month) != (self.y, self.m): self.goto(dd)
+        ok.connect('clicked', save_it); title.connect('entry-activated', save_it)
+        tv.set_content(pg); dlg.set_child(tv); dlg.present(self); title.grab_focus()
+
+    def _commit(self):
+        save(self.d); self.render(); self.fill_side()
+        threading.Thread(target=sync_reminders, args=(self.d,), daemon=True).start()
+
+    def _key(self, _c, kv, _code, st):
+        n = Gdk.keyval_name(kv)
+        if st & Gdk.ModifierType.CONTROL_MASK or isinstance(self.get_focus(), Gtk.Text): return False
+        if n in ('Left', 'Page_Up'): self.step(-1)
+        elif n in ('Right', 'Page_Down'): self.step(1)
+        elif n in ('t', 'T', 'Home'): self.goto(datetime.date.today())
+        elif n in ('n', 'N'): self.edit(None)
+        else: return False
+        return True
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def do_command_line(self, cl):
+        if '--sync-reminders' in cl.get_arguments(): sync_reminders(); return 0
+        self.activate(); return 0
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_activate(self):
+        (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

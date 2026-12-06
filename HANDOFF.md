@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 1.57** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 2.0** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -16,7 +16,7 @@ or updates it: `qos-switch-update` (or `bash install.sh` from the repo). `bash u
 - `VERSION`, `CHANGELOG.md` (newest first; `## x.yy` headings — QOS What's New reads these), `FEATURES.md`.
 - `files/usr/local/bin/` — every QOS app (Python 3, GTK 4 + libadwaita 1.8):
   `qos-appearance` (QOS Settings), `qos-notes`, `qos-music`, `qos-files`, `qos-photos` (Gallery), `qos-clock`, `qos-calc`,
-  `qos-weather`, `qos-drop` (AirDrop, LocalSend v2 protocol on port 53317), `qos-webapp`, `qos-exe`, `qos-auto`
+  `qos-weather`, `qos-calendar` (events in ~/.config/qos/calendar.json, reminders = systemd-run user timers `qos-cal-*`, re-synced at login), `qos-drop` (AirDrop, LocalSend v2 protocol on port 53317), `qos-webapp`, `qos-exe`, `qos-auto`
   (background automation, timer every 5 min), `qos-whatsnew`, `qos-space` (Spaces), `qos-index`, `qos-hub`, `qos-welcome`, `qos` (CLI), `qos-doctor`.
 - `files/usr/share/qos/split.css` + `split-dark.css` — the two-card window look (colours come from `@accent_bg_color`, never hard-code blue); apps load it with `qos_split_style()`.
   `qos_winbuttons(win)` draws the white − ❐ ✕ pill. Copy both helpers from any app when making a new one.
@@ -54,8 +54,8 @@ Zaid dual-boots QOS (Ubuntu) + Windows and does NOT want a third system: never a
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 1.57 the next must be **bigger**: 1.58, … or **2.0**. "1.2" would look *older* than
-1.57 and nobody would get it.
+`update.sh` uses `sort -V`, so after 2.0 the next must be **bigger**: 2.1, … or **2.0**. "1.2" would look *older* than
+2.0 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.

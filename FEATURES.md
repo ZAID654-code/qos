@@ -1,4 +1,4 @@
-# QOS Beta 1.57 — 195 features
+# QOS Beta 2.0 — 201 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -247,3 +247,6 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 
 ## 1.56
 - The system calls itself QOS everywhere (qos-brand)
+
+## 2.0
+- QOS Calendar: month view, coloured events, all-day, repeats, reminders with the app closed, today's weather, keyboard shortcuts
