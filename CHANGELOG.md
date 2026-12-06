@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 1.38
+- **Spaces in quick settings**: a Spaces tile — tap to switch back to your last space, the arrow lists them all (✓ on the current one), plus Leave space and Edit Spaces.
+- **Spaces that start by themselves**: give a space a time (e.g. Work at 09:00) and it switches on by itself on weekdays.
+- **Time limits** (Screen Time): a daily screen-time goal and per-app limits. You get a gentle heads-up when you reach one — nothing is ever blocked.
+- **Bedtime** (Screen Time): from 23:00 to 07:00 (your choice) QOS goes dark, warms the screen and keeps notifications quiet, then puts everything back in the morning.
+- **Type "screen time" in the launcher**: today's total and your top apps; click for the full page.
+
 ## 1.37 — QOS's own ideas
 - **Living wallpaper** (QOS Settings › Appearance › Automatic): your desktop sky follows the real weather — snow falling past soft clouds, rain and lightning, a moon and stars at night, sun glow by day. Drawn once and only moved, so it stays smooth; it changes by itself when the weather does.
 - **Screen Time** (new in the sidebar): how long you used your PC today, a week of bars with your daily average, your most used apps, and when you started and stopped. Idle time and the lock screen don't count. Only app names and minutes, kept on this PC for 30 days.

@@ -1,4 +1,4 @@
-# QOS Beta 1.37 — 155 features
+# QOS Beta 1.38 — 160 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -186,3 +186,10 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 153. Living wallpaper that follows the weather
 154. Screen Time
 155. Spaces (Work, Study, Gaming, Chill, your own)
+
+## New in 1.38
+156. Spaces tile in quick settings
+157. Scheduled Spaces
+158. Screen time goal and app limits
+159. Bedtime mode
+160. "screen time" in the launcher

@@ -109,6 +109,13 @@ export default class QosExtension extends Extension {
             const day = GLib.DateTime.new_now_local().format('%Y-%m-%d');
             const d = data[day] ??= {apps: {}, total: 0, first: GLib.DateTime.new_now_local().format('%H:%M')};
             d.apps[id] = (d.apps[id] ?? 0) + 1; d.total++; d.last = GLib.DateTime.new_now_local().format('%H:%M');
+            // daily limits (QOS Settings › Screen Time): a gentle heads-up when you reach one
+            try {
+                const lim = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'limits.json']))[1]));
+                const L = lim[id] ?? 0, T = lim['*total'] ?? 0;
+                if (L && d.apps[id] === L) Main.notify('Time limit reached', `You've used ${app?.get_name() ?? id} for ${L >= 60 ? `${Math.floor(L / 60)} h ${L % 60} min` : `${L} min`} today.`);
+                if (T && d.total === T) Main.notify('Screen time goal reached', 'Maybe take a break: stretch, drink water, look outside.');
+            } catch (_e) {}
             if (++dirty >= 5) this._stSave();
             return GLib.SOURCE_CONTINUE;
         });

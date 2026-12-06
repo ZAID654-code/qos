@@ -271,7 +271,7 @@ def current_wall():
 
 
 AUTO = os.path.join(HOME, '.config/qos/auto.json')
-AUTO_DEFAULT = {'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+AUTO_DEFAULT = {'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
 
 
 def auto_get():
@@ -962,6 +962,28 @@ class Win(Adw.ApplicationWindow):
             lb = Gtk.LevelBar(min_value=0, max_value=1, value=m / top_m, valign=Gtk.Align.CENTER, width_request=160); lb.remove_offset_value('low'); lb.remove_offset_value('high')
             r.add_suffix(lb); ga.add(r)
         page.add(ga)
+        # limits
+        lim_p = os.path.join(HOME, '.config/qos/limits.json')
+        try: lim = json.load(open(lim_p))
+        except Exception: lim = {}
+        def lsave(): os.makedirs(os.path.dirname(lim_p), exist_ok=True); json.dump(lim, open(lim_p, 'w'))
+        gl = Adw.PreferencesGroup(title='Limits', description='A gentle heads-up when you reach them — nothing gets blocked.')
+        tot = Adw.SpinRow.new_with_range(0, 960, 15); tot.set_title('Daily screen time goal'); tot.set_subtitle('Minutes, 0 = off'); tot.set_value(lim.get('*total', 0))
+        tot.connect('notify::value', lambda r, _p: (lim.__setitem__('*total', int(r.get_value())), lsave())); gl.add(tot)
+        for aid, _m in apps[:5]:
+            try: nm_ = Gio.DesktopAppInfo.new(aid + '.desktop').get_display_name()
+            except (TypeError, AttributeError): nm_ = aid
+            r = Adw.SpinRow.new_with_range(0, 600, 15); r.set_title(nm_); r.set_subtitle('Minutes a day, 0 = no limit'); r.set_value(lim.get(aid, 0))
+            r.connect('notify::value', lambda w, _p, a=aid: (lim.__setitem__(a, int(w.get_value())), lsave())); gl.add(r)
+        page.add(gl)
+        # bedtime
+        gb = Adw.PreferencesGroup(title='Bedtime', description='At night: dark mode, a warm screen and quiet notifications. Back to normal in the morning.')
+        bs = auto_switch(gb, 'Bedtime', '', 'bedtime', 'weather-clear-night-symbolic')
+        for key, title in (('bedFrom', 'From'), ('bedTo', 'Until')):
+            e = Adw.EntryRow(title=f'{title} (HH:MM)', text=auto_get()[key], show_apply_button=True)
+            e.connect('apply', lambda w, k=key: re.fullmatch(r'([01]?\d|2[0-3]):[0-5]\d', w.get_text().strip()) and (auto_set(k, w.get_text().strip()), self.toast_msg('Bedtime updated')))
+            gb.add(e)
+        page.add(gb)
         gn = Adw.PreferencesGroup(); gn.add(Adw.ActionRow(title='Private', subtitle='Only app names and minutes are counted, kept on this PC for 30 days. Idle time and the lock screen are not counted.'))
         page.add(gn)
         return self.page_wrap('Screen Time', page, None)
@@ -1016,6 +1038,9 @@ class Win(Adw.ApplicationWindow):
                     save(); ar.set_subtitle(', '.join(nm(a) for a in sp['apps']) or 'None')
                 dlg.connect('response', resp); dlg.present(self)
             ar.connect('activated', pick); e.add_row(ar)
+            sch = Adw.EntryRow(title='Start by itself at (HH:MM, weekdays; empty = never)', text=sp.get('from', ''), show_apply_button=True)
+            sch.connect('apply', lambda w, sp=sp: (sp.__setitem__('from', w.get_text().strip() if re.fullmatch(r'([01]?\d|2[0-3]):[0-5]\d', w.get_text().strip()) else ''),
+                                                    sp.setdefault('days', [0, 1, 2, 3, 4]), save(), self.toast_msg('Saved'))); e.add_row(sch)
             rm = Adw.ActionRow(title='Delete this space', activatable=True); rm.add_css_class('error')
             rm.connect('activated', lambda *_a, sp=sp: (spaces.remove(sp), save(), self.goto('spaces'))); e.add_row(rm)
             page.add(ge)

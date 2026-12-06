@@ -356,6 +356,18 @@ class Launcher {
             });
             if (hist.length) row('edit-clear-all-symbolic', 'Clear clipboard history', '', () => { this._clipHist = []; this._update?.(); this.close(); });
         }
+        // "screen time" → today's total and top apps
+        if (/^screen\s*time|^usage$/.test(low)) {
+            answered = true;
+            try {
+                const all = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_data_dir(), 'qos', 'screentime.json']))[1]));
+                const d = all[GLib.DateTime.new_now_local().format('%Y-%m-%d')] ?? {total: 0, apps: {}};
+                const hm = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+                const top = Object.entries(d.apps).sort((a, b) => b[1] - a[1]).slice(0, 3)
+                    .map(([k, m]) => `${Shell.AppSystem.get_default().lookup_app(k + '.desktop')?.get_name() ?? k} ${hm(m)}`).join(' · ');
+                row('qos-timer-symbolic', `${hm(d.total)} today`, top || 'Nothing yet', () => { this.close(); spawn(['qos-appearance', '--screentime']); }, true);
+            } catch (_e) { row('qos-timer-symbolic', 'Screen Time', 'Starts counting from now', () => { this.close(); spawn(['qos-appearance', '--screentime']); }, true); }
+        }
         // spaces: "work", "space gaming" → switch the whole PC into that mode
         try {
             const sp = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'spaces.json']))[1]));

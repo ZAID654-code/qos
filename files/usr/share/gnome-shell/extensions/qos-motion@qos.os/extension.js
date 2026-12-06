@@ -73,6 +73,7 @@ export default class QosMotion extends Extension {
         guard('mode reveal', () => this._modeReveal());
         guard('settings button', () => this._settingsButton());
         guard('performance toggle', () => this._perfToggle());
+        guard('spaces tile', () => this._spacesTile());
         guard('desktop menu', () => this._desktopMenu());
     }
 
@@ -849,6 +850,37 @@ export default class QosMotion extends Extension {
         Main.panel.statusArea.quickSettings.addExternalIndicator(ind);
     }
 
+    // ---- quick settings: Spaces tile (tap = last space again, arrow = pick one)
+    _spacesTile() {
+        const cfg = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'spaces.json']);
+        const curF = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'space']);
+        const read = p => { try { return new TextDecoder().decode(GLib.file_get_contents(p)[1]); } catch (_e) { return ''; } };
+        const t = new QuickSettings.QuickMenuToggle({title: 'Spaces', iconName: 'view-grid-symbolic', toggleMode: false});
+        t.menu.setHeader('view-grid-symbolic', 'Spaces', 'Switch your whole PC into a mode');
+        const run = name => { try { Gio.Subprocess.new(['qos-space', name], Gio.SubprocessFlags.NONE); } catch (e) { logError(e); } Main.panel.closeQuickSettings?.(); };
+        const fill = () => {
+            t.menu.removeAll();
+            let sp = []; try { sp = JSON.parse(read(cfg)); } catch (_e) {}
+            const cur = read(curF).trim(); t.subtitle = cur || 'Off'; t.checked = !!cur;
+            for (const x of sp) {
+                const it = t.menu.addAction(x.name, () => { run(x.name); GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => { fill(); return GLib.SOURCE_REMOVE; }); });
+                if (x.name === cur) it.setOrnament(PopupMenu.Ornament.CHECK);
+            }
+            t.menu.addMenuItem(new PopupMenu.PopupSeparatorMenuItem());
+            t.menu.addAction('Leave space', () => {
+                try { GLib.unlink(curF); } catch (_e) {}
+                new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}).set_boolean('show-banners', true); fill();
+            });
+            t.menu.addAction('Edit Spaces…', () => { try { Gio.Subprocess.new(['qos-appearance', '--spaces'], Gio.SubprocessFlags.NONE); } catch (_e) {} Main.panel.closeQuickSettings?.(); });
+        };
+        t.connect('clicked', () => { const cur = read(curF).trim(); if (cur) run(cur); else t.menu.open(); });
+        t.menu.connect('open-state-changed', (_m, open) => { if (open) fill(); });
+        fill();
+        const ind = this._spacesInd = new QuickSettings.SystemIndicator();
+        ind.quickSettingsItems.push(t);
+        Main.panel.statusArea.quickSettings.addExternalIndicator(ind);
+    }
+
     // ---- right-click the desktop: QOS menu (wallpaper, themes, QOS Settings, display)
     _desktopMenu() {
         const spawn = argv => { try { GLib.spawn_async(null, argv, null, GLib.SpawnFlags.SEARCH_PATH, null); } catch (e) { logError(e); } };
@@ -911,6 +943,7 @@ export default class QosMotion extends Extension {
         if (this._livTick) GLib.source_remove(this._livTick); this._livTick = 0;
         this._chargeCapsule?.destroy(); this._chargeCapsule = null;
         this._uncap?.(); this._uncap = null;
+        if (this._spacesInd) { this._spacesInd.quickSettingsItems.forEach(i => i.destroy()); this._spacesInd.destroy(); this._spacesInd = null; }
         if (this._perfInd) { this._perfInd.quickSettingsItems.forEach(i => i.destroy()); this._perfInd.destroy(); this._perfInd = null; }
         const si = this._settingsItem;
         if (si && si._qosOrig !== undefined) { si._settingsApp = si._qosOrig; try { si.child.gicon = si._qosOrig?.get_icon() ?? null; } catch (_e) {} delete si._qosOrig; }

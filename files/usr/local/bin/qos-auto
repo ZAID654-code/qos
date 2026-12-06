@@ -13,7 +13,7 @@ STATE = os.path.expanduser('~/.cache/qos-auto.json')
 WX = os.path.expanduser('~/.cache/qos-weather.json')
 WALLS = os.path.expanduser('~/Pictures/Wallpapers of the day')
 EXTS = ('.jpg', '.jpeg', '.png', '.webp')
-DEFAULT = {'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
+DEFAULT = {'bedtime': False, 'bedFrom': '23:00', 'bedTo': '07:00', 'autoDark': False, 'wallpaper': 'off', 'slideFolder': '', 'slideMinutes': 30, 'saver': True, 'rainAlert': True, 'morning': True}
 
 
 def load(p, d):
@@ -110,9 +110,44 @@ def weather_news(c, st):
             st['rainAlert'] = f'{today}-{i}'
 
 
+def hm(s): h, m = s.split(':'); return int(h) * 60 + int(m)
+
+
+def bedtime(c, st):
+    """Wind down at night: dark mode, warm night light, Do not Disturb, one reminder; all back in the morning."""
+    if not c['bedtime']: return
+    now = time.localtime(); m = now.tm_hour * 60 + now.tm_min; a, b = hm(c['bedFrom']), hm(c['bedTo'])
+    inside = (a <= m or m < b) if a > b else (a <= m < b)
+    if inside and not st.get('bedOn'):
+        st['bedPrev'] = {'scheme': gs('org.gnome.desktop.interface', 'color-scheme'), 'night': gs('org.gnome.settings-daemon.plugins.color', 'night-light-enabled')}
+        gs('org.gnome.desktop.interface', 'color-scheme', 'prefer-dark'); gs('org.gnome.settings-daemon.plugins.color', 'night-light-enabled', 'true')
+        gs('org.gnome.settings-daemon.plugins.color', 'night-light-temperature', 'uint32 2700')
+        gs('org.gnome.desktop.notifications', 'show-banners', 'false'); st['bedOn'] = True
+        notify('Bedtime', f"It's {time.strftime('%H:%M')}. Notifications are quiet and the screen is warmer — good night.", 'weather-clear-night-symbolic')
+    elif not inside and st.get('bedOn'):
+        p = st.get('bedPrev', {})
+        if p.get('scheme'): gs('org.gnome.desktop.interface', 'color-scheme', p['scheme'])
+        if p.get('night'): gs('org.gnome.settings-daemon.plugins.color', 'night-light-enabled', p['night'])
+        gs('org.gnome.desktop.notifications', 'show-banners', 'true'); st['bedOn'] = False
+
+
+def scheduled_spaces(c, st):
+    """Spaces with a schedule ("days": [0..6], "from": "09:00") switch on by themselves once a day."""
+    try: sps = json.load(open(os.path.expanduser('~/.config/qos/spaces.json')))
+    except Exception: return
+    now = time.localtime(); m = now.tm_hour * 60 + now.tm_min; today = time.strftime('%Y-%m-%d')
+    for sp in sps:
+        if not sp.get('from') or now.tm_wday not in sp.get('days', [0, 1, 2, 3, 4]): continue
+        key = f"space-{sp['name']}-{today}"
+        if st.get(key): continue
+        if 0 <= m - hm(sp['from']) < 15:
+            subprocess.Popen(['qos-space', sp['name']]); st[key] = True
+
+
 def main():
     c = load(CONF, DEFAULT); st = load(STATE, {})
-    for f in (auto_dark, wallpaper, battery_saver, weather_news):
+    for k in [k for k in st if k.startswith('space-') and not k.endswith(time.strftime('%Y-%m-%d'))]: st.pop(k)
+    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces):
         try: f(c, st)
         except Exception as e: print(f.__name__, e, file=sys.stderr)
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))
