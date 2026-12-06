@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 3.2** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 3.3** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -45,6 +45,8 @@ wttr.in astronomy is wrong for Jordan (UTC+2 vs real UTC+3): qos-weather `fix_su
 
 Icons: `qos-icons qos|colloid|fluent|--refresh` (git clone vinceliuice theme, its install.sh into ~/.local/share/icons as QOS-Colloid / QOS-Fluent, then `map_icons` copies the theme's icon for each QOS app as qos-*.svg; choice in ~/.config/qos/icons). Default since 3.2 = colloid (one-time step icons-v3).
 
+Shell colours come from ~/.config/qos/theme.css (theme_css() in qos-appearance, rebuilt every update) which loads ABOVE the extensions' stylesheets — style the shell there or with a more specific selector (the launcher uses `.qos-launcher.qos-sky`).
+
 ## How things were tested (no real PC here)
 - Apps: an Ubuntu 26.04 chroot, run under Xvfb, screenshots with `import`.
 - Shell: a Debian GNOME 48 headless shell with a screenshot extension. GNOME 50 differences show up only on Zaid's PC —
@@ -58,8 +60,8 @@ Icons: `qos-icons qos|colloid|fluent|--refresh` (git clone vinceliuice theme, it
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 3.2 the next must be **bigger**: 3.3, … or **2.0**. "1.2" would look *older* than
-3.2 and nobody would get it.
+`update.sh` uses `sort -V`, so after 3.3 the next must be **bigger**: 3.4, … or **2.0**. "1.2" would look *older* than
+3.3 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.

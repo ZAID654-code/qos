@@ -1,4 +1,4 @@
-# QOS Beta 3.2 — 239 features
+# QOS Beta 3.3 — 243 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -302,3 +302,9 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Icon style for the whole PC (Colloid / Fluent / QOS)
 - QOS apps match the icon style
 - qos-icons command
+
+## 3.3 — Sky shell
+- Sky-glass quick settings
+- Sky-glass launcher
+- Sky-glass menus, calendar, notifications
+- Blue-glass floating taskbar

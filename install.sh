@@ -458,7 +458,8 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "apps-v2" "$STATE/known-extensions" 2>/dev/null; then echo apps-v2 >> "$STATE/known-extensions"; qos_apps2; fi
   if ! grep -qx "lunaria-v5" "$STATE/known-extensions" 2>/dev/null; then echo lunaria-v5 >> "$STATE/known-extensions"; qos_lunaria5; fi
   if ! grep -qx "files-v1" "$STATE/known-extensions" 2>/dev/null; then echo files-v1 >> "$STATE/known-extensions"; qos_files; fi
-  if ! grep -qx "theme-v2" "$STATE/known-extensions" 2>/dev/null; then echo theme-v2 >> "$STATE/known-extensions"; qos-appearance --refresh-theme-css >/dev/null 2>&1 && ok "Theme colours refreshed"; fi
+  grep -qx "theme-v2" "$STATE/known-extensions" 2>/dev/null || echo theme-v2 >> "$STATE/known-extensions"
+  qos-appearance --refresh-theme-css >/dev/null 2>&1 && ok "Theme colours refreshed (sky glass shell)"
   if ! grep -qx "photos-v1" "$STATE/known-extensions" 2>/dev/null; then echo photos-v1 >> "$STATE/known-extensions"; qos_photos; fi
   if ! grep -qx "term-v1" "$STATE/known-extensions" 2>/dev/null; then echo term-v1 >> "$STATE/known-extensions"; qos_term; fi
   if ! grep -qx "zorin-v1" "$STATE/known-extensions" 2>/dev/null; then echo zorin-v1 >> "$STATE/known-extensions"; qos_zorin; fi

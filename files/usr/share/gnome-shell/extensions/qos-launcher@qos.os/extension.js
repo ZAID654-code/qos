@@ -33,7 +33,7 @@ function frost(actor, shaderPath) {
     try { src = new TextDecoder().decode(GLib.file_get_contents(shaderPath)[1]); } catch (_e) {}
     try {
         if (src) actor.add_effect_with_name('qos-corners', new Corners(src)); // added first = applied last (outermost)
-        const blur = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 0.82});
+        const blur = new Shell.BlurEffect({mode: Shell.BlurMode.BACKGROUND, brightness: 1.0});
         try { blur.radius = 64; } catch (_e) {}
         try { blur.sigma = 32; } catch (_e) {}
         actor.add_effect_with_name('qos-blur', blur);
@@ -129,7 +129,7 @@ class Launcher {
         this._backdrop.connect('button-press-event', () => { this.close(); return Clutter.EVENT_STOP; });
         this._backdrop.connect('touch-event', () => { this.close(); return Clutter.EVENT_STOP; });
 
-        this.actor = new St.BoxLayout({style_class: 'qos-launcher', ...VBOX, reactive: true, visible: false, width: COLS * 110 + 44, height: 616});
+        this.actor = new St.BoxLayout({style_class: 'qos-launcher qos-sky', ...VBOX, reactive: true, visible: false, width: COLS * 110 + 44, height: 616});
         this.actor.set_pivot_point(0, 1);
         frost(this.actor, shaderPath);
         this.actor.connect('key-press-event', (_a, e) => this._key(e));

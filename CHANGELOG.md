@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 3.3 — Sky shell
+The desktop itself now has the sky look the QOS apps have:
+- **Quick settings:** a sky-glass panel in your theme's colour — bright at the top, deep at the bottom — with white text, glass buttons and white "on" toggles.
+- **Launcher:** sky glass instead of grey, a round glass search bar, white category chips when picked.
+- **Calendar, menus, notifications:** the same sky glass, white type, glass cards for each notification.
+- **Taskbar:** blue-tinted glass that floats a little further from the screen edges.
+- It follows your theme: Halo is blue, Halo Violet is violet, Ember is orange, Mint is teal… (QOS Settings › Appearance › Themes).
+
 ## 3.2 — New icons for everything
 - **New default icon style: Colloid** — rounded, detailed and colourful, for *every* app on the PC (Files, Settings, Firefox, Terminal, VS Code…), and the QOS apps get the matching Colloid icon for what they do, so the taskbar finally looks like one set.
 - **Pick your style:** QOS Settings › Appearance › App look › **Icons** — Colloid, Fluent (clean and modern) or the QOS icons. Or from a terminal: `qos-icons colloid`, `qos-icons fluent`, `qos-icons qos`. Your choice is kept across updates.

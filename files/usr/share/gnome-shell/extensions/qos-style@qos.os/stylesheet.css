@@ -484,3 +484,37 @@
 #preview-menu .preview-container:hover, #preview-menu .preview-container:focus { background-color: rgba(255, 255, 255, 0.08); }
 #preview-menu .preview-close-btn { background-color: rgba(255, 255, 255, 0.14); border-radius: 999px; color: white; }
 #preview-menu .preview-close-btn:hover { background-color: #ff5a5f; }
+
+/* ── 3.3 Sky shell: quick settings, calendar, menus and notifications match the QOS apps — sky glass, white type ── */
+.quick-settings, .qos-light .quick-settings, .quick-settings.qos-frosted {
+  background-color: rgba(40, 84, 196, 0.90); background-gradient-direction: vertical;
+  background-gradient-start: rgba(52, 104, 224, 0.92); background-gradient-end: rgba(26, 48, 120, 0.94);
+  color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.26); border-radius: 32px; box-shadow: 0 18px 48px rgba(6, 14, 40, 0.45); }
+.quick-settings .quick-toggle, .qos-light .quick-settings .quick-toggle, .quick-toggle-has-menu .quick-toggle-menu-button {
+  background-color: rgba(255, 255, 255, 0.16); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.22); }
+.quick-settings .quick-toggle:hover, .quick-toggle-has-menu .quick-toggle-menu-button:hover { background-color: rgba(255, 255, 255, 0.26); }
+.quick-settings .quick-toggle:checked, .quick-toggle-has-menu .quick-toggle-menu-button:checked, .qos-light .quick-settings .quick-toggle:checked {
+  background-color: #ffffff; color: #2a5fdf; border-color: #ffffff; }
+.quick-settings .quick-toggle:checked .quick-toggle-subtitle { color: rgba(42, 95, 223, 0.75); }
+.quick-settings .quick-toggle .quick-toggle-subtitle { color: rgba(255, 255, 255, 0.72); }
+.quick-settings .icon-button, .quick-settings .button, .quick-settings-system-item .icon-button, .qos-light .quick-settings .icon-button {
+  background-color: rgba(255, 255, 255, 0.16); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.22); }
+.quick-settings .icon-button:hover, .quick-settings .button:hover { background-color: rgba(255, 255, 255, 0.28); }
+.quick-settings .slider { -barlevel-active-background-color: #ffffff; -barlevel-background-color: rgba(255, 255, 255, 0.25); color: #ffffff; }
+.quick-settings StLabel, .qos-light .quick-settings StLabel { color: #ffffff; }
+.quick-toggle-menu { background-color: rgba(255, 255, 255, 0.12); border-radius: 22px; color: #ffffff; }
+/* calendar, menus */
+.datemenu-popover, .popup-menu-content, .qos-light .datemenu-popover, .qos-light .popup-menu-content {
+  background-gradient-direction: vertical; background-gradient-start: rgba(52, 104, 224, 0.94); background-gradient-end: rgba(26, 48, 120, 0.96);
+  color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.24); border-radius: 26px; }
+.popup-menu-item, .qos-light .popup-menu-item { color: #ffffff; border-radius: 14px; }
+.popup-menu-item:hover, .popup-menu-item:focus, .popup-menu-item:selected { background-color: rgba(255, 255, 255, 0.20); color: #ffffff; }
+.calendar-day:selected, .calendar-today { background-color: #ffffff; color: #2a5fdf; }
+.message, .qos-light .message { background-color: rgba(255, 255, 255, 0.16); color: #ffffff; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 20px; box-shadow: none; }
+.message .message-title, .message .message-body, .message .message-secondary-bin { color: #ffffff; }
+/* notification banners */
+.notification-banner, .notification-banner:hover, .notification-banner:focus, .qos-light .notification-banner {
+  background-gradient-direction: vertical; background-gradient-start: rgba(52, 104, 224, 0.95); background-gradient-end: rgba(30, 56, 136, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 24px; box-shadow: 0 14px 36px rgba(6, 14, 40, 0.45); }
+.notification-banner .message { background-color: transparent; border: none; }
+.notification-banner .notification-button, .notification-banner .button { background-color: rgba(255, 255, 255, 0.20); color: #ffffff; border-radius: 999px; }
