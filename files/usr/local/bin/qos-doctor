@@ -28,7 +28,7 @@ if [ "$1" = "--freeze" ]; then
   exit 0
 fi
 echo "== QOS doctor =="
-echo "GNOME $(gnome-shell --version | grep -oE '[0-9.]+$') · session $XDG_SESSION_TYPE · $(. /etc/os-release; echo $PRETTY_NAME)"
+echo "GNOME $(gnome-shell --version | grep -oE '[0-9.]+$') · session $XDG_SESSION_TYPE · $(. /etc/os-release; echo $PRETTY_NAME; [ -f /etc/os-release.ubuntu ] && (. /etc/os-release.ubuntu; echo "($PRETTY_NAME)"))"
 for e in qos-style@qos.os qos@qos.os qos-motion@qos.os qos-launcher@qos.os dash-to-panel@jderose9.github.com blur-my-shell@aunetx \
          burn-my-windows@schneegans.github.com compiz-alike-magic-lamp-effect@hermes83.github.com compiz-windows-effect@hermes83.github.com \
          desktop-cube@schneegans.github.com CoverflowAltTab@palatis.blogspot.com; do

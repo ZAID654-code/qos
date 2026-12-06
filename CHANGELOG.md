@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.56 — This PC is QOS
+- The whole system now calls itself **QOS Beta x.xx** instead of Ubuntu: GNOME Settings › About (with the QOS logo), the login and terminal welcome, fastfetch/neofetch, `/etc/os-release`, `lsb_release -d`.
+- It stays Ubuntu-compatible underneath (same ID and codename), so apt, snaps, PPAs and system updates keep working; after a system upgrade QOS puts its name back by itself.
+- `qos-brand --undo` (or uninstalling QOS) brings back the Ubuntu names. Your files and Windows are not touched.
+- QOS Settings › About shows "QOS Beta x.xx · based on Ubuntu 26.04".
+
 ## 1.55
 - The boot menu now says **QOS** instead of Ubuntu (still just QOS + Windows — nothing new is added to it, your files stay exactly where they are).
 

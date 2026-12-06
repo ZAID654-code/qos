@@ -1,0 +1,55 @@
+#!/bin/bash
+# QOS brand (c) 2026 Zaid. Make the system call itself QOS everywhere people look:
+# Settings › About, the login and terminal welcome, neofetch/fastfetch, `cat /etc/os-release`, `lsb_release -d`.
+# Under the hood it stays Ubuntu-compatible (ID=ubuntu and the codename are kept), so apt, snaps, PPAs and updates keep working.
+#   qos-brand          apply (QOS updates run this for you, and apt re-applies it after system upgrades)
+#   qos-brand --undo   back to "Ubuntu" everywhere
+set -e
+Q=$(. /etc/qos-release 2>/dev/null; echo "${QOS_VERSION:-}")
+SUDO=; [ "$(id -u)" -eq 0 ] || SUDO=sudo
+
+if [ "$1" = "--undo" ]; then
+  $SUDO rm -f /etc/apt/apt.conf.d/99qos-brand
+  [ -f /etc/os-release.ubuntu ] && $SUDO rm -f /etc/os-release && $SUDO ln -s ../usr/lib/os-release /etc/os-release && $SUDO rm -f /etc/os-release.ubuntu
+  [ -f /etc/lsb-release.ubuntu ] && $SUDO mv -f /etc/lsb-release.ubuntu /etc/lsb-release
+  [ -f /etc/issue.ubuntu ] && $SUDO mv -f /etc/issue.ubuntu /etc/issue
+  [ -f /etc/issue.net.ubuntu ] && $SUDO mv -f /etc/issue.net.ubuntu /etc/issue.net
+  echo "Back to Ubuntu names."; exit 0
+fi
+
+# keep a fresh copy of Ubuntu's own file (an upgrade may have brought a newer one)
+grep -q '^NAME="QOS"' /etc/os-release 2>/dev/null || $SUDO cp -L /etc/os-release /etc/os-release.ubuntu
+. /etc/os-release.ubuntu
+{
+  echo 'NAME="QOS"'
+  echo "PRETTY_NAME=\"QOS Beta ${Q}\""
+  echo "VERSION=\"Beta ${Q:-}\""
+  echo "VERSION_ID=\"${VERSION_ID}\""
+  echo "VERSION_CODENAME=${VERSION_CODENAME}"
+  echo "ID=${ID}"
+  echo "ID_LIKE=${ID_LIKE:-debian}"
+  echo "UBUNTU_CODENAME=${UBUNTU_CODENAME:-$VERSION_CODENAME}"
+  echo 'HOME_URL="https://github.com/ZAID654-code/qos"'
+  echo 'SUPPORT_URL="https://github.com/ZAID654-code/qos"'
+  echo 'BUG_REPORT_URL="https://github.com/ZAID654-code/qos/issues"'
+  echo 'LOGO=qos-logo'
+} | $SUDO tee /etc/os-release.qos >/dev/null
+$SUDO rm -f /etc/os-release && $SUDO mv /etc/os-release.qos /etc/os-release
+
+if [ -f /etc/lsb-release ]; then
+  [ -f /etc/lsb-release.ubuntu ] || $SUDO cp /etc/lsb-release /etc/lsb-release.ubuntu
+  $SUDO sed -i "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"QOS Beta ${Q}\"|" /etc/lsb-release
+fi
+for f in /etc/issue /etc/issue.net; do
+  [ -f "$f" ] || continue
+  [ -f "$f.ubuntu" ] || $SUDO cp "$f" "$f.ubuntu"
+  if [ "$f" = /etc/issue ]; then printf 'QOS Beta %s \\n \\l\n\n' "$Q" | $SUDO tee "$f" >/dev/null; else printf 'QOS Beta %s\n' "$Q" | $SUDO tee "$f" >/dev/null; fi
+done
+# the logo Settings › About shows
+if [ -f /usr/share/pixmaps/qos-logo.svg ]; then
+  $SUDO install -Dm644 /usr/share/pixmaps/qos-logo.svg /usr/share/icons/hicolor/scalable/apps/qos-logo.svg
+  $SUDO gtk-update-icon-cache -q -f /usr/share/icons/hicolor 2>/dev/null || true
+fi
+# system upgrades can put Ubuntu's names back: re-apply quietly after every apt run
+echo 'DPkg::Post-Invoke { "[ -x /usr/local/bin/qos-brand ] && /usr/local/bin/qos-brand --quiet >/dev/null 2>&1 || true"; };' | $SUDO tee /etc/apt/apt.conf.d/99qos-brand >/dev/null
+[ "$1" = "--quiet" ] || echo "This PC now calls itself QOS Beta ${Q}. (apt, snaps and updates still work; 'qos-brand --undo' puts Ubuntu's names back.)"

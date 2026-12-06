@@ -1501,7 +1501,7 @@ class Win(Adw.ApplicationWindow):
             if new and new != GLib.get_host_name():
                 run_bg('hostnamectl', 'set-hostname', new); self.toast_msg(f'Device name: {new}')
         name.connect('apply', rename); info.add(name)
-        for k, v in (('Operating system', f"QOS Beta {qos_version()} · {osr.get('PRETTY_NAME', 'Linux')}"), ('Hardware model', model),
+        for k, v in (('Operating system', f"QOS Beta {qos_version()} · based on Ubuntu {osr.get('VERSION_ID', '')}".rstrip()), ('Hardware model', model),
                      ('Processor', f'{cpu} × {cores}' if cpu else ''), ('Graphics', gpu),
                      ('Desktop', ' · '.join(x for x in ('GNOME ' + out('gnome-shell', '--version').replace('GNOME Shell ', ''), (os.environ.get('XDG_SESSION_TYPE') or '').title()) if x.strip()))):
             if not v: continue

@@ -395,6 +395,8 @@ sudo install -m 755 "$HERE/update.sh" /usr/local/bin/qos-switch-update
 # version + what's new
 QV=$(cat "$HERE/VERSION" 2>/dev/null || echo 1.0)
 printf 'QOS_NAME="QOS"\nQOS_VERSION="%s"\nQOS_PRETTY_NAME="QOS Beta %s"\n' "$QV" "$QV" | sudo tee /etc/qos-release >/dev/null
+# the whole system calls itself QOS (Settings › About, login, terminal); still Ubuntu-compatible underneath. 'qos-brand --undo' reverts.
+sudo /usr/local/bin/qos-brand --quiet >/dev/null 2>&1 && ok "This PC is called QOS Beta $QV everywhere" || true
 sudo install -D -m 644 "$HERE/CHANGELOG.md" /usr/share/qos/CHANGELOG.md
 # daily "is there a new QOS?" check (a notification, never updates by itself)
 U="$HOME/.config/systemd/user"; mkdir -p "$U"

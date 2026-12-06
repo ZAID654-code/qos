@@ -1,4 +1,4 @@
-# QOS Beta 1.55 — 194 features
+# QOS Beta 1.56 — 195 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -244,3 +244,6 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 ## 1.54
 - qos-boot-iso: boot an ISO from disk, no USB
 - qos-doctor --freeze
+
+## 1.56
+- The system calls itself QOS everywhere (qos-brand)

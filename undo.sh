@@ -33,3 +33,5 @@ for u in $(systemctl --user list-units --all --plain --no-legend "qos-alarm-*" 2
 # QOS Drop
 rm -f "$HOME/.local/share/nautilus/scripts/Send with QOS Drop"; pkill -f "qos-drop" 2>/dev/null
 gsettings reset org.gnome.shell.keybindings toggle-message-tray 2>/dev/null
+# names back to Ubuntu
+[ -x /usr/local/bin/qos-brand ] && sudo /usr/local/bin/qos-brand --undo >/dev/null 2>&1 || true

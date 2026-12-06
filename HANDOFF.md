@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 1.55** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 1.56** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -39,6 +39,8 @@ install.sh keeps the user's optional effects (OPTFX list) across updates; on GNO
 
 Zaid dual-boots QOS (Ubuntu) + Windows and does NOT want a third system: never add boot entries for him; qos-boot-iso exists but is opt-in.
 
+`qos-brand` rewrites /etc/os-release (NAME/PRETTY_NAME=QOS, keeps ID=ubuntu + codename), lsb-release description, /etc/issue; backups *.ubuntu; apt hook /etc/apt/apt.conf.d/99qos-brand re-applies after upgrades; install runs it every update.
+
 ## How things were tested (no real PC here)
 - Apps: an Ubuntu 26.04 chroot, run under Xvfb, screenshots with `import`.
 - Shell: a Debian GNOME 48 headless shell with a screenshot extension. GNOME 50 differences show up only on Zaid's PC —
@@ -52,8 +54,8 @@ Zaid dual-boots QOS (Ubuntu) + Windows and does NOT want a third system: never a
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 1.55 the next must be **bigger**: 1.56, … or **2.0**. "1.2" would look *older* than
-1.55 and nobody would get it.
+`update.sh` uses `sort -V`, so after 1.56 the next must be **bigger**: 1.57, … or **2.0**. "1.2" would look *older* than
+1.56 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.
