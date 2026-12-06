@@ -82,3 +82,5 @@ Live sky: App look preset 'live' (default) — `live_phase()`/`LIVE_SKIES` in qo
 - qos@qos.os: screenshot watcher (Copy text via tesseract eng+ara, Send to phone), reopen-closed-app list in $XDG_RUNTIME_DIR/qos-closed.json, quiet-while-fullscreen.
 - qos-drop: Bluetooth class (BlueZ discovery, OBEX OPP send, obex Agent1 receive), hotspot Phone link, phone shows in radar.
 - QOS Drop Web: WebsitePublisher project 55541, page drop.html (https://project55541.websitepublisher.ai/drop.html), source extras/web/drop.html. PeerJS 1.5.4 public broker + its STUN/TURN; peer id qosdrop-v1-<CODE>. Tested end-to-end with Playwright (byte-identical).
+- 4.2 QOS Store: qos-store (Flathub API v2: collection/popular|trending|category/<cat> need `page=1&per_page=N` or they 400; POST /search {"query"}; /appstream/<id>), installs `flatpak install --user`, cache ~/.cache/qos-store. install step store-v1 (taskbar). Launcher "install X"/"get X" → `qos-store X`.
+- Quick settings frosted glass: the corners shader needs the panel with NO box-shadow (same rule as the widgets). Checked QS tiles: title/icon in accent colour (theme_css).
