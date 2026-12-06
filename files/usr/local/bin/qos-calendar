@@ -106,9 +106,9 @@ HIJRI_HOLIDAYS = {(1, 1): 'Islamic New Year', (3, 12): "Prophet's Birthday", (7,
                   (12, 10): 'Eid al-Adha', (12, 11): 'Eid al-Adha', (12, 12): 'Eid al-Adha', (12, 13): 'Eid al-Adha'}
 
 
-def holiday(day):
+def holiday(day, islamic=False):
     h = FIXED_HOLIDAYS.get((day.month, day.day))
-    if h: return h
+    if h or not islamic: return h
     _y, m, dd = hijri(day); return HIJRI_HOLIDAYS.get((m, dd))
 
 
@@ -177,8 +177,8 @@ class Win(Adw.ApplicationWindow):
         tt = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); tt.append(self.title); tt.append(self.htitle); self.hb.set_title_widget(tt)
         opt = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat', 'circular'], tooltip_text='Show')
         pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, margin_top=6, margin_bottom=6, margin_start=6, margin_end=6)
-        for key, lab in (('hijri', 'Hijri dates'), ('holidays', 'Holidays (Jordan)')):
-            cb = Gtk.CheckButton(label=lab, active=self.d.get(key, True))
+        for key, lab, dflt in (('holidays', 'Public holidays', True), ('hijri', 'Hijri dates', False), ('islamic', 'Islamic holidays', False)):
+            cb = Gtk.CheckButton(label=lab, active=self.d.get(key, dflt))
             cb.connect('toggled', lambda c, k=key: (self.d.__setitem__(k, c.get_active()), save(self.d), self.render(), self.fill_side())); pv.append(cb)
         pop.set_child(pv); opt.set_popover(pop); self.hb.pack_end(opt)
         self.hb.pack_end(qos_winbuttons(self))
@@ -204,7 +204,7 @@ class Win(Adw.ApplicationWindow):
 
     def render(self, dlt=0):
         self.title.set_label(f'{MONTHS[self.m - 1]} {self.y}')
-        if self.d.get('hijri', True):
+        if self.d.get('hijri', False):
             a = hijri(datetime.date(self.y, self.m, 1)); b = hijri(datetime.date(self.y + self.m // 12, self.m % 12 + 1, 1) - datetime.timedelta(days=1))
             self.htitle.set_label(f'{HMONTHS[a[1] - 1]} – {HMONTHS[b[1] - 1]} {b[0]}' if a[1] != b[1] else f'{HMONTHS[a[1] - 1]} {a[0]}'); self.htitle.set_visible(True)
         else: self.htitle.set_visible(False)
@@ -217,10 +217,10 @@ class Win(Adw.ApplicationWindow):
             if day == today: cell.add_css_class('today')
             if day == self.sel: cell.add_css_class('sel')
             top = Gtk.Box(spacing=4); top.append(Gtk.Label(label=str(day.day), css_classes=['cl-num'], halign=Gtk.Align.START))
-            if self.d.get('hijri', True):
+            if self.d.get('hijri', False):
                 hy, hm, hd = hijri(day); top.append(Gtk.Label(label=f'{hd}' + (f' {HMONTHS[hm - 1][:3]}' if hd == 1 else ''), css_classes=['cl-hijri'], hexpand=True, xalign=1))
             cell.append(top)
-            hol = holiday(day) if self.d.get('holidays', True) else None
+            hol = holiday(day, self.d.get('islamic', False)) if self.d.get('holidays', True) else None
             if hol: cell.append(Gtk.Label(label=hol, xalign=0, ellipsize=3, css_classes=['cl-chip', 'cl-hol'], tooltip_text=hol))
             evs = events_on(self.d, day)
             for e in evs[:2]:
@@ -250,8 +250,8 @@ class Win(Adw.ApplicationWindow):
             self.wx.append(Gtk.Label(label=f'{w[1]} · {w[2]}', xalign=0, wrap=True))
         else: self.wx.set_visible(False)
         lab = 'Today' if self.sel == today else 'Tomorrow' if self.sel == today + datetime.timedelta(days=1) else self.sel.strftime('%A')
-        hy, hm, hd = hijri(self.sel); hol = holiday(self.sel) if self.d.get('holidays', True) else None
-        extra = (f' · {hd} {HMONTHS[hm - 1]} {hy}' if self.d.get('hijri', True) else '') + (f'\n🎉 {hol}' if hol else '')
+        hy, hm, hd = hijri(self.sel); hol = holiday(self.sel, self.d.get('islamic', False)) if self.d.get('holidays', True) else None
+        extra = (f' · {hd} {HMONTHS[hm - 1]} {hy}' if self.d.get('hijri', False) else '') + (f'\n🎉 {hol}' if hol else '')
         self.ag_title.set_label(f"{lab}, {self.sel.day} {MONTHS[self.sel.month - 1]}{extra}")
         while (c := self.ag.get_first_child()) is not None: self.ag.remove(c)
         evs = events_on(self.d, self.sel)

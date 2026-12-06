@@ -138,7 +138,7 @@ def sync_alarms(d=None):
         out = subprocess.run(['systemctl', '--user', 'list-units', '--all', '--plain', '--no-legend', 'qos-prayer-*'], capture_output=True, text=True, timeout=5).stdout
         for line in out.splitlines():
             if line.split() and line.split()[0].startswith('qos-prayer-'): subprocess.run(['systemctl', '--user', 'stop', line.split()[0]], capture_output=True, timeout=5)
-        if pr.get('on'):
+        if pr.get('on') and pr.get('show'):
             import datetime as _dt
             now = _dt.datetime.now()
             for off in (0, 1):
@@ -199,7 +199,7 @@ class Win(Adw.ApplicationWindow):
         self.nav = Gtk.ListBox(css_classes=['qs-nav'])
         for key, label, icon in (('world', 'World Clock', 'qos-globe-symbolic'), ('alarms', 'Alarms', 'qos-alarm-symbolic'),
                                  ('stop', 'Stopwatch', 'qos-stopwatch-symbolic'), ('timer', 'Timer', 'qos-timer-symbolic'),
-                                 ('focus', 'Focus', 'weather-clear-night-symbolic'), ('prayer', 'Prayer times', 'weather-few-clouds-symbolic')):
+                                 ('focus', 'Focus', 'weather-clear-night-symbolic')) + ((('prayer', 'Prayer times', 'weather-few-clouds-symbolic'),) if self.d.get('prayer', {}).get('show') else ()):
             r = Gtk.ListBoxRow(); r.key = key
             b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0)); r.set_child(b)
             self.nav.append(r)
@@ -222,6 +222,7 @@ class Win(Adw.ApplicationWindow):
         self.set_content(root)
         self.nav.connect('row-selected', lambda _l, r: r and self.show(r.key))
         start = next((a[2:] for a in sys.argv[1:] if a[2:] in ('world', 'alarms', 'stop', 'timer', 'focus', 'prayer')), 'world')
+        if start == 'prayer' and not self.d.get('prayer', {}).get('show'): start = 'world'
         i = ['world', 'alarms', 'stop', 'timer', 'focus', 'prayer'].index(start); self.nav.select_row(self.nav.get_row_at_index(i))
         GLib.timeout_add(50, self._tick)
         sync_alarms(self.d)

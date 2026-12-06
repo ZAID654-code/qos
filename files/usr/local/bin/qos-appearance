@@ -707,7 +707,7 @@ class Win(Adw.ApplicationWindow):
         row.connect('notify::active', lambda r, _p: st.set_boolean(key, r.get_active() != invert)); group.add(row); return row
 
     # ---- pages that follow the reference list (simple switches here, everything else one click away in GNOME Settings)
-    def _simple(self, title, groups, panel):
+    def _simple(self, title, groups, panel, extra=None):
         page = Adw.PreferencesPage()
         for gt, rows in groups:
             g = Adw.PreferencesGroup(title=gt)
@@ -729,6 +729,7 @@ class Win(Adw.ApplicationWindow):
                     sc.set_draw_value(False); sc.set_value(st.get_double(r[4])); sc.connect('value-changed', lambda w, st=st, k=r[4]: st.set_double(k, w.get_value()))
                     a.add_suffix(sc); g.add(a)
             page.add(g)
+        if extra: extra(page)
         return self.page_wrap(title, page, panel)
 
     # ---- storage: what fills the disk + clean up
@@ -1281,7 +1282,28 @@ class Win(Adw.ApplicationWindow):
                       ('sw', 'Show the date in the bar', '', 'org.gnome.desktop.interface', 'clock-show-date'),
                       ('sw', 'Show the week day in the bar', '', 'org.gnome.desktop.interface', 'clock-show-weekday')]),
             ('Calendar', [('sw', 'Week numbers in the calendar', '', 'org.gnome.desktop.calendar', 'show-weekdate')])],
-            'system')
+            'system', extra=self._faith_group)
+
+    def _faith_group(self, page):
+        """Optional extras, off unless you want them: prayer times in Clock, Hijri dates and Islamic holidays in Calendar."""
+        g = Adw.PreferencesGroup(title='Optional', description='Off by default — turn on what you use')
+        cf = os.path.join(GLib.get_user_config_dir(), 'qos', 'clock.json'); kf = os.path.join(GLib.get_user_config_dir(), 'qos', 'calendar.json')
+        def rd(f):
+            try: return json.load(open(f))
+            except Exception: return {}
+        def wr(f, d): os.makedirs(os.path.dirname(f), exist_ok=True); json.dump(d, open(f, 'w'))
+        c = rd(cf); k = rd(kf)
+        r1 = Adw.SwitchRow(title='Prayer times in QOS Clock', subtitle='Adds a Prayer times page; notifications stay off until you turn them on there', active=bool(c.get('prayer', {}).get('show')))
+        def t1(r, _p):
+            d = rd(cf); d.setdefault('prayer', {})['show'] = r.get_active()
+            if 'cities' not in d: d.update({'cities': ['London', 'New York', 'Tokyo']})
+            wr(cf, d); run_bg('qos-clock', '--sync-alarms')
+        r1.connect('notify::active', t1); g.add(r1)
+        for key, title, sub in (('hijri', 'Hijri dates in QOS Calendar', 'The Islamic date on every day'), ('islamic', 'Islamic holidays in QOS Calendar', 'Ramadan, Eid al-Fitr, Eid al-Adha and more')):
+            r = Adw.SwitchRow(title=title, subtitle=sub, active=bool(k.get(key, False)))
+            r.connect('notify::active', lambda rr, _p, kk=key: (lambda d: (d.__setitem__(kk, rr.get_active()), wr(kf, d)))(rd(kf)))
+            g.add(r)
+        page.add(g)
 
     # ---- network
     def network_page(self):

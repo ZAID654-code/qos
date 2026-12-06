@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 2.6 — Your choice
+- Prayer times, Hijri dates and Islamic holidays are now **off by default**. Turn on what you use in QOS Settings › Date & Time › Optional (Calendar's ⋮ menu has them too).
+- QOS Clock only shows the Prayer times page when you turn it on; its notifications still need their own switch.
+- QOS Calendar shows public holidays (New Year, Labour Day, Independence Day, Christmas) unless you switch them off.
+- Checked every QOS app again for crashes on start: none.
+
 ## 2.5 — Made for where you live
 - **QOS Clock › Prayer times:** today's Fajr, Sunrise, Dhuhr, Asr, Maghrib and Isha for your city (from QOS Weather), the next one highlighted with a countdown, and optional notifications that work with Clock closed. Calculation: Jordan (Awqaf), Muslim World League, Umm al-Qura, Egyptian or ISNA.
 - **QOS Calendar:** Hijri dates on every day and the Hijri months in the title, plus holidays — New Year, Labour Day, Independence Day, Christmas, Islamic New Year, the Prophet's Birthday, Isra and Mi'raj, Ramadan, Eid al-Fitr, Arafat Day and Eid al-Adha. Turn either off in the ⋮ menu. (Islamic dates are calculated and can differ by a day from the announced date.)

@@ -1,4 +1,4 @@
-# QOS Beta 2.5 — 223 features
+# QOS Beta 2.6 — 223 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
