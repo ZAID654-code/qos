@@ -1,0 +1,73 @@
+#!/bin/bash
+# QOS icons (c) 2026 Zaid. Pick the icon style for the whole PC — and QOS's own apps match it.
+#   qos-icons qos       QOS icons (Fluent base + QOS-drawn app icons) — the default
+#   qos-icons colloid   Colloid: rounded, detailed, colourful (every app, QOS apps included)
+#   qos-icons fluent    Fluent: clean and modern (every app, QOS apps included)
+# Downloads the open icon theme from GitHub (vinceliuice, GPL-3.0) into ~/.local/share/icons. Your choice is kept across updates.
+set -e
+STYLE="${1:-qos}"; DEST="$HOME/.local/share/icons"; CONF="$HOME/.config/qos/icons"
+say(){ printf '› %s\n' "$*"; }
+mkdir -p "$DEST" "$(dirname "$CONF")"
+
+# QOS app icon → names the theme may use for the same kind of app (first one found wins; otherwise the QOS icon stays)
+MAP="qos-files:org.gnome.Nautilus,file-manager,system-file-manager
+qos-appearance:org.gnome.Settings,preferences-system,gnome-control-center
+qos-calc:org.gnome.Calculator,accessories-calculator,calc
+qos-clock:org.gnome.clocks,gnome-clocks,preferences-system-time
+qos-weather:org.gnome.Weather,indicator-weather,weather
+qos-notes:org.gnome.Notes,tomboy,gnote,accessories-text-editor
+qos-calendar:org.gnome.Calendar,office-calendar,calendar
+qos-music:org.gnome.Music,gnome-music,rhythmbox
+qos-photos:org.gnome.eog,eog,org.gnome.Loupe,shotwell
+qos-recorder:org.gnome.SoundRecorder,gnome-sound-recorder
+qos-monitor:org.gnome.SystemMonitor,utilities-system-monitor,gnome-system-monitor
+qos-tasks:org.gnome.Todo,gnome-todo,evolution-tasks
+qos-drop:localsend,org.localsend.localsend_app
+qos-index:system-search,preferences-system-search
+qos-hub:multitasking-view,org.gnome.Software,gnome-software
+qos-welcome:help,mintwelcome
+qos-import:org.gnome.DiskUtility,drive-removable-media"
+
+map_icons(){ # $1 = theme folder: give every QOS app the theme's own icon for that kind of app
+  local T="$1" A
+  for A in "$T/scalable/apps" "$T/apps/scalable"; do [ -d "$A" ] && break; done
+  [ -d "$A" ] || return 0
+  echo "$MAP" | while IFS=: read -r q names; do
+    for n in ${names//,/ }; do
+      if [ -e "$A/$n.svg" ]; then cp -fL "$A/$n.svg" "$A/$q.svg.new" 2>/dev/null && mv -f "$A/$q.svg.new" "$A/$q.svg"; break; fi
+    done
+  done
+  # no fruit logos anywhere in QOS
+  find "$T" \( -name 'start-here*' -o -name 'distributor-logo*' -o -name '*apple*' \) -delete 2>/dev/null || true
+  gtk-update-icon-cache -q -f "$T" 2>/dev/null || true
+}
+
+fetch(){ # $1 = GitHub repo name; clones into a temp folder (only the latest files)
+  TMP=$(mktemp -d); say "Downloading $1…"
+  git clone -q --depth 1 "https://github.com/vinceliuice/$1.git" "$TMP/src" || { echo "Download failed — check the internet and try again."; rm -rf "$TMP"; exit 1; }
+}
+
+case "$STYLE" in
+  qos)
+    if [ ! -d "$DEST/QOS" ]; then fetch Fluent-icon-theme; (cd "$TMP/src" && bash install.sh -n QOS -d "$DEST" standard >/dev/null 2>&1); rm -rf "$TMP"; fi
+    for v in QOS QOS-dark QOS-light; do D="$DEST/$v/scalable/apps"; [ -d "$D" ] && cp -f /usr/share/qos/icons/apps/*.svg "$D/" && gtk-update-icon-cache -q -f "$DEST/$v" 2>/dev/null; done
+    gsettings set org.gnome.desktop.interface icon-theme 'QOS' ;;
+  colloid)
+    fetch Colloid-icon-theme
+    (cd "$TMP/src" && bash install.sh -d "$DEST" -n QOS-Colloid >/dev/null 2>&1); rm -rf "$TMP"
+    for v in "$DEST"/QOS-Colloid*; do [ -d "$v" ] && map_icons "$v"; done
+    gsettings set org.gnome.desktop.interface icon-theme 'QOS-Colloid' ;;
+  fluent)
+    fetch Fluent-icon-theme
+    (cd "$TMP/src" && bash install.sh -d "$DEST" -n QOS-Fluent standard >/dev/null 2>&1); rm -rf "$TMP"
+    for v in "$DEST"/QOS-Fluent*; do [ -d "$v" ] && map_icons "$v"; done
+    gsettings set org.gnome.desktop.interface icon-theme 'QOS-Fluent' ;;
+  --refresh)   # after a QOS update: re-apply the saved style's QOS app icons without downloading again
+    s=$(cat "$CONF" 2>/dev/null || echo qos)
+    case "$s" in colloid) for v in "$DEST"/QOS-Colloid*; do [ -d "$v" ] && map_icons "$v"; done ;;
+                 fluent) for v in "$DEST"/QOS-Fluent*; do [ -d "$v" ] && map_icons "$v"; done ;; esac
+    exit 0 ;;
+  *) echo "usage: qos-icons qos|colloid|fluent"; exit 2 ;;
+esac
+echo "$STYLE" > "$CONF"
+say "Icons: $STYLE. (Some apps pick up new icons after you reopen them.)"

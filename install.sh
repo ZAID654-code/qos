@@ -64,6 +64,7 @@ for v in QOS QOS-dark QOS-light; do
   D="$HOME/.local/share/icons/$v/scalable/apps"
   [ -d "$D" ] && cp -f /usr/share/qos/icons/apps/*.svg "$D/" 2>/dev/null && gtk-update-icon-cache -q -f "$HOME/.local/share/icons/$v" 2>/dev/null
 done
+[ -x /usr/local/bin/qos-icons ] && /usr/local/bin/qos-icons --refresh >/dev/null 2>&1   # Colloid/Fluent styles: new QOS apps get matching icons
 # QOS look is a layer inside the QOS extension (works on top of Ubuntu Yaru or GNOME Adwaita), no theme swap needed
 # bundled extensions Ubuntu doesn't package (Dash to Panel, Blur my Shell, Caffeine); never replace a newer system copy
 qos_ext(){ # $1 = zip, $2 = uuid
@@ -171,6 +172,10 @@ qos_lite21(){ # lighter: background helpers QOS doesn't need stop starting at lo
   done
   qos_kb qos-monitor "QOS Monitor" "qos-monitor" "<Control><Shift>Escape"
   ok "Lighter: $n background helpers no longer start at login (QOS Drop's receiver now uses ~40 MB instead of ~140 MB)"
+}
+qos_icons3(){ # QOS 3.2: the polished Colloid icon style everywhere (QOS apps matched), unless you already picked a style
+  [ -f "$HOME/.config/qos/icons" ] && { qos-icons --refresh >/dev/null 2>&1; return 0; }
+  qos-icons colloid >/dev/null 2>&1 && ok "Icons: Colloid everywhere (QOS Settings › Appearance › App look › Icons to change)" || warn "icon download failed — QOS icons stay; try QOS Settings › App look › Icons later"
 }
 qos_keys3(){ # Super+V clipboard history, Super+. emoji, Super+Shift+D QOS Drop (notification list stays on Super+M)
   gsettings set org.gnome.shell.keybindings toggle-message-tray "['<Super>m']" 2>/dev/null
@@ -463,6 +468,7 @@ if [ "$UPDATE" = 1 ]; then
   if ! grep -qx "stable-v1" "$STATE/known-extensions" 2>/dev/null; then echo stable-v1 >> "$STATE/known-extensions"; qos_stable50; fi
   if ! grep -qx "cal-v1" "$STATE/known-extensions" 2>/dev/null; then echo cal-v1 >> "$STATE/known-extensions"; qos_calendar; fi
   if ! grep -qx "lite21-v1" "$STATE/known-extensions" 2>/dev/null; then echo lite21-v1 >> "$STATE/known-extensions"; qos_lite21; fi
+  if ! grep -qx "icons-v3" "$STATE/known-extensions" 2>/dev/null; then echo icons-v3 >> "$STATE/known-extensions"; qos_icons3; fi
   if ! grep -qx "bmw-v1" "$STATE/known-extensions" 2>/dev/null; then echo bmw-v1 >> "$STATE/known-extensions"; qos_bmw; fi
   if ! grep -qx "keys-v2" "$STATE/known-extensions" 2>/dev/null; then echo keys-v2 >> "$STATE/known-extensions"
     qos_kb qos-keys "QOS Shortcuts" "qos-appearance --keys" "<Super>slash"; qos_kb qos-settings "QOS Settings" "qos-appearance" "<Super>i"
@@ -512,7 +518,7 @@ gsettings set org.gnome.shell enabled-extensions "[$(IFS=,; echo "${EXT[*]}")]"
 gsettings set org.gnome.shell disabled-extensions "['ubuntu-dock@ubuntu.com', 'ding@rastersoft.com']"
 qos_lunaria5
 gsettings set org.gnome.shell disable-user-extensions false
-printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 > "$STATE/known-extensions"
+printf "%s\n" qos-style@qos.os qos-widgets@qos.os qos-launcher@qos.os qos-motion@qos.os compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com lunaria-bar-v1 boot-logo-v1 aurora-v1 aurora-v2 toolkit-v1 apps-v1 look-v2 font-v1 lunaria-v3 icons-v2 lunaria-v4 silk-v1 halo-v1 beta-1 lite-v1 keys-v2 bmw-v1 smooth-v1 fx-on-v1 notes-v1 apps-v2 lunaria-v5 files-v1 theme-v2 photos-v1 term-v1 zorin-v1 drop-v1 keys-v3 spaces-v1 stable-v1 cal-v1 lite21-v1 icons-v3 > "$STATE/known-extensions"
 qos_aurora
 qos_aurora2
 qos_files_actions
@@ -551,6 +557,7 @@ qos_look2
 qos_font
 qos_lunaria3
 qos_icons2
+qos_icons3
 qos_lunaria4
 qos_silk
 qos_halo

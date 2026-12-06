@@ -41,6 +41,7 @@ for e in qos-style@qos.os qos@qos.os qos-motion@qos.os qos-launcher@qos.os dash-
   fi
 done
 echo "Other docks on: $(gnome-extensions list --enabled | grep -iE 'dock' | tr '\n' ' ')"
+echo "QOS $(. /etc/qos-release 2>/dev/null; echo $QOS_VERSION) · new look installed: $(grep -q qs-pane-in /usr/share/qos/split.css 2>/dev/null && echo yes || echo NO) · icon theme: $(gsettings get org.gnome.desktop.interface icon-theme)"
 echo "App style: $(grep -q qos.css ~/.config/gtk-4.0/gtk.css 2>/dev/null && echo on || echo off) · Animations: $(gsettings get org.gnome.desktop.interface enable-animations)"
 echo "-- shell errors (this boot) --"
 journalctl --user -b --no-pager -o cat _COMM=gnome-shell 2>/dev/null | grep -iE -A4 "JS ERROR|had error|Error|qos" | grep -viE "polkit|bolt|sudo|TTY=" | tail -40

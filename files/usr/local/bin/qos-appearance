@@ -1031,6 +1031,19 @@ class Win(Adw.ApplicationWindow):
                 c = b.get_rgba(); d[k] = '#%02x%02x%02x' % (int(c.red * 255), int(c.green * 255), int(c.blue * 255)); apply()
             cb.connect('notify::rgba', chg); r.add_suffix(cb); cust.add(r)
         page.add(cust)
+        gi = Adw.PreferencesGroup(title='Icons', description='One icon style for the whole PC — QOS apps match it. Downloads once (about 20 MB).')
+        try: cur_ic = open(os.path.join(HOME, '.config/qos/icons')).read().strip()
+        except OSError: cur_ic = 'qos'
+        icr = Adw.ComboRow(title='Icon style', model=Gtk.StringList.new(['QOS', 'Colloid — rounded and detailed', 'Fluent — clean and modern']))
+        keys_ic = ['qos', 'colloid', 'fluent']; icr.set_selected(keys_ic.index(cur_ic) if cur_ic in keys_ic else 0)
+        def pick_ic(r, _p):
+            k = keys_ic[r.get_selected()]; r.set_subtitle('Downloading and applying…')
+            def done(proc, res):
+                try: ok = proc.wait_check_finish(res)
+                except Exception: ok = False
+                r.set_subtitle('Done' if ok else 'Couldn’t download — check the internet and try again')
+            pr = Gio.Subprocess.new(['qos-icons', k], Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE); pr.wait_check_async(None, done)
+        icr.connect('notify::selected', pick_ic); gi.add(icr); page.add(gi)
         g2 = Adw.PreferencesGroup(title='Glass and shape')
         def slider(title, sub, lo, hi, step, key, digits=0):
             r = Adw.ActionRow(title=title, subtitle=sub)

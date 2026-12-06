@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 3.2 — New icons for everything
+- **New default icon style: Colloid** — rounded, detailed and colourful, for *every* app on the PC (Files, Settings, Firefox, Terminal, VS Code…), and the QOS apps get the matching Colloid icon for what they do, so the taskbar finally looks like one set.
+- **Pick your style:** QOS Settings › Appearance › App look › **Icons** — Colloid, Fluent (clean and modern) or the QOS icons. Or from a terminal: `qos-icons colloid`, `qos-icons fluent`, `qos-icons qos`. Your choice is kept across updates.
+- The icon themes are the open ones by vinceliuice (GPL-3.0), downloaded once from GitHub; no fruit logos.
+- A richer sky behind the QOS apps (deeper blue) and glass panes with a bright top edge.
+- `qos-doctor` now shows your QOS version, whether the new look is installed and which icon theme is on — paste it if something looks unchanged.
+
 ## 3.1 — Motion
 Every QOS app now moves:
 - **Opening:** the two panes float up into place, the content pane a beat after the sidebar.

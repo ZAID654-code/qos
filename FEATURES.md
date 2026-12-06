@@ -1,4 +1,4 @@
-# QOS Beta 3.1 — 236 features
+# QOS Beta 3.2 — 239 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -297,3 +297,8 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Hover lift
 - Press feedback
 - Springy selection pop
+
+## 3.2
+- Icon style for the whole PC (Colloid / Fluent / QOS)
+- QOS apps match the icon style
+- qos-icons command
