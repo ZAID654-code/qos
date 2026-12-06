@@ -49,6 +49,12 @@ CSS = '''
 .ck-row-s { opacity: 0.6; font-size: 13px; }
 .ck-circle { min-width: 64px; min-height: 64px; border-radius: 999px; font-weight: 600; }
 .ck-lap { font-feature-settings: "tnum"; }
+.ck-sky { min-width: 40px; min-height: 40px; border-radius: 12px; color: white; -gtk-icon-size: 20px; background-image: linear-gradient(160deg, #ffd25c, #ff8a2a); box-shadow: 0 4px 10px rgba(255,140,40,0.30), inset 0 1px rgba(255,255,255,0.4); }
+.ck-sky.dusk { background-image: linear-gradient(160deg, #ff9a8b, #a35cff); box-shadow: 0 4px 10px rgba(160,90,255,0.30), inset 0 1px rgba(255,255,255,0.4); }
+.ck-sky.night { background-image: linear-gradient(160deg, #3d4c8a, #141a3a); box-shadow: 0 4px 10px rgba(20,30,80,0.35), inset 0 1px rgba(255,255,255,0.2); }
+.ck-big { background-image: none; }
+.ck-circle.suggested-action { background-image: linear-gradient(120deg, #3b8bff, #6a5cff); color: white; box-shadow: 0 6px 16px rgba(60,100,255,0.35); }
+.ck-circle.destructive-action { background-image: linear-gradient(120deg, #ff6a6a, #e8366f); color: white; box-shadow: 0 6px 16px rgba(230,50,90,0.35); }
 '''
 
 
@@ -151,13 +157,14 @@ class Win(Adw.ApplicationWindow):
         for c in self.d['cities']:
             if c not in tzs: continue
             r = Gtk.ListBoxRow(activatable=False); b = Gtk.Box(spacing=12)
+            sky = Gtk.Image(icon_name='weather-clear-symbolic', css_classes=['ck-sky'], valign=Gtk.Align.CENTER); b.append(sky)
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
             v.append(Gtk.Label(label=c, xalign=0, css_classes=['heading']))
             sub = Gtk.Label(xalign=0, css_classes=['ck-row-s']); v.append(sub)
             t = Gtk.Label(css_classes=['ck-row-t']); b.append(v); b.append(t)
             rm = Gtk.Button(icon_name='user-trash-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Remove')
             rm.connect('clicked', lambda _b, c=c: (self.d['cities'].remove(c), save(self.d), self._fill_world())); b.append(rm)
-            r.set_child(b); self.w_list.append(r); self.w_rows.append((GLib.TimeZone.new_identifier(tzs[c]), t, sub))
+            r.set_child(b); self.w_list.append(r); self.w_rows.append((GLib.TimeZone.new_identifier(tzs[c]), t, sub, sky))
 
     # ---------- alarms
     def _alarms(self):
@@ -328,8 +335,11 @@ class Win(Adw.ApplicationWindow):
         vis = self.get_visible() and self.stack.get_visible_child_name()
         if vis == 'world':
             self.w_time.set_label(now.format('%H:%M:%S')); self.w_date.set_label(now.format('%A, %d %B %Y'))
-            for tz, lbl, sub in self.w_rows:
+            for tz, lbl, sub, sky in self.w_rows:
                 t = now.to_timezone(tz); lbl.set_label(t.format('%H:%M'))
+                h = t.get_hour(); kind = 'night' if h < 6 or h >= 20 else 'dusk' if h < 8 or h >= 17 else 'day'
+                sky.set_from_icon_name({'night': 'weather-clear-night-symbolic', 'dusk': 'weather-few-clouds-symbolic', 'day': 'weather-clear-symbolic'}[kind])
+                sky.set_css_classes(['ck-sky', kind])
                 diff = (t.get_utc_offset() - now.get_utc_offset()) // 3600000000
                 day = 'Today' if t.get_day_of_year() == now.get_day_of_year() else ('Tomorrow' if (t.get_day_of_year() - now.get_day_of_year()) % 365 == 1 else 'Yesterday')
                 sub.set_label(f'{day}, {"+" if diff >= 0 else ""}{diff} h')

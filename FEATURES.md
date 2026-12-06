@@ -1,4 +1,4 @@
-# QOS Beta 1.40 — 166 features
+# QOS Beta 1.41 — 169 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -203,3 +203,8 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 ## 1.40 — New look
 - New glass icon set for every QOS app
 - New app UI: colour icon tiles in sidebars, gradient selection and buttons, lifting cards, rounded search
+
+## 1.41 — Polish
+- New Calculator design (dark glass, round keys)
+- Clock sky tiles: day / sunset / night for each city
+- Every QOS app now has its own QOS icon

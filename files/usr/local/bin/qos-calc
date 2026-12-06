@@ -6,24 +6,30 @@ from gi.repository import Gtk, Adw, Gio, Gdk, GLib
 
 CSS = '''
 window.qcalc { background: none; box-shadow: none; }
-.qc-frame { background: rgba(243,246,250,0.97); border-radius: 22px; padding: 8px 10px 10px; box-shadow: 0 14px 40px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.4); }
-.qc-title { font-weight: 500; font-size: 15px; }
+.qc-frame { background-color: rgba(22,26,38,0.96); background-image: radial-gradient(circle at 20% 0%, rgba(110,120,255,0.28), transparent 60%), radial-gradient(circle at 100% 100%, rgba(255,120,60,0.18), transparent 55%);
+  border-radius: 26px; padding: 8px 12px 14px; color: white; box-shadow: 0 20px 50px rgba(0,0,0,0.45), inset 0 1px rgba(255,255,255,0.10), 0 0 0 1px rgba(255,255,255,0.08); }
+.qc-title { font-weight: 600; font-size: 14px; color: rgba(255,255,255,0.7); }
 .qc-frame headerbar { background: none; box-shadow: none; min-height: 34px; }
-.qc-frame headerbar button { min-width: 28px; min-height: 28px; padding: 0; background: none; }
-.qc-frame headerbar button image { color: #111; -gtk-icon-size: 18px; }
-.qc-lcd { background: #a9d79a; border-radius: 10px; padding: 8px 12px; min-height: 92px; box-shadow: inset 0 2px 6px rgba(0,0,0,0.18); color: #142010; }
-.qc-expr { font-family: "DS-Digital", "DejaVu Sans Mono", monospace; font-size: 18px; font-weight: 700; }
-.qc-res { font-family: "DS-Digital", "DejaVu Sans Mono", monospace; font-size: 30px; font-weight: 800; }
-.qc-key { background: #3a3a3c; color: white; border-radius: 9px; min-height: 44px; min-width: 60px; font-size: 20px; font-weight: 500;
-          box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 2px 3px rgba(0,0,0,0.35); transition: background 120ms ease; }
-.qc-key:hover { background: #4a4a4d; }
-.qc-key:active { background: #2a2a2c; }
-.qc-eq { background: #ff6d1f; }
-.qc-sci { background: #55575c; font-size: 15px; min-width: 52px; }
-.qc-hist { background: rgba(0,0,0,0.04); border-radius: 10px; }
-.qc-hist row { padding: 4px 10px; }
+.qc-frame headerbar button { min-width: 28px; min-height: 28px; padding: 0; background: none; border-radius: 999px; }
+.qc-frame headerbar button:hover { background: rgba(255,255,255,0.10); }
+.qc-frame headerbar button image { color: white; -gtk-icon-size: 16px; }
+.qc-lcd { background: none; padding: 10px 8px 14px; min-height: 104px; color: white; }
+.qc-expr { font-size: 17px; font-weight: 500; color: rgba(255,255,255,0.55); }
+.qc-res { font-size: 46px; font-weight: 300; letter-spacing: -1px; }
+.qc-key { background: rgba(255,255,255,0.08); color: white; border-radius: 999px; min-height: 58px; min-width: 58px; font-size: 22px; font-weight: 500;
+          box-shadow: inset 0 1px rgba(255,255,255,0.10); transition: background 120ms ease; }
+.qc-key:hover { background: rgba(255,255,255,0.15); }
+.qc-key:active { background: rgba(255,255,255,0.22); }
+.qc-fn { background: rgba(255,255,255,0.20); font-size: 19px; }
+.qc-fn:hover { background: rgba(255,255,255,0.28); }
+.qc-op { background-image: linear-gradient(160deg, #5aa2ff, #6a5cff); box-shadow: 0 6px 16px rgba(80,100,255,0.35), inset 0 1px rgba(255,255,255,0.3); font-size: 26px; }
+.qc-op:hover { background-image: linear-gradient(160deg, #75b2ff, #7f73ff); }
+.qc-eq { background-image: linear-gradient(160deg, #ffa04a, #ff5a1f); box-shadow: 0 6px 16px rgba(255,100,40,0.40), inset 0 1px rgba(255,255,255,0.3); font-size: 26px; }
+.qc-eq:hover { background-image: linear-gradient(160deg, #ffb066, #ff6d33); }
+.qc-sci { background: rgba(255,255,255,0.05); font-size: 15px; min-width: 52px; color: rgba(255,255,255,0.85); }
+.qc-hist { background: rgba(255,255,255,0.05); border-radius: 14px; color: white; }
+.qc-hist row { padding: 6px 12px; }
 .qc-hx { opacity: 0.6; font-size: 12px; } .qc-hv { font-weight: 700; font-size: 13px; }
-.qc-eq:hover { background: #ff8340; }
 '''
 
 
@@ -87,14 +93,14 @@ class Win(Adw.ApplicationWindow):
         self.l_expr = Gtk.Label(xalign=0, css_classes=['qc-expr'], ellipsize=3)
         self.l_res = Gtk.Label(xalign=1, css_classes=['qc-res'], vexpand=True, valign=Gtk.Align.END, ellipsize=1)
         lcd.append(self.l_expr); lcd.append(self.l_res); frame.append(lcd)
-        g = Gtk.Grid(row_spacing=7, column_spacing=7, row_homogeneous=True, column_homogeneous=True)
+        g = Gtk.Grid(row_spacing=10, column_spacing=10, row_homogeneous=True, column_homogeneous=True)
         keys = [['%', 'CE', 'C', '⌫'], ['7', '8', '9', '×'], ['4', '5', '6', '−'], ['1', '2', '3', '+'], ['±', '0', '.', '=']]
         for r, row in enumerate(keys):
             for c, k in enumerate(row):
-                b = Gtk.Button(label=k, css_classes=['qc-key'] + (['qc-eq'] if k == '=' else []))
+                b = Gtk.Button(label=k, css_classes=['qc-key'] + (['qc-eq'] if k == '=' else ['qc-op'] if k in '×−+' else ['qc-fn'] if r == 0 else []))
                 b.connect('clicked', lambda _b, k=k: self.press(k)); g.attach(b, c, r, 1, 1)
         # scientific keys (hidden until you switch them on), sliding in on the left
-        sg = Gtk.Grid(row_spacing=7, column_spacing=7, row_homogeneous=True, column_homogeneous=True)
+        sg = Gtk.Grid(row_spacing=10, column_spacing=10, row_homogeneous=True, column_homogeneous=True)
         sk = [['sin', 'cos', 'tan'], ['ln', 'log', '√'], ['x²', '^', '!'], ['(', ')', 'π'], ['e', '1/x', 'abs']]
         for r, row in enumerate(sk):
             for c, k in enumerate(row):

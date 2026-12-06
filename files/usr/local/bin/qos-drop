@@ -50,6 +50,7 @@ CSS = '''
 .qd-bubble.phone { background: linear-gradient(135deg, #46cf87, #1f9c5b); box-shadow: 0 8px 22px rgba(47,179,110,0.35); }
 .qd-bubble.web { background: linear-gradient(135deg, #b48cff, #7b4be0); }
 .qd-me { min-width: 92px; min-height: 92px; border-radius: 999px; background: linear-gradient(135deg, #ffffff, #e8eefb); box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+.qd-av { min-width: 84px; min-height: 84px; border-radius: 999px; font-size: 32px; background-image: linear-gradient(135deg, #5aa2ff, #6a5cff); color: white; font-weight: 700; box-shadow: 0 10px 28px rgba(80,100,255,0.40), inset 0 2px rgba(255,255,255,0.35); }
 .qd-name { font-weight: 600; font-size: 14px; }
 .qd-sub { opacity: 0.6; font-size: 12px; }
 .qd-drop { border: 2px dashed alpha(@accent_bg_color, 0.45); border-radius: 22px; padding: 14px; background: alpha(@accent_bg_color, 0.05); }
@@ -371,11 +372,14 @@ class Win(Adw.ApplicationWindow):
         self.rings = Gtk.DrawingArea(hexpand=True, vexpand=True); self.rings.set_draw_func(self._draw_rings); self.radar.set_child(self.rings)
         self.rings.add_tick_callback(lambda w, c: (w.get_mapped() and w.queue_draw(), True)[1])
         me = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
-        av = Adw.Avatar(size=84, text=drop.st['name'], show_initials=True)
         face = os.path.expanduser('~/.face')
         if os.path.exists(face):
+            av = Adw.Avatar(size=84, text=drop.st['name'], show_initials=True)
             try: av.set_custom_image(Gdk.Texture.new_from_filename(face))
             except Exception: pass
+        else:
+            ini = ''.join(w[0] for w in drop.st['name'].split()[:2]).upper() or 'Q'
+            av = Gtk.Label(label=ini, css_classes=['qd-av'], halign=Gtk.Align.CENTER)
         me.append(av); self.me_lbl = Gtk.Label(label=drop.st['name'], css_classes=['qd-name']); me.append(self.me_lbl)
         self.vis_lbl = Gtk.Label(css_classes=['qd-sub']); me.append(self.vis_lbl)
         self.radar.add_overlay(me)

@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.41 — Polish
+- New QOS Calculator look: dark glass, big clean numbers, round keys, blue gradient operators and an orange equals.
+- QOS Clock: every city gets a sky tile that shows day, sunset or night there; gradient Start/Stop buttons.
+- QOS Drop: your own colourful initials bubble in the middle of the radar.
+- New matching icons for QOS Windows App Support and QOS Import (no more stock icons).
+
 ## 1.40 — New look
 - Brand-new QOS app icons: glossy glass squircles with bright two-tone colours (Settings, Notes, Music, Files, Gallery, Clock, Calculator, Weather, Drop, Search, Hub, Welcome).
 - New app UI everywhere: coloured icon tiles in every sidebar, gradient selection pills, softer deeper cards that lift on hover, gradient buttons/switches/sliders, rounded search fields, bolder titles. Light and dark.
