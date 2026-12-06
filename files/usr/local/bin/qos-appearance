@@ -41,10 +41,14 @@ SKY_SCENES = [('auto', 'Follow the real weather'), ('clear-day', 'Sunny'), ('cle
     ('blizzard', 'Blizzard')]
 
 
-def sky_combo(title, sub, cur, on_pick):
-    row = Adw.ComboRow(title=title, subtitle=sub, model=Gtk.StringList.new([n for _k, n in SKY_SCENES]))
+SKY_EXTRA = [('sunrise', 'Sunrise'), ('sunset', 'Sunset'), ('heat', 'Heatwave'), ('windy', 'Windy'), ('dust', 'Dust')]
+
+
+def sky_combo(title, sub, cur, on_pick, extra=False):
+    scenes = SKY_SCENES + (SKY_EXTRA if extra else [])
+    row = Adw.ComboRow(title=title, subtitle=sub, model=Gtk.StringList.new([n for _k, n in scenes]))
     row.add_prefix(Gtk.Image(icon_name='weather-snow-symbolic'))
-    keys = [k for k, _n in SKY_SCENES]; row.set_selected(keys.index(cur) if cur in keys else 0)
+    keys = [k for k, _n in scenes]; row.set_selected(keys.index(cur) if cur in keys else 0)
     row.connect('notify::selected', lambda r, _p: on_pick(keys[r.get_selected()]))
     return row
 
@@ -1938,7 +1942,7 @@ class Win(Adw.ApplicationWindow):
             g4.add(fl); page.add(g4)
 
         ga = Adw.PreferencesGroup(title='Automatic')
-        lv = Adw.SwitchRow(title='Living wallpaper', subtitle='Your desktop sky follows the real weather: rain, storms, snow, stars, clouds')
+        lv = Adw.SwitchRow(title='Living wallpaper', subtitle='Your desktop becomes the QOS Weather sky, following the real weather: sun, stars, rain, storms, snow, dust')
         lv.add_prefix(Gtk.Image(icon_name='weather-showers-symbolic'))
         lp_ = os.path.join(HOME, '.config/qos/living.json')
         try: lv.set_active(bool(json.load(open(lp_)).get('on')))
@@ -1951,7 +1955,7 @@ class Win(Adw.ApplicationWindow):
         ga.add(lv)
         try: lsky = json.load(open(lp_)).get('sky', 'auto')
         except Exception: lsky = 'auto'
-        ga.add(sky_combo('Living sky', 'Real weather, or always sunny, snowing, a storm…', lsky, lambda k: lv_save(sky=k)))
+        ga.add(sky_combo('Living sky', 'Real weather, or always sunny, snowing, a storm…', lsky, lambda k: lv_save(sky=k), extra=True))
         auto_switch(ga, 'Auto dark mode', 'Light by day, dark after sunset (follows your sunrise and sunset)', 'autoDark', 'weather-clear-night-symbolic')
         modes = ['off', 'daily', 'slideshow']
         wc = Adw.ComboRow(title='Change the wallpaper', subtitle='Photo of the day is a new photo every morning',

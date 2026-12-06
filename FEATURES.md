@@ -1,4 +1,4 @@
-# QOS Beta 3.4 — 260 features
+# QOS Beta 3.5 — 291 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -324,3 +324,9 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Monitor battery
 - Settings uptime
 - Super+Shift+T / Super+Shift+C
+
+## New in 3.5
+- Living wallpaper = the QOS Weather sky (25 skies, auto golden hour / heat / wind / dust)
+- QOS Drop Phone link: iPhone/Android without an app (QR → Safari): photos to PC, files to phone, text to clipboard
+- Launcher: pw, wifi password, qr, time in <city>, days until, in N days, week, sunrise, #hex, vol/mute, bright, awake, online, coin/dice/random, phone
+- Gallery: Copy picture (Ctrl+C), Send with Drop · Calendar: import/export .ics, opens invites · Tasks: Copy as text

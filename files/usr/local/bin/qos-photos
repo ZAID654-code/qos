@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """QOS Gallery (c) 2026 Zaid. All photos, Favourites, Duplicates, Screenshots and Albums (your folders) in a fast grid;
 big viewer with next/previous, favourite, set as wallpaper, open with, move to Trash. Thumbnails load in the background."""
-import gi, os, io, sys, json, time, hashlib, threading
+import gi, os, io, sys, json, time, hashlib, threading, subprocess
 try: from PIL import Image, ImageEnhance, ImageOps, ImageFilter
 except ImportError: Image = None
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
@@ -145,6 +145,8 @@ class Win(Adw.ApplicationWindow):
                               ('object-rotate-right-symbolic', 'Rotate right (Shift+R)', lambda: self.rotate(270)),
                               ('document-open-symbolic', 'Open with…', lambda: self._open_with()),
                               ('preferences-desktop-wallpaper-symbolic', 'Set as wallpaper', lambda: self._wallpaper()),
+                              ('edit-copy-symbolic', 'Copy picture (Ctrl+C) — paste it into any chat', lambda: self._copy_pic()),
+                              ('send-to-symbolic', 'Send to a phone or PC (QOS Drop)', lambda: self._send()),
                               ('user-trash-symbolic', 'Move to Trash (Delete)', lambda: self._trash())):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda *_a, f=fn: f()); bar.append(b)
         eb = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Edit (E)'); eb.connect('clicked', lambda *_: self.edit_open()); bar.append(eb)
@@ -434,6 +436,16 @@ class Win(Adw.ApplicationWindow):
         self.edit_close()
         if copy: self.scan()
 
+    def _copy_pic(self):
+        try:
+            t = Gdk.Texture.new_from_filename(self.shown[self.cur_i][0]); self.get_clipboard().set(t)
+            self.toast.add_toast(Adw.Toast(title='Picture copied — paste it anywhere', timeout=2))
+        except Exception as e: self.toast.add_toast(Adw.Toast(title=f"Couldn't copy: {e}"))
+
+    def _send(self):
+        try: subprocess.Popen(['qos-drop', self.shown[self.cur_i][0]])
+        except OSError: self.toast.add_toast(Adw.Toast(title='QOS Drop is not installed'))
+
     def _wallpaper(self):
         uri = Gio.File.new_for_path(self.shown[self.cur_i][0]).get_uri(); s = Gio.Settings.new('org.gnome.desktop.background')
         s.set_string('picture-uri', uri); s.set_string('picture-uri-dark', uri)
@@ -442,6 +454,7 @@ class Win(Adw.ApplicationWindow):
     def _key(self, _c, kv, _code, st):
         if self.stack.get_visible_child_name() != 'viewer' or self.ed.get_visible(): return False
         n = Gdk.keyval_name(kv)
+        if st & Gdk.ModifierType.CONTROL_MASK and n in ('c', 'C'): self._copy_pic(); return True
         if n in ('Right', 'space'): self.step(1)
         elif n == 'Left': self.step(-1)
         elif n == 'Escape': self.close_viewer()

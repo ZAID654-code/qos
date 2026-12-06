@@ -13,6 +13,7 @@ import * as OsdWindow from 'resource:///org/gnome/shell/ui/osdWindow.js';
 import * as QuickSettings from 'resource:///org/gnome/shell/ui/quickSettings.js';
 import {Extension, InjectionManager} from 'resource:///org/gnome/shell/extensions/extension.js';
 import {RainSky, skyKind, isNight} from './rain.js';
+import {WeatherSky, PRESET as SKY_PRESET, liveKind} from './sky.js';
 
 // GNOME 48 replaced St.BoxLayout 'vertical' with 'orientation' (and newer GNOME drops 'vertical'): use whichever this shell has
 const VBOX = (() => { try { new St.BoxLayout({orientation: Clutter.Orientation.VERTICAL}).destroy(); return {orientation: Clutter.Orientation.VERTICAL}; } catch (_e) { return {vertical: true}; } })();
@@ -914,7 +915,7 @@ export default class QosMotion extends Extension {
             try {
                 const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
                 const c = +(w.current_condition?.[0]?.weatherCode ?? 113), night = isNight(w);
-                return skyKind(c, night);
+                return liveKind(w, skyKind(c, night), night);
             } catch (_e) { return new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'clear-night' : 'clear-day'; }
         };
         const clear = () => { for (const a of this._skies ?? []) a.destroy(); this._skies = []; };
@@ -925,7 +926,9 @@ export default class QosMotion extends Extension {
             if (!on) return;
             const kind = kindNow();
             for (const m of Main.layoutManager.monitors) {
-                const sky = new RainSky({x: m.x, y: m.y, width: m.width, height: m.height}, kind);
+                // same painted sky as QOS Weather (the lock screen keeps the rain style)
+                const sky = SKY_PRESET[kind] ? new WeatherSky({x: m.x, y: m.y, width: m.width, height: m.height}, kind)
+                    : new RainSky({x: m.x, y: m.y, width: m.width, height: m.height}, kind);
                 Main.layoutManager._backgroundGroup.add_child(sky); this._skies.push(sky);
                 sky.opacity = 0; sky.ease({opacity: 255, duration: 900, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
             }
@@ -934,7 +937,7 @@ export default class QosMotion extends Extension {
         this._livMon = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, null);
         this._livMon.connect('changed', () => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => { build(); return GLib.SOURCE_REMOVE; }));
         this._livMonId = Main.layoutManager.connect('monitors-changed', build);
-        this._livTick = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 600, () => { if ((this._skies ?? []).length && kindNow() !== this._skyKind) build(); return GLib.SOURCE_CONTINUE; });
+        this._livTick = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 300, () => { if ((this._skies ?? []).length && kindNow() !== this._skyKind) build(); return GLib.SOURCE_CONTINUE; });
         build(); this._livClear = clear;
     }
 

@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 3.4** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 3.5** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -62,10 +62,17 @@ Live sky: App look preset 'live' (default) — `live_phase()`/`LIVE_SKIES` in qo
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 3.4 the next must be **bigger**: 3.5, … or **2.0**. "1.2" would look *older* than
-3.4 and nobody would get it.
+`update.sh` uses `sort -V`, so after 3.5 the next must be **bigger**: 3.6, 4.0 … "1.2" would look *older* than
+3.5 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.
 - Notes sync between PCs over QOS Drop. Music: playlists you can make and edit.
 - A real "QOS Store" front page for Flathub. Install to a USB as a live QOS.
+
+
+## 3.5 notes
+- Living wallpaper now uses `qos-motion@qos.os/sky.js` (`WeatherSky`, port of qos-weather's Sky: PRESET/SKY identical, `liveKind()` = kind_of_now). Lock screen still uses rain.js (`RainSky`).
+  Falling layers are seamless wrap-around tiles (each item painted at 9 offsets) shown 2×2 and translated. Harness scene `wx:<kind>`.
+- QOS Drop Phone link: `PhoneLink` in qos-drop, HTTP on port 53318, URL token, raw-body upload (`POST /<tok>/up?name=`), `/text` → clipboard, `/f/<i>` downloads, 20-min idle stop. QR via `qrencode` (added to apt list). `qos-drop --phone` opens it.
+- Name check (Dec 2026): plain "QOS" US mark 77115786 is cancelled; similar live marks exist (Q-OS robotics OS software, Q:OS by QOMPLX, QOS CONNECT web portal). Kept the name; rename only if it goes commercial.

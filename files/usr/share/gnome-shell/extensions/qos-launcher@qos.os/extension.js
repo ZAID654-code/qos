@@ -68,6 +68,7 @@ function convert(src) {
 const ACTIONS = [
     {k: ['dark', 'dark mode', 'night'], t: 'Switch to dark mode', i: 'weather-clear-night-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'prefer-dark'])},
     {k: ['light', 'light mode', 'day'], t: 'Switch to light mode', i: 'weather-clear-symbolic', run: () => spawn(['gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', 'default'])},
+    {k: ['phone', 'iphone', 'send to phone', 'phone link'], t: 'Phone link — send photos between your phone and this PC', i: 'phone-symbolic', run: () => spawn(['qos-drop', '--phone'])},
     {k: ['lock', 'lock screen'], t: 'Lock the screen', i: 'system-lock-screen-symbolic', run: () => Main.screenShield?.lock(true)},
     {k: ['dnd', 'do not disturb', 'focus', 'silence'], t: 'Do not Disturb on / off', i: 'notifications-disabled-symbolic', run: () => {
         const n = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}); n.set_boolean('show-banners', !n.get_boolean('show-banners')); }},
@@ -399,6 +400,129 @@ class Launcher {
                 }, i === 0);
             });
             if (hist.length) row('edit-clear-all-symbolic', 'Clear clipboard history', '', () => { this._clipHist = []; this._update?.(); this.close(); });
+        }
+        // everyday answers (QOS 3.5)
+        const copyRow = (icon, text, sub) => row(icon, text, sub ?? 'Click to copy', () => { St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, text); this.close(); }, true);
+        const sh = cmd => { try { const [, o] = GLib.spawn_command_line_sync(cmd); return new TextDecoder().decode(o).trim(); } catch (_e) { return ''; } };
+        let m_;
+        if ((m_ = /^(?:password|pw|pass)(?:\s+(\d{1,2}))?$/.exec(low))) {   // a strong password, made on this PC
+            answered = true;
+            const n = Math.min(64, Math.max(8, +(m_[1] || 20))), set = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*?-_';
+            const bytes = Array.from({length: n}, () => GLib.random_int_range(0, set.length));
+            copyRow('dialog-password-symbolic', bytes.map(i => set[i]).join(''), `${n} characters · click to copy · type "pw 32" for longer`);
+        }
+        if (/^(coin|flip|flip a coin|heads or tails)$/.test(low)) { answered = true; row('emblem-default-symbolic', Math.random() < 0.5 ? 'Heads' : 'Tails', 'Type again to flip again', () => {}, true); }
+        if ((m_ = /^(?:dice|roll)(?:\s+d?(\d{1,3}))?$/.exec(low))) { answered = true; const sides = +(m_[1] || 6); row('applications-games-symbolic', `🎲 ${1 + Math.floor(Math.random() * sides)}`, `Rolled a ${sides}-sided die`, () => {}, true); }
+        if ((m_ = /^#?([0-9a-f]{6}|[0-9a-f]{3})$/i.exec(raw.trim())) && raw.trim().startsWith('#')) {   // colour code → rgb / hsl
+            answered = true;
+            let h = m_[1]; if (h.length === 3) h = [...h].map(c => c + c).join('');
+            const [r, g, b] = [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)), mx = Math.max(r, g, b) / 255, mn = Math.min(r, g, b) / 255, L = (mx + mn) / 2;
+            let H = 0, S = 0; const d = mx - mn;
+            if (d) { S = d / (1 - Math.abs(2 * L - 1)); const R = r / 255, G = g / 255, B = b / 255; H = mx === R ? ((G - B) / d) % 6 : mx === G ? (B - R) / d + 2 : (R - G) / d + 4; H = Math.round(H * 60 + 360) % 360; }
+            copyRow('preferences-color-symbolic', `rgb(${r}, ${g}, ${b})`, `#${h.toUpperCase()} · hsl(${H}, ${Math.round(S * 100)}%, ${Math.round(L * 100)}%) · click to copy`);
+        }
+        // date maths: "in 30 days", "100 days ago", "days until 25 dec"
+        const MON = {jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11};
+        const fmtD = d => d.toLocaleDateString(undefined, {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric'});
+        if ((m_ = /^in\s+(\d+)\s*(day|days|week|weeks|month|months)$/.exec(low)) || (m_ = /^(\d+)\s*(day|days|week|weeks|month|months)\s+ago$/.exec(low))) {
+            answered = true;
+            const ago = low.endsWith('ago'), n = +m_[1] * (ago ? -1 : 1), d = new Date();
+            if (m_[2].startsWith('month')) d.setMonth(d.getMonth() + n); else d.setDate(d.getDate() + n * (m_[2].startsWith('week') ? 7 : 1));
+            copyRow('x-office-calendar-symbolic', fmtD(d), `${raw.trim()} · click to copy`);
+        }
+        if ((m_ = /^(?:days?\s+(?:until|till|to)|how long until)\s+(\d{1,2})\s*([a-z]{3})[a-z]*\.?(?:\s+(\d{4}))?$/.exec(low)) ||
+            (m_ = /^(?:days?\s+(?:until|till|to)|how long until)\s+([a-z]{3})[a-z]*\.?\s+(\d{1,2})(?:\s+(\d{4}))?$/.exec(low))) {
+            const day = isNaN(+m_[1]) ? +m_[2] : +m_[1], mon = MON[isNaN(+m_[1]) ? m_[1] : m_[2]];
+            if (mon !== undefined) {
+                answered = true;
+                const now = new Date(); now.setHours(0, 0, 0, 0);
+                let t = new Date(m_[3] ? +m_[3] : now.getFullYear(), mon, day); if (!m_[3] && t < now) t.setFullYear(t.getFullYear() + 1);
+                const n = Math.round((t - now) / 864e5);
+                row('x-office-calendar-symbolic', n === 0 ? 'Today!' : `${Math.abs(n)} day${Math.abs(n) === 1 ? '' : 's'} ${n < 0 ? 'ago' : ''}`.trim(), fmtD(t), () => {}, true);
+            }
+        }
+        // world time: "time in tokyo"
+        const CITIES = {london: 'Europe/London', paris: 'Europe/Paris', berlin: 'Europe/Berlin', madrid: 'Europe/Madrid', rome: 'Europe/Rome', istanbul: 'Europe/Istanbul',
+            moscow: 'Europe/Moscow', amman: 'Asia/Amman', dubai: 'Asia/Dubai', riyadh: 'Asia/Riyadh', doha: 'Asia/Qatar', cairo: 'Africa/Cairo', beirut: 'Asia/Beirut',
+            baghdad: 'Asia/Baghdad', jerusalem: 'Asia/Jerusalem', damascus: 'Asia/Damascus', kuwait: 'Asia/Kuwait', tehran: 'Asia/Tehran', karachi: 'Asia/Karachi',
+            delhi: 'Asia/Kolkata', mumbai: 'Asia/Kolkata', dhaka: 'Asia/Dhaka', bangkok: 'Asia/Bangkok', jakarta: 'Asia/Jakarta', singapore: 'Asia/Singapore',
+            'hong kong': 'Asia/Hong_Kong', beijing: 'Asia/Shanghai', shanghai: 'Asia/Shanghai', seoul: 'Asia/Seoul', tokyo: 'Asia/Tokyo', sydney: 'Australia/Sydney',
+            melbourne: 'Australia/Melbourne', auckland: 'Pacific/Auckland', 'new york': 'America/New_York', nyc: 'America/New_York', toronto: 'America/Toronto',
+            chicago: 'America/Chicago', denver: 'America/Denver', 'los angeles': 'America/Los_Angeles', la: 'America/Los_Angeles', 'san francisco': 'America/Los_Angeles',
+            'mexico city': 'America/Mexico_City', 'sao paulo': 'America/Sao_Paulo', 'buenos aires': 'America/Argentina/Buenos_Aires', lagos: 'Africa/Lagos',
+            nairobi: 'Africa/Nairobi', johannesburg: 'Africa/Johannesburg', casablanca: 'Africa/Casablanca', amsterdam: 'Europe/Amsterdam', athens: 'Europe/Athens'};
+        if ((m_ = /^(?:time\s+in|what time is it in|time)\s+(.+)$/.exec(low)) && CITIES[m_[1].trim()]) {
+            answered = true;
+            const tz = GLib.TimeZone.new_identifier(CITIES[m_[1].trim()]) ?? GLib.TimeZone.new(CITIES[m_[1].trim()]);
+            const there = GLib.DateTime.new_now(tz), here = GLib.DateTime.new_now_local(), diff = Math.round((there.get_utc_offset() - here.get_utc_offset()) / 1.8e9) / 2;
+            row('preferences-system-time-symbolic', there.format('%H:%M · %A'), `${m_[1].trim().replace(/\b\w/g, c => c.toUpperCase())} · ${diff === 0 ? 'same time as you' : `${Math.abs(diff)} h ${diff > 0 ? 'ahead' : 'behind'}`}`, () => {}, true);
+        }
+        // Wi-Fi password of the network you're on (to tell a friend)
+        if (/^(wifi|wi-fi)\s*(password|pass|pw)$/.test(low)) {
+            answered = true;
+            const ssid = sh('nmcli -t -g GENERAL.CONNECTION device show') .split('\n').find(l => l && l !== 'lo' && !l.startsWith('Wired')) ?? '';
+            const psk = ssid ? sh(`nmcli -s -g 802-11-wireless-security.psk connection show ${GLib.shell_quote(ssid)}`) : '';
+            if (psk) copyRow('network-wireless-symbolic', psk, `${ssid} · click to copy`);
+            else row('network-wireless-offline-symbolic', ssid ? 'No saved password' : 'Not on Wi-Fi', ssid || 'Connect to a Wi-Fi network first', () => {}, true);
+        }
+        // volume / brightness: "vol 40", "mute", "bright 70"
+        if ((m_ = /^(?:vol|volume|sound)\s+(\d{1,3})%?$/.exec(low))) {
+            answered = true; const v = Math.min(150, +m_[1]);
+            row('audio-volume-high-symbolic', `Set volume to ${v}%`, 'Press Enter or click', () => { spawn(['wpctl', 'set-volume', '-l', '1.5', '@DEFAULT_AUDIO_SINK@', `${v}%`]); spawn(['wpctl', 'set-mute', '@DEFAULT_AUDIO_SINK@', '0']); this.close(); }, true);
+        }
+        if (/^(mute|unmute)$/.test(low)) { answered = true; row(low === 'mute' ? 'audio-volume-muted-symbolic' : 'audio-volume-high-symbolic', low === 'mute' ? 'Mute sound' : 'Unmute sound', '', () => { spawn(['wpctl', 'set-mute', '@DEFAULT_AUDIO_SINK@', low === 'mute' ? '1' : '0']); this.close(); }, true); }
+        if ((m_ = /^(?:bright|brightness|screen)\s+(\d{1,3})%?$/.exec(low))) {
+            answered = true; const v = Math.max(5, Math.min(100, +m_[1]));
+            row('display-brightness-symbolic', `Set brightness to ${v}%`, 'Press Enter or click', () => {
+                spawn(['gdbus', 'call', '--session', '--dest', 'org.gnome.SettingsDaemon.Power', '--object-path', '/org/gnome/SettingsDaemon/Power',
+                    '--method', 'org.freedesktop.DBus.Properties.Set', 'org.gnome.SettingsDaemon.Power.Screen', 'Brightness', `<int32 ${v}>`]);
+                spawn(['brightnessctl', 'set', `${v}%`]); this.close();
+            }, true);
+        }
+        // keep awake: the screen won't dim or lock until you turn it off again
+        if (/^(keep awake|awake|caffeine|stay awake|no sleep)$/.test(low)) {
+            answered = true;
+            const st = new Gio.Settings({schema_id: 'org.gnome.desktop.session'}), on = st.get_uint('idle-delay') === 0;
+            row('preferences-desktop-screensaver-symbolic', on ? 'Turn Keep awake off' : 'Keep awake', on ? 'The screen will dim and lock as usual again' : 'The screen won\'t dim, sleep or lock until you turn this off', () => {
+                if (on) { st.set_uint('idle-delay', this._awakeOld || 300); this._awakeOld = undefined; Main.notify('Keep awake is off', 'Your screen dims and locks as usual.'); }
+                else { this._awakeOld = st.get_uint('idle-delay'); st.set_uint('idle-delay', 0); Main.notify('Keep awake is on', 'Type "awake" again to turn it off.'); }
+                this.close();
+            }, true);
+        }
+        if ((m_ = /^(?:random|rand|pick a number)(?:\s+(\d+)\s*(?:-|to|\s)\s*(\d+))?$/.exec(low))) {
+            answered = true; const a = +(m_[1] ?? 1), b = +(m_[2] ?? 100), lo = Math.min(a, b), hi = Math.max(a, b);
+            copyRow('view-refresh-symbolic', String(lo + Math.floor(Math.random() * (hi - lo + 1))), `Random number from ${lo} to ${hi} · type "random 1 6"`);
+        }
+        if (/^(week|week number|what week)\??$/.test(low)) {
+            answered = true; const n = GLib.DateTime.new_now_local();
+            row('x-office-calendar-symbolic', `Week ${n.get_week_of_year()}`, n.format('%A %e %B %Y'), () => {}, true);
+        }
+        if (/^(sunrise|sunset|sun|when is sunset|when is sunrise)\??$/.test(low)) {
+            answered = true;
+            try {
+                const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
+                const a = w.weather[0].astronomy[0];
+                row('weather-clear-symbolic', `Sunrise ${a.sunrise} · Sunset ${a.sunset}`, `Today in ${w.nearest_area?.[0]?.areaName?.[0]?.value ?? 'your city'}`, () => { this.close(); spawn(['qos-weather']); }, true);
+            } catch (_e) { row('weather-clear-symbolic', 'Open Weather once first', 'It learns your city and sun times', () => { this.close(); spawn(['qos-weather']); }, true); }
+        }
+        // "qr <link or text>": a QR code to scan with your phone's camera (needs qrencode)
+        if ((m_ = /^qr\s+(.+)$/i.exec(raw.trim())) && GLib.find_program_in_path('qrencode')) {
+            answered = true;
+            const out = GLib.build_filenamev([GLib.get_user_runtime_dir(), `qos-qr-${GLib.compute_checksum_for_string(GLib.ChecksumType.MD5, m_[1], -1).slice(0, 8)}.png`]);
+            if (!GLib.file_test(out, GLib.FileTest.EXISTS)) { try { GLib.spawn_sync(null, ['qrencode', '-o', out, '-s', '8', '-m', '2', m_[1]], null, GLib.SpawnFlags.SEARCH_PATH, null); } catch (_e) {} }
+            const box = new St.BoxLayout({style: 'spacing: 16px;', x_expand: true});
+            box.add_child(new St.Icon({gicon: Gio.FileIcon.new(Gio.File.new_for_path(out)), icon_size: 180, style: 'background-color: white; border-radius: 14px; padding: 6px;'}));
+            const col = new St.BoxLayout({...VBOX, y_align: Clutter.ActorAlign.CENTER});
+            col.add_child(new St.Label({style_class: 'qos-quick-title big', text: 'Scan with your phone'}));
+            col.add_child(new St.Label({style_class: 'qos-file-dir', text: m_[1].length > 60 ? m_[1].slice(0, 60) + '…' : m_[1]}));
+            box.add_child(col);
+            this._grid.add_child(new St.Bin({style_class: 'qos-file qos-quick', child: box, x_expand: true}));
+        }
+        if (/^(online|internet|am i online|connection)\??$/.test(low)) {
+            answered = true;
+            const nm = Gio.NetworkMonitor.get_default(), ok = nm.get_network_available() && nm.get_connectivity() === Gio.NetworkConnectivity.FULL;
+            row(ok ? 'network-transmit-receive-symbolic' : 'network-error-symbolic', ok ? 'You\'re online' : nm.get_network_available() ? 'Connected, but no internet' : 'Offline',
+                ok ? (nm.get_network_metered() ? 'On a metered connection — big updates wait' : 'Internet works') : 'Click for network settings', () => { this.close(); spawn(['gnome-control-center', 'wifi']); }, true);
         }
         // system answers: battery, ip, uptime, disk, memory, "quit <app>" (force quit)
         const rd = f => { try { return new TextDecoder().decode(GLib.file_get_contents(f)[1]).trim(); } catch (_e) { return ''; } };

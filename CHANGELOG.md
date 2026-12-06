@@ -1,5 +1,47 @@
 # QOS changelog
 
+## 3.5 — Living sky + Phone link (31 real features)
+No new apps — things you'd use every day, inside what's already there.
+
+**Living wallpaper**
+1. **The Weather app's sky is now your wallpaper:** the same soft painted clouds, sun glow, crescent moon, stars, rain, snow, lightning, fog — full screen (Settings › Appearance › Living wallpaper).
+2. **It follows the real day:** golden sunrise and sunset, heatwave shimmer, windy streaks and dust days are picked automatically; it re-checks every 5 minutes.
+3. **5 new skies to pick:** Sunrise, Sunset, Heatwave, Windy, Dust (25 in total).
+4. **Light on the PC:** every cloud and rain/snow layer is painted once; the GPU only slides them — almost no CPU.
+
+**QOS Drop + iPhone (no app needed)**
+5. **Phone link:** tap the phone button in QOS Drop (or type "phone" in the launcher), scan the QR code with the iPhone camera — a private page opens in Safari.
+6. **Phone → PC:** pick photos, videos or files on the phone; they land in Downloads with a progress bar.
+7. **PC → phone:** files you add in Drop show up on the phone to download.
+8. **Text/links from the phone go straight to the PC clipboard.**
+9. **Private:** a random link only for your Wi-Fi; it stops by itself after 20 idle minutes or when you press Stop.
+10. Android works the same way; the free LocalSend app (iPhone, Android, Mac, Windows) still works for AirDrop-style sending.
+
+**Launcher answers (type them)**
+11. `pw` / `pw 32` — a strong password, click to copy.
+12. `wifi password` — the password of the Wi-Fi you're on (to tell a friend).
+13. `qr <link or text>` — a QR code to scan with your phone.
+14. `time in tokyo` — world time for 50+ cities, with how many hours ahead/behind.
+15. `days until 25 dec` — countdown to any date.
+16. `in 30 days` / `100 days ago` — the date.
+17. `week` — this week's number.
+18. `sunrise` / `sunset` — today's times for your city.
+19. `#3584e4` — colour code → rgb and hsl.
+20. `vol 40`, `mute`, `unmute` — sound without the menu.
+21. `bright 70` — screen brightness.
+22. `awake` — Keep awake: the screen won't dim or lock until you type it again.
+23. `online` — is the internet working, or just the Wi-Fi?
+24. `coin`, `dice`, `roll d20`, `random 1 100`.
+25. `phone` — opens Phone link.
+
+**Apps**
+26. **Gallery › Copy picture (Ctrl+C)** — paste a photo straight into WhatsApp Web, Discord or an email.
+27. **Gallery › Send** — sends the photo with QOS Drop (to a phone or another PC).
+28. **Calendar › Import .ics** — school timetables, work or Google/Outlook/iPhone calendars.
+29. **Calendar › Export .ics** — opens in Google Calendar, Outlook or iPhone.
+30. **Calendar opens invites:** double-click a .ics file and its events are added (no duplicates).
+31. **Tasks › Copy as text** — the list as ☐/✓ lines to paste into a chat.
+
 ## 3.4 — 20 things better
 Planned around one idea: QOS should show you your day without you asking.
 1. **Live sky (new default):** the sky behind every QOS app follows the real sun — dawn pinks, blue day, golden hour, dusk purple, night — updated every few minutes.

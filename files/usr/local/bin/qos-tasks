@@ -194,6 +194,11 @@ class Win(Adw.ApplicationWindow):
         else: r = [t for t in ts if t.get('list') == v[2:] and not t.get('done')]
         return sorted(r, key=lambda t: (t.get('due') or '9999', t.get('time') or '99', t.get('created', '')))
 
+    def copy_text(self):
+        lines = [self.title.get_label()] + [('✓ ' if t.get('done') else '☐ ') + t.get('title', '') + (f"  ({t['due']})" if t.get('due') else '') for t in self.shown()]
+        self.get_clipboard().set('\n'.join(lines))
+        n = Gio.Notification.new('List copied'); n.set_body('Paste it anywhere'); self.get_application().send_notification(None, n)
+
     def refresh(self):
         v = self.view; lst = next((l for l in self.d['lists'] if 'l:' + l['id'] == v), None)
         self.title.set_label({'today': 'Today', 'upcoming': 'Upcoming', 'all': 'All tasks', 'done': 'Done'}.get(v, lst['name'] if lst else ''))
@@ -206,6 +211,7 @@ class Win(Adw.ApplicationWindow):
         pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         acts = [('Clear done tasks', self.clear_done)] if v == 'done' else []
         if lst: acts += [('Rename list', lambda: self.rename_list(lst)), ('Delete list', lambda: self.delete_list(lst))]
+        if items: acts.insert(0, ('Copy as text (for WhatsApp, email…)', lambda: self.copy_text()))
         for lab, fn in acts:
             b = Gtk.Button(label=lab, css_classes=['flat']); b.get_child().set_xalign(0); b.connect('clicked', lambda _b, f=fn: (pop.popdown(), f())); pv.append(b)
         pop.set_child(pv); self.more.set_popover(pop); self.more.set_visible(bool(acts))

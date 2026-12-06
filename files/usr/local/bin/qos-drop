@@ -60,6 +60,11 @@ CSS = '''
 .qd-pill { border-radius: 999px; padding: 4px 12px; background: alpha(@window_fg_color, 0.07); font-size: 13px; }
 .qd-ask { background: rgba(18, 26, 44, 0.96); border-radius: 26px; color: white; }
 .qd-ask label { color: white; }
+.qd-phone label { color: #1b2a44; }
+.qd-phone .qd-sub { color: alpha(#1b2a44, 0.7); opacity: 1; }
+.qd-phone .qd-pill { background: alpha(#1b2a44, 0.07); }
+.qd-phone button.pill:not(.destructive-action) { color: #1b2a44; background: alpha(#1b2a44, 0.08); }
+.qd-phone .qd-qr { background: white; border-radius: 18px; padding: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
 '''
 
 
@@ -393,6 +398,113 @@ if HEADLESS:
     loop.run(); sys.exit(0)
 
 
+# ---------- iPhone (no app): a tiny private web page the phone opens from a QR code
+PHONE_PORT = 53318
+PHONE_HTML = """<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
+<title>QOS Drop</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:16px -apple-system,system-ui,sans-serif;color:#fff;min-height:100vh;
+background:linear-gradient(170deg,#2a5fb8,#5d8fd8 45%,#a9c6ec);padding:22px 16px 40px}
+h1{font-size:30px;margin:6px 4px 2px;letter-spacing:-.02em}p.s{opacity:.8;margin:0 4px 18px}
+.c{background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.3);border-radius:22px;padding:16px;margin-bottom:14px}
+.c h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;opacity:.75;margin:0 0 10px}
+label.b,button{display:block;width:100%;text-align:center;border:0;border-radius:14px;padding:14px;font-weight:600;font-size:17px;font-family:inherit;background:#fff;color:#2a5fb8}
+button.g{background:rgba(255,255,255,.25);color:#fff;margin-top:8px}input[type=file]{display:none}
+textarea{width:100%;border-radius:14px;border:0;padding:12px;font-size:16px;font-family:inherit;min-height:70px;background:rgba(255,255,255,.9)}
+a.f{display:flex;justify-content:space-between;color:#fff;text-decoration:none;padding:12px 4px;border-top:1px solid rgba(255,255,255,.2)}a.f:first-of-type{border:0}
+.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
+#m{margin-top:10px;min-height:20px;opacity:.9}</style></head><body>
+<h1>QOS Drop</h1><p class=s>Connected to @@NAME@@</p>
+<div class=c><h2>Send to @@NAME@@</h2><label class=b>Choose photos or files<input id=u type=file multiple></label>
+<div class=bar><i id=p></i></div><div id=m></div></div>
+<div class=c><h2>Send text or a link</h2><textarea id=t placeholder="Type or paste…"></textarea><button class=g onclick=tx()>Send</button></div>
+<div class=c><h2>From @@NAME@@</h2>@@FILES@@</div>
+<script>const T=location.pathname.split('/')[1];
+document.getElementById('u').onchange=async e=>{const fs=[...e.target.files];let tot=fs.reduce((a,f)=>a+f.size,0),done=0,n=0;
+for(const f of fs){await new Promise((ok,no)=>{const x=new XMLHttpRequest();x.open('POST','/'+T+'/up?name='+encodeURIComponent(f.name));
+x.upload.onprogress=ev=>{document.getElementById('p').style.width=((done+ev.loaded)/tot*100)+'%'};x.onload=ok;x.onerror=no;x.send(f)});done+=f.size;n++}
+document.getElementById('m').textContent='\\u2713 Sent '+n+' file'+(n==1?'':'s');e.target.value=''};
+async function tx(){const v=document.getElementById('t').value;if(!v)return;await fetch('/'+T+'/text',{method:'POST',body:v});
+document.getElementById('t').value='';document.getElementById('m').textContent='\\u2713 Text sent'}</script></body></html>"""
+
+
+def local_ip():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(('10.255.255.255', 1)); ip = s.getsockname()[0]; s.close(); return ip
+    except OSError: return '127.0.0.1'
+
+
+class PhoneLink:
+    """Serves one private page (random token in the URL) on the local network. Stops by itself after 20 idle minutes."""
+    def __init__(self, folder, name, on_event):
+        self.folder, self.name, self.on_event = folder, name, on_event
+        self.token = secrets.token_urlsafe(6); self.shared = []; self.last = time.time(); self.srv = None
+
+    @property
+    def url(self): return f'http://{local_ip()}:{PHONE_PORT}/{self.token}/'
+
+    def start(self):
+        link = self
+        class H(http.server.BaseHTTPRequestHandler):
+            def log_message(self, *a): pass
+            def _ok(self, body, ctype='text/html; charset=utf-8', extra=()):
+                self.send_response(200); self.send_header('Content-Type', ctype); self.send_header('Content-Length', str(len(body)))
+                for k, v in extra: self.send_header(k, v)
+                self.end_headers(); self.wfile.write(body)
+            def _auth(self):
+                parts = urllib.parse.urlparse(self.path).path.split('/')
+                if len(parts) < 2 or not secrets.compare_digest(parts[1], link.token): self.send_error(404); return None
+                link.last = time.time(); return parts[2:]
+            def do_GET(self):
+                p = self._auth()
+                if p is None: return
+                if p and p[0] == 'f' and len(p) > 1 and p[1].isdigit() and int(p[1]) < len(link.shared):
+                    f = link.shared[int(p[1])]
+                    with open(f, 'rb') as fh: data = fh.read()
+                    return self._ok(data, 'application/octet-stream', [('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(os.path.basename(f)))])
+                import html as H_
+                rows = ''.join(f'<a class=f href="f/{i}"><span>{H_.escape(os.path.basename(f))}</span><span>{human(os.path.getsize(f))} ↓</span></a>'
+                               for i, f in enumerate(link.shared) if os.path.exists(f)) or '<p style="opacity:.75;margin:0">Nothing shared yet. Add files in QOS Drop on the PC.</p>'
+                self._ok(PHONE_HTML.replace('@@NAME@@', H_.escape(link.name)).replace('@@FILES@@', rows).encode())
+            def do_POST(self):
+                p = self._auth()
+                if p is None: return
+                n = int(self.headers.get('Content-Length') or 0)
+                if p and p[0] == 'text':
+                    txt = self.rfile.read(min(n, 100000)).decode('utf-8', 'replace')
+                    GLib.idle_add(link.on_event, 'text', txt); return self._ok(b'ok', 'text/plain')
+                if p and p[0] == 'up':
+                    q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+                    name = os.path.basename(q.get('name', ['file'])[0]).strip() or 'file'
+                    os.makedirs(link.folder, exist_ok=True); dst = os.path.join(link.folder, name); base, ext = os.path.splitext(dst); i = 1
+                    while os.path.exists(dst): dst = f'{base} ({i}){ext}'; i += 1
+                    with open(dst + '.part', 'wb') as fh:
+                        left = n
+                        while left > 0:
+                            b = self.rfile.read(min(left, 1 << 20))
+                            if not b: break
+                            fh.write(b); left -= len(b)
+                    os.replace(dst + '.part', dst); GLib.idle_add(link.on_event, 'file', dst); return self._ok(b'ok', 'text/plain')
+                self.send_error(404)
+        class S(socketserver.ThreadingMixIn, http.server.HTTPServer): daemon_threads = True; allow_reuse_address = True
+        self.srv = S(('0.0.0.0', PHONE_PORT), H)
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        GLib.timeout_add_seconds(60, self._idle)
+
+    def _idle(self):
+        if self.srv and time.time() - self.last > 1200: self.stop(); return False
+        return bool(self.srv)
+
+    def stop(self):
+        if self.srv:
+            s, self.srv = self.srv, None; threading.Thread(target=s.shutdown, daemon=True).start()
+
+    def qr_png(self):
+        out = os.path.join(GLib.get_user_runtime_dir() or '/tmp', 'qos-drop-qr.png')
+        try:
+            subprocess.run(['qrencode', '-o', out, '-s', '9', '-m', '2', '--foreground=1b2a44', self.url], check=True, timeout=5); return out
+        except Exception: return None
+
+
 class Win(Adw.ApplicationWindow):
     def __init__(self, app, drop, files=None):
         super().__init__(application=app, title='QOS Drop', default_width=820, default_height=620)
@@ -401,7 +513,8 @@ class Win(Adw.ApplicationWindow):
         hb.set_title_widget(Gtk.Label(label='QOS Drop', css_classes=['qd-title']))
         rf = Gtk.Button(icon_name='view-refresh-symbolic', css_classes=['flat', 'circular'], tooltip_text='Look again'); rf.connect('clicked', lambda *_: self.drop.scan())
         menu = Gtk.MenuButton(icon_name='emblem-system-symbolic', css_classes=['flat', 'circular'], tooltip_text='Settings')
-        menu.set_popover(self._settings()); hb.pack_start(rf); hb.pack_start(menu); hb.pack_end(qos_winbuttons(self))
+        menu.set_popover(self._settings()); ph = Gtk.Button(icon_name='phone-symbolic', css_classes=['flat', 'circular'], tooltip_text='iPhone or any phone, no app needed'); ph.connect('clicked', lambda *_: self.phone_link())
+        hb.pack_start(rf); hb.pack_start(menu); hb.pack_end(qos_winbuttons(self)); hb.pack_end(ph); self.link = None
 
         # files to send: drop zone + chips
         self.drop_zone = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qd-drop'], margin_start=18, margin_end=18, margin_top=6)
@@ -523,6 +636,7 @@ class Win(Adw.ApplicationWindow):
         self._chips(); self.refresh()
 
     def _chips(self):
+        if getattr(self, 'link', None): self.link.shared = list(self.files)
         self.chips.remove_all()
         for p in self.files[:30]:
             c = Gtk.Box(spacing=6, css_classes=['qd-pill'])
@@ -577,6 +691,39 @@ class Win(Adw.ApplicationWindow):
             k = ((t * 0.35) + i / 3) % 1
             r = 60 + k * min(W, H) * 0.55
             cr.set_source_rgba(0.17, 0.49, 1.0, 0.22 * (1 - k)); cr.set_line_width(2); cr.arc(cx, cy, r, 0, 6.2832); cr.stroke()
+
+    # ---------- iPhone (no app)
+    def phone_link(self):
+        if not self.link or not self.link.srv:
+            self.link = PhoneLink(self.drop.st['folder'], self.drop.st['name'], self._phone_event)
+            try: self.link.start()
+            except OSError as e: self.toast.add_toast(Adw.Toast(title=f'Could not start: {e}')); self.link = None; return
+        self.link.shared = list(self.files)
+        d = Adw.Dialog(title='Phone link', content_width=380); d.add_css_class('qd-phone')
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=18, margin_bottom=22, margin_start=22, margin_end=22)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(box); d.set_child(tv)
+        box.append(Gtk.Label(label='Point your iPhone camera here', css_classes=['title-3']))
+        png = self.link.qr_png()
+        if png: box.append(Gtk.Picture(file=Gio.File.new_for_path(png), can_shrink=True, height_request=240, width_request=240, halign=Gtk.Align.CENTER, css_classes=['qd-qr']))
+        box.append(Gtk.Label(label='Or open this in Safari on the same Wi-Fi:', css_classes=['qd-sub']))
+        u = Gtk.Label(label=self.link.url, css_classes=['qd-pill'], wrap=True); box.append(u)
+        n = len(self.link.shared)
+        box.append(Gtk.Label(label=(f'{n} file{"s" if n != 1 else ""} ready for the phone to download.' if n else 'Files you add here appear on the phone to download.')
+                             + '\nPhotos from the phone land in ' + os.path.basename(self.drop.st['folder']) + '.', css_classes=['qd-sub'], wrap=True, justify=Gtk.Justification.CENTER))
+        row = Gtk.Box(spacing=8, homogeneous=True, margin_top=6)
+        cp = Gtk.Button(label='Copy link', css_classes=['pill']); cp.connect('clicked', lambda *_: self.get_clipboard().set(self.link.url)); row.append(cp)
+        st = Gtk.Button(label='Stop', css_classes=['pill', 'destructive-action']); st.connect('clicked', lambda *_: (self.link.stop(), d.close())); row.append(st)
+        box.append(row); d.present(self)
+
+    def _phone_event(self, kind, val):
+        if kind == 'text':
+            self.get_clipboard().set(val)
+            self.toast.add_toast(Adw.Toast(title='Text from phone copied: ' + (val[:40] + '…' if len(val) > 40 else val), timeout=4))
+        else:
+            t = Adw.Toast(title='✓ ' + os.path.basename(val) + ' from phone', button_label='Show', timeout=5)
+            t.connect('button-clicked', lambda *_: subprocess.Popen(['qos-files', os.path.dirname(val)]) if shutil.which('qos-files') else None)
+            self.toast.add_toast(t)
+        return False
 
     # ---------- receiving ui
     def ask(self, sender, files, ev, res):
@@ -644,6 +791,7 @@ class App(Adw.Application):
         files = [cl.create_file_for_arg(a).get_path() for a in args if not a.startswith('--')]
         if files: self.win.add_files([f for f in files if f])
         self.win.present(); self.drop.scan()
+        if '--phone' in args: GLib.timeout_add(300, lambda: (self.win.phone_link(), False)[1])
         return 0
 
     # Drop calls these on the app; forward to the window

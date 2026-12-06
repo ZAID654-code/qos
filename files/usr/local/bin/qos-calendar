@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 """QOS Calendar (c) 2026 Zaid. Month view, events with colours, repeats and reminders that ring with the app closed; today shows your weather."""
-import gi, os, sys, json, datetime, subprocess, threading, uuid
+import gi, os, re, sys, json, datetime, subprocess, threading, uuid
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GObject
 
@@ -88,6 +88,57 @@ def occurs(ev, day):
     if r == 'monthly': return day.day == s.day
     if r == 'yearly': return (day.month, day.day) == (s.month, s.day)
     return False
+
+
+# ---------- .ics (school, work, Google / Outlook / iPhone calendars)
+def _unfold(text): return re.sub(r'\r?\n[ \t]', '', text).splitlines()
+
+
+def ics_parse(text):
+    """VEVENTs → QOS events (title, date, time, all day, repeat). Times with Z are turned into this PC's time."""
+    out, cur = [], None
+    for line in _unfold(text):
+        if line == 'BEGIN:VEVENT': cur = {}
+        elif line == 'END:VEVENT' and cur is not None:
+            if cur.get('date'): out.append(cur)
+            cur = None
+        elif cur is not None and ':' in line:
+            k, v = line.split(':', 1); name = k.split(';')[0].upper()
+            if name == 'SUMMARY': cur['title'] = v.replace('\\,', ',').replace('\\n', ' ').replace(r'\;', ';').strip() or 'Event'
+            elif name == 'DTSTART':
+                v = v.strip()
+                try:
+                    if len(v) == 8: cur.update(date=datetime.date(int(v[:4]), int(v[4:6]), int(v[6:8])).isoformat(), allday=True, time='09:00')
+                    else:
+                        dt = datetime.datetime.strptime(v[:15], '%Y%m%dT%H%M%S')
+                        if v.endswith('Z'): dt = dt.replace(tzinfo=datetime.timezone.utc).astimezone().replace(tzinfo=None)
+                        cur.update(date=dt.date().isoformat(), allday=False, time=dt.strftime('%H:%M'))
+                except ValueError: pass
+            elif name == 'RRULE':
+                f = dict(x.split('=', 1) for x in v.split(';') if '=' in x).get('FREQ', '')
+                cur['repeat'] = {'WEEKLY': 'weekly', 'MONTHLY': 'monthly', 'YEARLY': 'yearly'}.get(f, 'none')
+    return out
+
+
+def ics_import(d, path):
+    have = {(e.get('title'), e.get('date'), e.get('time')) for e in d['events']}; n = 0
+    for e in ics_parse(open(path, encoding='utf-8', errors='replace').read()):
+        e.setdefault('title', 'Event'); e.setdefault('repeat', 'none')
+        if (e['title'], e['date'], e['time']) in have: continue
+        e.update(id=uuid.uuid4().hex[:10], remind=10, color='purple'); d['events'].append(e); n += 1
+    return n
+
+
+def ics_export(d, path):
+    esc = lambda t: t.replace('\\', '\\\\').replace(',', '\\,').replace(';', r'\;')
+    L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//QOS//Calendar//EN']
+    for e in d['events']:
+        day = e['date'].replace('-', '')
+        L += ['BEGIN:VEVENT', f"UID:{e.get('id', uuid.uuid4().hex)}@qos", f"SUMMARY:{esc(e.get('title', ''))}",
+              f'DTSTART;VALUE=DATE:{day}' if e.get('allday') else f"DTSTART:{day}T{e.get('time', '09:00').replace(':', '')}00"]
+        if e.get('repeat', 'none') != 'none': L.append('RRULE:FREQ=' + e['repeat'].upper())
+        L.append('END:VEVENT')
+    L.append('END:VCALENDAR'); open(path, 'w').write('\r\n'.join(L) + '\r\n')
 
 
 HMONTHS = ['Muharram', 'Safar', 'Rabi I', 'Rabi II', 'Jumada I', 'Jumada II', 'Rajab', "Sha'ban", 'Ramadan', 'Shawwal', "Dhu al-Qa'da", 'Dhu al-Hijja']
@@ -183,6 +234,9 @@ class Win(Adw.ApplicationWindow):
         for key, lab, dflt in (('holidays', 'Public holidays', True), ('hijri', 'Hijri dates', False), ('islamic', 'Islamic holidays', False)):
             cb = Gtk.CheckButton(label=lab, active=self.d.get(key, dflt))
             cb.connect('toggled', lambda c, k=key: (self.d.__setitem__(k, c.get_active()), save(self.d), self.render(), self.fill_side())); pv.append(cb)
+        pv.append(Gtk.Separator(margin_top=4, margin_bottom=4))
+        for lab, fn in (('Import a calendar (.ics)…', self.import_dlg), ('Export my calendar (.ics)…', self.export_dlg)):
+            b = Gtk.Button(label=lab, css_classes=['flat']); b.get_child().set_xalign(0); b.connect('clicked', lambda _b, f=fn: (pop.popdown(), f())); pv.append(b)
         pop.set_child(pv); opt.set_popover(pop); self.hb.pack_end(opt)
         self.hb.pack_end(qos_winbuttons(self))
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
@@ -352,6 +406,30 @@ class Win(Adw.ApplicationWindow):
         ok.connect('clicked', save_it); title.connect('entry-activated', save_it)
         tv.set_content(pg); dlg.set_child(tv); dlg.present(self); title.grab_focus()
 
+    def import_path(self, path):
+        try: n = ics_import(self.d, path)
+        except Exception as e: n = -1; msg = f"Couldn't read it: {e}"
+        else: msg = f'Added {n} event{"s" if n != 1 else ""}' if n else 'Nothing new in that calendar'
+        if n > 0: self._commit()
+        t = Adw.Toast(title=msg, timeout=3); self.toast.add_toast(t) if hasattr(self, 'toast') else None
+        sn = Gio.Notification.new('QOS Calendar'); sn.set_body(msg); self.get_application().send_notification(None, sn)
+
+    def import_dlg(self):
+        f = Gtk.FileFilter(); f.set_name('Calendars'); f.add_pattern('*.ics'); f.add_mime_type('text/calendar'); fl = Gio.ListStore.new(Gtk.FileFilter); fl.append(f)
+        def done(dl, res):
+            try: path = dl.open_finish(res).get_path()
+            except GLib.Error: return
+            self.import_path(path)
+        Gtk.FileDialog(title='Import a calendar', filters=fl).open(self, None, done)
+
+    def export_dlg(self):
+        def done(dl, res):
+            try: path = dl.save_finish(res).get_path()
+            except GLib.Error: return
+            ics_export(self.d, path); sn = Gio.Notification.new('Calendar exported'); sn.set_body(os.path.basename(path) + ' — opens in Google, Outlook or iPhone Calendar')
+            self.get_application().send_notification(None, sn)
+        Gtk.FileDialog(title='Export calendar', initial_name='QOS Calendar.ics').save(self, None, done)
+
     def _commit(self):
         save(self.d); self.render(); self.fill_side()
         threading.Thread(target=sync_reminders, args=(self.d,), daemon=True).start()
@@ -373,7 +451,10 @@ class App(Adw.Application):
 
     def do_command_line(self, cl):
         if '--sync-reminders' in cl.get_arguments(): sync_reminders(); return 0
-        self.activate(); return 0
+        self.activate()
+        for a in cl.get_arguments()[1:]:   # double-clicked an invite (.ics)
+            if not a.startswith('--'): self.get_active_window().import_path(cl.create_file_for_arg(a).get_path())
+        return 0
 
     def do_startup(self):
         Adw.Application.do_startup(self)
