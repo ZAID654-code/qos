@@ -49,6 +49,9 @@ CSS = '''
 .ck-row-s { opacity: 0.6; font-size: 13px; }
 .ck-circle { min-width: 64px; min-height: 64px; border-radius: 999px; font-weight: 600; }
 .ck-lap { font-feature-settings: "tnum"; }
+.ck-skycard { border-radius: 22px; box-shadow: 0 10px 28px rgba(10,20,50,0.25), inset 0 1px rgba(255,255,255,0.25); }
+.ck-onsky .ck-big, .ck-onsky .ck-sub { color: white; text-shadow: 0 2px 10px rgba(0,0,0,0.35); }
+.ck-onsky .ck-sub { opacity: 0.9; }
 .ck-sky { min-width: 40px; min-height: 40px; border-radius: 12px; color: white; -gtk-icon-size: 20px; background-image: linear-gradient(160deg, #ffd25c, #ff8a2a); box-shadow: 0 4px 10px rgba(255,140,40,0.30), inset 0 1px rgba(255,255,255,0.4); }
 .ck-sky.dusk { background-image: linear-gradient(160deg, #ff9a8b, #a35cff); box-shadow: 0 4px 10px rgba(160,90,255,0.30), inset 0 1px rgba(255,255,255,0.4); }
 .ck-sky.night { background-image: linear-gradient(160deg, #3d4c8a, #141a3a); box-shadow: 0 4px 10px rgba(20,30,80,0.35), inset 0 1px rgba(255,255,255,0.2); }
@@ -99,6 +102,34 @@ def notify(title, body):
     except OSError: pass
 
 
+
+def _weather_mod():
+    """QOS Weather's sky painter, shared (one look everywhere)."""
+    global _WMOD
+    if '_WMOD' not in globals():
+        try:
+            import importlib.machinery, importlib.util
+            ld = importlib.machinery.SourceFileLoader('qos_weather_mod', '/usr/local/bin/qos-weather')
+            spec = importlib.util.spec_from_loader('qos_weather_mod', ld); m = importlib.util.module_from_spec(spec); ld.exec_module(m); _WMOD = m
+        except Exception: _WMOD = None
+    return _WMOD
+
+
+def sky_kind_now():
+    m = _weather_mod()
+    try:
+        d = json.load(open(m.CACHE)); return m.kind_of(d['current_condition'][0]['weatherCode'], m.is_night(d))
+    except Exception:
+        h = time.localtime().tm_hour; return 'clear-night' if h < 6 or h >= 18 else 'clear-day'
+
+
+def live_sky():
+    m = _weather_mod()
+    if not m: return None
+    try: sk = m.Sky(); sk.set_kind(sky_kind_now()); return sk
+    except Exception: return None
+
+
 class Win(Adw.ApplicationWindow):
     def __init__(self, app):
         super().__init__(application=app, title='QOS Clock', default_width=900, default_height=600)
@@ -144,9 +175,18 @@ class Win(Adw.ApplicationWindow):
     # ---------- world clock
     def _world(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
-        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=10, margin_bottom=14)
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, margin_top=10, margin_bottom=14, valign=Gtk.Align.CENTER)
         self.w_time = Gtk.Label(css_classes=['ck-big']); self.w_date = Gtk.Label(css_classes=['ck-sub'])
-        top.append(self.w_time); top.append(self.w_date); box.append(top)
+        top.append(self.w_time); top.append(self.w_date)
+        # your time sits on your live sky: the same QOS rain-style weather as the lock screen and QOS Weather
+        self.w_sky = live_sky()
+        if self.w_sky:
+            ov = Gtk.Overlay(css_classes=['ck-skycard'], overflow=Gtk.Overflow.HIDDEN, margin_start=12, margin_end=12, margin_top=4, margin_bottom=8)
+            self.w_sky.set_size_request(-1, 190); ov.set_child(self.w_sky); ov.add_overlay(top); top.add_css_class('ck-onsky')
+            box.append(ov)
+            GLib.timeout_add_seconds(600, lambda: (self.w_sky.set_kind(sky_kind_now()), True)[1])
+        else:
+            box.append(top)
         self.w_list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
         box.append(Gtk.ScrolledWindow(child=self.w_list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
         self._fill_world(); return box

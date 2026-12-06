@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 1.46 — Smarter apps
+- QOS Clock: your time now sits on your live sky — the same QOS rain-style weather as the lock screen, changing with the real weather, day and night.
+- QOS Notes: type like you think. "- " makes a bullet, "[] " a checklist box, "1. " a numbered line; Enter continues the list, Enter on an empty item ends it.
+- QOS Gallery: zoom photos (pinch, Ctrl+scroll, + / - / 0, double-click) and swipe sideways with two fingers for the next photo.
+- QOS Files: every drive shows how full it is — a thin bar and the space left (turns red when it's almost full).
+
 ## 1.45 — QOS Weather joins the rain
 - QOS Weather's sky is now the QOS rain style too, the same 20 skies as the lock screen: capsule drops, puffy clouds, 3D sun, snowballs, hail, fog capsules, lightning that fades out.
 - Every shape is painted once; each frame only places them, so it stays light.

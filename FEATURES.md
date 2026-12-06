@@ -1,4 +1,4 @@
-# QOS Beta 1.45 — 178 features
+# QOS Beta 1.46 — 182 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -223,3 +223,9 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 ## 1.45
 - QOS Weather uses the QOS rain style for all 20 skies
 - Night and day follow the real sunrise and sunset
+
+## 1.46 — Smarter apps
+- Clock on your live weather sky
+- Notes smart lists (bullets, checklists, numbers)
+- Gallery zoom and swipe
+- Files drive space bars

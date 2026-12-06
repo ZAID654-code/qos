@@ -166,6 +166,7 @@ class Win(Adw.ApplicationWindow):
         self.buf.connect('changed', lambda *_: self._dirty())
         self.buf.connect('mark-set', self._cursor_moved)
         self.buf.connect_after('insert-text', self._carry_tags)
+        self.buf.connect_after('insert-text', self._smart_lists)
         self.text = Gtk.TextView(buffer=self.buf, wrap_mode=Gtk.WrapMode.WORD_CHAR, css_classes=['qn-text'],
                                  left_margin=24, right_margin=24, top_margin=10, bottom_margin=100, vexpand=True)
         self.pending = set()
@@ -422,6 +423,35 @@ class Win(Adw.ApplicationWindow):
         if self._loading or not self.pending: return
         s = end.copy(); s.backward_chars(len(text))
         for t in self.pending: buf.apply_tag_by_name(t, s, end)
+
+    def _smart_lists(self, buf, end, text, length):
+        """Type like you think: "- " makes a bullet, "[] " a checklist box, "1. " a numbered line; Enter continues the list,
+        Enter on an empty item ends it."""
+        if self._loading or getattr(self, '_smart_busy', False) or text not in (' ', '\n'): return
+        off = end.get_offset()
+        def run():
+            self._smart_busy = True
+            try:
+                it = buf.get_iter_at_offset(off); ls = it.copy(); ls.set_line_offset(0)
+                if text == ' ':
+                    head = buf.get_text(ls, it, False)
+                    rep = {'- ': '•  ', '* ': '•  ', '[] ': '☐  ', '[ ] ': '☐  ', '[x] ': '☑  '}.get(head)
+                    if rep:
+                        buf.delete(ls, it); ls = buf.get_iter_at_offset(off - len(head)); buf.insert(ls, rep)
+                    return
+                prev_end = it.copy(); prev_end.backward_char()                 # the line just finished
+                ps = prev_end.copy(); ps.set_line_offset(0); line = buf.get_text(ps, prev_end, False)
+                import re
+                m = re.match(r'^(•  |☐  |☑  |(\d+)\. )(.*)$', line)
+                if not m: return
+                if not m.group(3).strip():                                      # empty item: end the list
+                    buf.delete(ps, prev_end); return
+                nxt = '☐  ' if m.group(1) in ('☐  ', '☑  ') else f'{int(m.group(2)) + 1}. ' if m.group(2) else m.group(1)
+                buf.insert(buf.get_iter_at_offset(off), nxt); buf.place_cursor(buf.get_iter_at_offset(off + len(nxt)))
+            finally:
+                self._smart_busy = False
+            return False
+        GLib.idle_add(run)
 
     def _kb(self, tag):
         b = self.toggles[tag]; b.set_active(not b.get_active())

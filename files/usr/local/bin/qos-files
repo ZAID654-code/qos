@@ -43,6 +43,13 @@ CLIP = []
 ATTRS = 'standard::name,standard::display-name,standard::icon,standard::type,standard::is-hidden,standard::size,time::modified,thumbnail::path,standard::content-type'
 
 CSS = '''
+.qf-drive { min-height: 5px; }
+.qf-drive trough { min-height: 5px; border-radius: 99px; background: alpha(@window_fg_color, 0.10); }
+.qf-drive block.filled { border-radius: 99px; background-image: linear-gradient(90deg, shade(@accent_bg_color, 1.12), mix(@accent_bg_color, #6a5cff, 0.35)); }
+.qf-drive.low block.filled { background-image: linear-gradient(90deg, #ff9a5c, #ff4f6d); }
+.qs-nav row:selected .qf-drive trough { background: rgba(255,255,255,0.25); }
+.qs-nav row:selected .qf-drive block.filled { background: white; }
+.qf-drive-t { font-size: 11px; opacity: 0.6; }
 .qf-item { border-radius: 14px; padding: 8px 4px; transition: background 140ms ease; }
 .qf-item:hover { background: alpha(@window_fg_color, 0.06); }
 .qf-item:selected, flowboxchild:selected .qf-item { background: alpha(@accent_bg_color, 0.18); }
@@ -91,12 +98,25 @@ class Win(Adw.ApplicationWindow):
         self.places.append(('trash', 'Trash Bin', 'user-trash-symbolic', None))
 
         self.nav = Gtk.ListBox(css_classes=['qs-nav'])
+        drive_keys = {'/'} | {x[0] for x in self.places if x[2] == 'drive-removable-media-symbolic'}
         for key, label, icon, _p in self.places:
             r = Gtk.ListBoxRow(); r.key = key
             if key is None:
                 r.set_selectable(False); r.set_activatable(False); r.set_child(Gtk.Label(label=label, xalign=0, css_classes=['qs-sec']))
             else:
-                b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon)); b.append(Gtk.Label(label=label, xalign=0, ellipsize=Pango.EllipsizeMode.END)); r.set_child(b)
+                b = Gtk.Box(spacing=12); b.append(Gtk.Image(icon_name=icon, valign=Gtk.Align.CENTER))
+                lab = Gtk.Label(label=label, xalign=0, ellipsize=Pango.EllipsizeMode.END)
+                if key in drive_keys:   # drives show how full they are: a thin bar and the space left
+                    try:
+                        st = os.statvfs(key); tot = st.f_blocks * st.f_frsize; free = st.f_bavail * st.f_frsize
+                        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3, hexpand=True); v.append(lab)
+                        lv = Gtk.LevelBar(min_value=0, max_value=1, value=1 - free / tot if tot else 0, css_classes=['qf-drive'])
+                        if tot and free / tot < 0.1: lv.add_css_class('low')
+                        v.append(lv); v.append(Gtk.Label(label=f'{GLib.format_size(free)} free of {GLib.format_size(tot)}', xalign=0, css_classes=['qf-drive-t']))
+                        b.append(v)
+                    except OSError: b.append(lab)
+                else: b.append(lab)
+                r.set_child(b)
             self.nav.append(r)
         self.nav.connect('row-activated', lambda _l, r: r.key and self.go(r.key))
         side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=230, hexpand=False)
