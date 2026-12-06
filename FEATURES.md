@@ -1,4 +1,4 @@
-# QOS Beta 1.52 — 191 features
+# QOS Beta 1.53 — 192 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -237,3 +237,6 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Copy system report
 - Self-repair when a QOS part crashes
 - Low disk warning
+
+## 1.53
+- Update history (every update, searchable)

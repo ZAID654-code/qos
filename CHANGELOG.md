@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.53 — Every update, in one place
+- New: QOS Settings › About › Update history — every QOS update from 1.01 to now, newest first, each one opens to show what changed, with a search box (try "weather" or "launcher").
+- What's New (after each update) has an "Every update" button that opens the full history.
+- Longer changelog lines now show as one item instead of being split in two.
+
 ## 1.52 — The LunariaOS weather, with more skies
 - QOS Weather's base skies are back to exactly the LunariaOS weather look: light clouds drifting on sunny days and clear nights, light clouds at night,
   dark heavy clouds when it rains, the same sun glow — nothing extra added.

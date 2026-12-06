@@ -25,6 +25,16 @@ def sections():
     return out
 
 
+def bullets(body):
+    """Changelog lines → items; indented lines continue the item above."""
+    items = []
+    for raw in body.splitlines():
+        if not raw.strip(): continue
+        if raw[:1] in (' ', '\t') and items and not raw.strip().startswith(('-', '*')): items[-1] += ' ' + raw.strip(); continue
+        items.append(re.sub(r'^[-*]\s+|^\d+\.\s+', '', raw.strip()))
+    return items
+
+
 def md(t):
     t = GLib.markup_escape_text(t)
     t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t); t = re.sub(r'`(.+?)`', r'<tt>\1</tt>', t)
@@ -40,7 +50,46 @@ CSS = '''
 '''
 
 
+def history():
+    """Every QOS update ever, newest first, with a search box: QOS Settings › About › Update history."""
+    app = Adw.Application(application_id='os.qos.UpdateHistory')
+
+    def act(a):
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(Gdk.Display.get_default(), p, 800)
+        w = Adw.ApplicationWindow(application=a, title='QOS update history', default_width=700, default_height=760)
+        secs = sections(); v = version()
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_start=24, margin_end=24, margin_top=12, margin_bottom=24)
+        hero = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4, css_classes=['wn-hero'])
+        hero.append(Gtk.Label(label='Every QOS update', xalign=0, css_classes=['wn-big']))
+        hero.append(Gtk.Label(label=f'{len(secs)} updates · you have QOS Beta {v}' if v else f'{len(secs)} updates', xalign=0))
+        box.append(hero)
+        se = Gtk.SearchEntry(placeholder_text='Search every update (e.g. weather, launcher, notes)'); box.append(se)
+        lb = Gtk.ListBox(css_classes=['boxed-list'], selection_mode=Gtk.SelectionMode.NONE); box.append(lb)
+        rows = []
+        for i, (head, body) in enumerate(secs):
+            items = bullets(body)
+            ver, _, title = head.partition(' ')
+            ex = Adw.ExpanderRow(title=f'QOS Beta {ver}', subtitle=GLib.markup_escape_text(title.strip(' —-') or (f'{len(items)} change' + ('s' if len(items) != 1 else ''))), expanded=i == 0)
+            if ver == v: ex.add_suffix(Gtk.Label(label='Installed', css_classes=['caption', 'accent']))
+            for it in items:
+                r = Gtk.Box(spacing=10, css_classes=['wn-item'], margin_start=12, margin_end=12, margin_top=2, margin_bottom=2)
+                r.append(Gtk.Box(css_classes=['wn-dot'], valign=Gtk.Align.START))
+                r.append(Gtk.Label(label=md(it), use_markup=True, wrap=True, xalign=0, hexpand=True, max_width_chars=70)); ex.add_row(r)
+            lb.append(ex); rows.append((ex, (head + ' ' + ' '.join(items)).lower()))
+        def filt(e):
+            q = e.get_text().strip().lower()
+            for ex, txt in rows:
+                hit = not q or q in txt; ex.set_visible(hit)
+                if q and hit: ex.set_expanded(True)
+        se.connect('search-changed', filt)
+        sc = Gtk.ScrolledWindow(child=box, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(sc)
+        w.set_content(tv); w.present()
+    app.connect('activate', act); return app.run([])
+
+
 def main():
+    if '--all' in sys.argv: return history()
     v = version(); force = '--show' in sys.argv
     try: seen = open(SEEN).read().strip()
     except OSError: seen = ''
@@ -64,17 +113,17 @@ def main():
             if shown >= 6: break
             shown += 1
             box.append(Gtk.Label(label=md(head), use_markup=True, xalign=0, css_classes=['title-3'], margin_top=6))
-            for line in body.splitlines():
-                line = line.strip()
-                if not line: continue
-                line = re.sub(r'^[-*]\s+|^\d+\.\s+', '', line)
+            for line in bullets(body):
                 r = Gtk.Box(spacing=10, css_classes=['wn-item'])
                 r.append(Gtk.Box(css_classes=['wn-dot'], valign=Gtk.Align.START))
                 r.append(Gtk.Label(label=md(line), use_markup=True, wrap=True, xalign=0, hexpand=True, max_width_chars=70)); box.append(r)
         sc = Gtk.ScrolledWindow(child=box, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER)
-        ok = Gtk.Button(label="Let's go", css_classes=['suggested-action', 'pill'], halign=Gtk.Align.CENTER, margin_bottom=16)
+        ok = Gtk.Button(label="Let's go", css_classes=['suggested-action', 'pill'])
         ok.connect('clicked', lambda *_: w.close())
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(sc); tv.add_bottom_bar(ok)
+        allb = Gtk.Button(label='Every update', css_classes=['pill'])
+        allb.connect('clicked', lambda *_: GLib.spawn_command_line_async('qos-whatsnew --all'))
+        bb = Gtk.Box(spacing=10, halign=Gtk.Align.CENTER, margin_bottom=16); bb.append(allb); bb.append(ok)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(sc); tv.add_bottom_bar(bb)
         w.set_content(tv); w.present()
         os.makedirs(os.path.dirname(SEEN), exist_ok=True); open(SEEN, 'w').write(v)
     app.connect('activate', act); return app.run([])
