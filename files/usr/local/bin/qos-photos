@@ -1,7 +1,9 @@
 #!/usr/bin/python3
 """QOS Gallery (c) 2026 Zaid. All photos, Favourites, Duplicates, Screenshots and Albums (your folders) in a fast grid;
 big viewer with next/previous, favourite, set as wallpaper, open with, move to Trash. Thumbnails load in the background."""
-import gi, os, sys, json, time, hashlib, threading
+import gi, os, io, sys, json, time, hashlib, threading
+try: from PIL import Image, ImageEnhance, ImageOps, ImageFilter
+except ImportError: Image = None
 gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
 from gi.repository import Gtk, Adw, Gio, GLib, Gdk, GdkPixbuf, Pango
 
@@ -37,7 +39,19 @@ EXTS = ('.jpg', '.jpeg', '.png', '.webp', '.gif', '.bmp', '.tif', '.tiff', '.hei
 FAV = os.path.join(GLib.get_user_data_dir(), 'qos-photos', 'favourites.json')
 THUMBS = os.path.join(GLib.get_user_cache_dir(), 'qos-photos')
 
+FILTERS = [('none', 'Original'), ('vivid', 'Vivid'), ('warm', 'Warm'), ('cool', 'Cool'), ('fade', 'Fade'), ('dream', 'Dream'), ('mono', 'Mono'), ('noir', 'Noir')]
+
 CSS = '''
+.qp-edit { background: rgba(11, 15, 22, 0.78); border-radius: 22px; padding: 12px 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
+.qp-edit label { color: white; }
+.qp-edit .suggested-action { background: white; }
+.qp-edit .suggested-action label { color: #0b0f16; }
+.qp-edit button.pill:not(.suggested-action) { background: rgba(255,255,255,0.14); }
+.qp-chip { border-radius: 999px; padding: 4px 12px; background: rgba(255,255,255,0.12); color: white; font-weight: 600; }
+.qp-chip:checked { background: white; color: #0b0f16; }
+.qp-chip:checked label { color: #0b0f16; }
+.qp-edit scale trough { background: rgba(255,255,255,0.2); }
+.qp-edit scale highlight { background: white; }
 .qp-tile { border-radius: 12px; background: alpha(@window_fg_color, 0.06); }
 flowboxchild { padding: 0; border-radius: 14px; }
 flowboxchild:hover .qp-tile { opacity: 0.92; }
@@ -133,7 +147,28 @@ class Win(Adw.ApplicationWindow):
                               ('preferences-desktop-wallpaper-symbolic', 'Set as wallpaper', lambda: self._wallpaper()),
                               ('user-trash-symbolic', 'Move to Trash (Delete)', lambda: self._trash())):
             b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', lambda *_a, f=fn: f()); bar.append(b)
-        bar.prepend(self.heart); vov.add_overlay(bar)
+        eb = Gtk.Button(icon_name='document-edit-symbolic', tooltip_text='Edit (E)'); eb.connect('clicked', lambda *_: self.edit_open()); bar.append(eb)
+        bar.prepend(self.heart); vov.add_overlay(bar); self.vbar = bar
+        # editor: adjust, filters, crop — preview is live, the original is only changed when you save
+        ed = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qp-edit'], halign=Gtk.Align.CENTER, valign=Gtk.Align.END, margin_bottom=14, visible=False)
+        fl = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER); self.fbtns = {}
+        for key, name in FILTERS:
+            b = Gtk.ToggleButton(label=name, css_classes=['qp-chip']); b.connect('toggled', lambda bb, k=key: bb.get_active() and self._ed_set('filter', k)); fl.append(b); self.fbtns[key] = b
+        ed.append(fl)
+        sl = Gtk.Box(spacing=14, halign=Gtk.Align.CENTER); self.esl = {}
+        for key, name in (('bright', 'Light'), ('contrast', 'Contrast'), ('sat', 'Colour'), ('warm', 'Warmth')):
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); v.append(Gtk.Label(label=name, css_classes=['caption']))
+            sc = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, -1, 1, 0.05); sc.set_value(0); sc.set_size_request(130, -1); sc.add_mark(0, Gtk.PositionType.BOTTOM, None)
+            sc.connect('value-changed', lambda w, k=key: self._ed_set(k, w.get_value())); v.append(sc); sl.append(v); self.esl[key] = sc
+        ed.append(sl)
+        cr = Gtk.Box(spacing=6, halign=Gtk.Align.CENTER); self.cbtns = {}
+        for key, name in (('none', 'Original'), ('1:1', 'Square'), ('4:3', '4:3'), ('16:9', '16:9'), ('9:16', 'Story')):
+            b = Gtk.ToggleButton(label=name, css_classes=['qp-chip']); b.connect('toggled', lambda bb, k=key: bb.get_active() and self._ed_set('crop', k)); cr.append(b); self.cbtns[key] = b
+        ed.append(cr)
+        act = Gtk.Box(spacing=8, halign=Gtk.Align.CENTER)
+        for lab, fn, cls in (('Cancel', lambda: self.edit_close(), []), ('Save as copy', lambda: self.edit_save(True), []), ('Save', lambda: self.edit_save(False), ['suggested-action'])):
+            b = Gtk.Button(label=lab, css_classes=['pill'] + cls); b.connect('clicked', lambda *_a, f=fn: f()); act.append(b)
+        ed.append(act); vov.add_overlay(ed); self.ed = ed
         self.info = Gtk.Label(css_classes=['dim-label'], halign=Gtk.Align.CENTER, margin_bottom=6)
         vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL); vbox.append(vov); vbox.append(self.info)
 
@@ -252,6 +287,7 @@ class Win(Adw.ApplicationWindow):
     def open_viewer(self, i):
         if not self.shown: return
         self.cur_i = i % len(self.shown); p = self.shown[self.cur_i][0]
+        if getattr(self, 'ed', None) and self.ed.get_visible(): self.ed.set_visible(False); self.vbar.set_visible(True); self.e_src = self.e_prev = None
         self.set_zoom(1.0); self._swipe = 0.0
         self.pic.set_filename(p); self.back.set_visible(True); self.stack.set_visible_child_name('viewer')
         self.ptitle.set_title(os.path.basename(p))
@@ -327,13 +363,79 @@ class Win(Adw.ApplicationWindow):
     def _open_with(self):
         Gtk.FileLauncher(file=Gio.File.new_for_path(self.shown[self.cur_i][0]), always_ask=True).launch(self, None, None)
 
+    # ---------- editing (Pillow): light, contrast, colour, warmth, 7 filters, crop shapes
+    def edit_open(self):
+        if Image is None: self.toast.add_toast(Adw.Toast(title='Photo editing needs python3-pil (QOS update installs it)')); return
+        p = self.shown[self.cur_i][0]
+        try:
+            self.e_src = ImageOps.exif_transpose(Image.open(p)).convert('RGB'); self.e_prev = self.e_src.copy(); self.e_prev.thumbnail((1400, 1400))
+        except Exception as e: self.toast.add_toast(Adw.Toast(title=f"Can't edit this one: {e}")); return
+        self.e = {'filter': 'none', 'bright': 0, 'contrast': 0, 'sat': 0, 'warm': 0, 'crop': 'none'}; self.e_path = p
+        for k, sc in self.esl.items(): sc.set_value(0)
+        self.fbtns['none'].set_active(True); self.cbtns['none'].set_active(True)
+        for k, b in self.fbtns.items(): b.set_active(k == 'none')
+        for k, b in self.cbtns.items(): b.set_active(k == 'none')
+        self.vbar.set_visible(False); self.ed.set_visible(True); self._ed_render()
+
+    def edit_close(self):
+        self.ed.set_visible(False); self.vbar.set_visible(True); self.e_src = self.e_prev = None
+        if self.shown: self.pic.set_filename(self.shown[self.cur_i][0])
+
+    def _ed_set(self, k, v):
+        if not getattr(self, 'e_src', None): return
+        self.e[k] = v
+        if k == 'filter':
+            for kk, b in self.fbtns.items():
+                if kk != v: b.set_active(False)
+        if k == 'crop':
+            for kk, b in self.cbtns.items():
+                if kk != v: b.set_active(False)
+        if not getattr(self, '_ed_pending', False):
+            self._ed_pending = True; GLib.timeout_add(60, lambda: (setattr(self, '_ed_pending', False), self._ed_render(), False)[2])
+
+    def _ed_apply(self, im):
+        e = self.e
+        if e['crop'] != 'none':
+            a, b = map(int, e['crop'].split(':')); W, H = im.size; r = a / b
+            if W / H > r: nw = int(H * r); im = im.crop(((W - nw) // 2, 0, (W - nw) // 2 + nw, H))
+            else: nh = int(W / r); im = im.crop((0, (H - nh) // 2, W, (H - nh) // 2 + nh))
+        f = e['filter']
+        if f == 'vivid': im = ImageEnhance.Color(im).enhance(1.35); im = ImageEnhance.Contrast(im).enhance(1.12)
+        elif f == 'mono': im = ImageOps.grayscale(im).convert('RGB')
+        elif f == 'noir': im = ImageEnhance.Contrast(ImageOps.grayscale(im).convert('RGB')).enhance(1.45)
+        elif f == 'warm': im = Image.merge('RGB', [c.point(lambda x, k=k: min(255, int(x * k))) for c, k in zip(im.split(), (1.08, 1.0, 0.9))])
+        elif f == 'cool': im = Image.merge('RGB', [c.point(lambda x, k=k: min(255, int(x * k))) for c, k in zip(im.split(), (0.92, 1.0, 1.1))])
+        elif f == 'fade': im = ImageEnhance.Contrast(im).enhance(0.8); im = Image.blend(im, Image.new('RGB', im.size, (238, 232, 222)), 0.12)
+        elif f == 'dream': im = Image.blend(ImageEnhance.Color(im).enhance(1.2), im.filter(ImageFilter.GaussianBlur(6)), 0.35)
+        if e['bright']: im = ImageEnhance.Brightness(im).enhance(1 + e['bright'] * 0.6)
+        if e['contrast']: im = ImageEnhance.Contrast(im).enhance(1 + e['contrast'] * 0.6)
+        if e['sat']: im = ImageEnhance.Color(im).enhance(1 + e['sat'])
+        if e['warm']:
+            w = e['warm'] * 0.12; im = Image.merge('RGB', [c.point(lambda x, k=k: max(0, min(255, int(x * k)))) for c, k in zip(im.split(), (1 + w, 1.0, 1 - w))])
+        return im
+
+    def _ed_render(self):
+        if not getattr(self, 'e_prev', None): return False
+        im = self._ed_apply(self.e_prev.copy()); buf = io.BytesIO(); im.save(buf, 'PNG', compress_level=1)
+        self.pic.set_paintable(Gdk.Texture.new_from_bytes(GLib.Bytes.new(buf.getvalue()))); return False
+
+    def edit_save(self, copy):
+        p = self.e_path; root, ext = os.path.splitext(p); fmt = {'.jpg': 'JPEG', '.jpeg': 'JPEG', '.png': 'PNG', '.webp': 'WEBP'}.get(ext.lower(), 'JPEG')
+        out = p if not copy else next(f'{root} (edited{"" if i == 0 else " " + str(i + 1)}){ext if fmt != "JPEG" or ext.lower() in (".jpg", ".jpeg") else ".jpg"}' for i in range(99) if not os.path.exists(f'{root} (edited{"" if i == 0 else " " + str(i + 1)}){ext}'))
+        try:
+            im = self._ed_apply(self.e_src.copy()); im.save(out, fmt, **({'quality': 94} if fmt == 'JPEG' else {}))
+        except Exception as e: self.toast.add_toast(Adw.Toast(title=f"Couldn't save: {e}")); return
+        self._textures.pop(p, None); self.toast.add_toast(Adw.Toast(title='Saved as a copy' if copy else 'Saved', timeout=2))
+        self.edit_close()
+        if copy: self.scan()
+
     def _wallpaper(self):
         uri = Gio.File.new_for_path(self.shown[self.cur_i][0]).get_uri(); s = Gio.Settings.new('org.gnome.desktop.background')
         s.set_string('picture-uri', uri); s.set_string('picture-uri-dark', uri)
         self.toast.add_toast(Adw.Toast(title='Wallpaper set', timeout=2))
 
     def _key(self, _c, kv, _code, st):
-        if self.stack.get_visible_child_name() != 'viewer': return False
+        if self.stack.get_visible_child_name() != 'viewer' or self.ed.get_visible(): return False
         n = Gdk.keyval_name(kv)
         if n in ('Right', 'space'): self.step(1)
         elif n == 'Left': self.step(-1)
@@ -343,6 +445,7 @@ class Win(Adw.ApplicationWindow):
         elif n == 'r': self.rotate(90)
         elif n == 'R': self.rotate(270)
         elif n == 'Delete': self._trash()
+        elif n in ('e', 'E'): self.edit_open()
         elif n in ('plus', 'equal', 'KP_Add'): self.set_zoom(self.vzoom * 1.25)
         elif n in ('minus', 'KP_Subtract'): self.set_zoom(self.vzoom / 1.25)
         elif n in ('0', 'KP_0'): self.set_zoom(1.0)

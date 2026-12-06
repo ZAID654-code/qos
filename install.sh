@@ -41,7 +41,7 @@ sudo apt-get update -qq || warn "apt update had problems, continuing"
 PKGS="gnome-shell-extensions gnome-shell-extension-dash-to-panel gnome-shell-extension-blur-my-shell
 gnome-shell-extension-appindicator gnome-shell-extension-gsconnect gnome-shell-extension-caffeine
 gnome-shell-extensions-gpaste gnome-shell-extension-gpaste gpaste-2 gnome-shell-extension-manager gnome-tweaks
-libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good zip unzip poppler-utils zenity flatpak openssl gir1.2-webkit-6.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
+libglib2.0-bin unzip plocate python3-gi gir1.2-adw-1 gir1.2-gtk-4.0 gir1.2-gstreamer-1.0 gir1.2-gst-plugins-base-1.0 gstreamer1.0-plugins-good python3-pil zip unzip poppler-utils zenity flatpak openssl gir1.2-webkit-6.0 rsync udisks2 ntfs-3g exfatprogs dislocker os-prober
 libglib2.0-dev-bin tesseract-ocr tesseract-ocr-ara qrencode imagemagick ghostscript ffmpeg wl-clipboard p7zip-full timeshift pavucontrol power-profiles-daemon fwupd libnotify-bin
 wine flatpak gnome-software gnome-software-plugin-flatpak papirus-icon-theme gnote ptyxis
 gnome-weather gnome-calendar gnome-system-monitor gnome-text-editor

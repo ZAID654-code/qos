@@ -1,5 +1,13 @@
 # QOS changelog
 
+## 2.4 — Edit your photos
+- QOS Gallery can now edit photos (Edit button or E in the viewer):
+  - **8 looks:** Original, Vivid, Warm, Cool, Fade, Dream, Mono, Noir.
+  - **Sliders:** Light, Contrast, Colour and Warmth.
+  - **Crop shapes:** Original, Square, 4:3, 16:9 and Story (9:16).
+  - The preview updates live; **Save** changes the photo, **Save as copy** keeps the original, **Cancel** leaves it as it was.
+- QOS installs the small image library it needs (python3-pil).
+
 ## 2.3 — Make it yours
 - New: QOS Settings › Appearance › **App look** — customise the look of every QOS app:
   - **Background:** Sky, Sunset, Aurora, Lavender, Rose, Ocean, Forest, Graphite, or **your own two colours**.

@@ -1,4 +1,4 @@
-# QOS Beta 2.3 — 216 features
+# QOS Beta 2.4 — 219 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -269,3 +269,8 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Sun glow
 - Night sky on/off
 - White or dark text
+
+## 2.4
+- Gallery photo looks (8)
+- Gallery light/contrast/colour/warmth
+- Gallery crop shapes
