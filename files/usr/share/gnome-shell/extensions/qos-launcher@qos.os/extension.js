@@ -320,6 +320,12 @@ class Launcher {
             answered = true;
             row('qos-notes', `Add a note: "${nt[1]}"`, 'Saved in Notes', () => { spawn(['qos-notes', '--add', nt[1]]); this.close(); Main.notify('Note saved', nt[1]); }, true);
         }
+        // quick task: "todo call mum tomorrow 5pm" / "task pay rent friday" → QOS Tasks (it understands the date and time)
+        const tk = /^(?:todo|task|to-do)[:\s]+(.+)$/i.exec(raw);
+        if (tk) {
+            answered = true;
+            row('qos-tasks', `Add a task: "${tk[1]}"`, 'Saved in QOS Tasks — dates like “tomorrow 5pm” work', () => { spawn(['qos-tasks', '--add', tk[1]]); this.close(); Main.notify('Task added', tk[1]); }, true);
+        }
         // reminder: "remind me in 20m to call mum", "remind 1h stretch"
         const rm = /^remind(?:\s+me)?\s+(?:in\s+)?(\d+)\s*(s|sec|m|min|h|hr)\b\s*(?:to\s+)?(.*)$/i.exec(raw);
         if (rm) {

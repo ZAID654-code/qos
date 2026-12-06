@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Tasks
+GenericName=To-do list
+Comment=To-dos with dates, lists and reminders
+Exec=qos-tasks
+Icon=qos-tasks
+Terminal=false
+Categories=Office;ProjectManagement;
+Keywords=todo;to-do;task;list;reminder;checklist;
+StartupWMClass=os.qos.Tasks

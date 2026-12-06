@@ -1,5 +1,16 @@
 # QOS changelog
 
+## 3.0 — QOS 3.0
+The biggest one yet: QOS now runs your day — Tasks, Calendar, Clock, Notes and Weather work together.
+- **New app: QOS Tasks.** To-dos that understand you: type “call mum tomorrow 5pm”, “gym on friday”, “pay rent in 3 days”, “movie tonight” and the date and time fill themselves in.
+  - **Today** (with anything overdue in red), **Upcoming**, **All tasks**, **Done**, and your own **lists** with colours (Personal, Work, Shopping to start; add, rename, delete).
+  - Tick a task and it slides away — with **Undo**. Edit title, date, time, list and notes. **Reminders** pop up at the task's time, even with Tasks closed.
+  - Keys: Ctrl+N or / to add.
+- **Calendar ↔ Tasks:** the day you pick in QOS Calendar also lists that day's tasks, and you can tick them off right there.
+- **Launcher:** type `todo buy milk tomorrow` (or `task …`) to add a task without opening anything.
+- New Tasks icon in the QOS icon set.
+- Since 2.0: Monitor, Recorder, the Sky look for every app, App look settings, Gallery editing, Hijri/holiday calendar options, prayer times (optional), correct sunrise/sunset for Jordan, and a much lighter background.
+
 ## 2.6 — Your choice
 - Prayer times, Hijri dates and Islamic holidays are now **off by default**. Turn on what you use in QOS Settings › Date & Time › Optional (Calendar's ⋮ menu has them too).
 - QOS Clock only shows the Prayer times page when you turn it on; its notifications still need their own switch.

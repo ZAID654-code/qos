@@ -52,6 +52,7 @@ CSS = '''
 .cl-chip { font-size: 11px; border-radius: 6px; padding: 1px 6px; color: white; }
 .cl-more { font-size: 11px; opacity: 0.6; }
 .cl-hijri { font-size: 11px; opacity: 0.6; }
+.qs-cards > row.cl-head { background: none; box-shadow: none; padding-bottom: 0; }
 .cl-hmonth { font-size: 12px; opacity: 0.7; }
 .cl-hol { background-color: rgba(255, 255, 255, 0.85); color: #b4235a; font-weight: 700; }
 .cl-agenda-day { font-size: 18px; font-weight: 700; }
@@ -267,6 +268,27 @@ class Win(Adw.ApplicationWindow):
             if e.get('remind', -1) >= 0 and not e.get('allday'): sub += ' · 🔔'
             v.append(Gtk.Label(label=sub, xalign=0, css_classes=['cl-time'])); b.append(v)
             ed = Gtk.Button(icon_name='document-edit-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Edit'); ed.connect('clicked', lambda _b, x=e: self.edit(x)); b.append(ed)
+            r.set_child(b); self.ag.append(r)
+        self._fill_tasks()
+
+    def _tasks_for(self, day):
+        """Tasks from QOS Tasks due that day (tick them off right here)."""
+        try: td = json.load(open(os.path.join(GLib.get_user_config_dir(), 'qos', 'tasks.json')))
+        except Exception: return None, []
+        return td, [t for t in td.get('tasks', []) if t.get('due') == day.isoformat()]
+
+    def _fill_tasks(self):
+        td, ts = self._tasks_for(self.sel)
+        if not ts: return
+        h = Gtk.ListBoxRow(activatable=False, selectable=False, css_classes=['cl-head']); h.set_child(Gtk.Label(label='Tasks', xalign=0, css_classes=['heading'], margin_top=6)); self.ag.append(h)
+        for t in sorted(ts, key=lambda x: (x.get('done', False), x.get('time') or '99')):
+            r = Gtk.ListBoxRow(); b = Gtk.Box(spacing=10)
+            ck = Gtk.CheckButton(active=bool(t.get('done')), valign=Gtk.Align.CENTER)
+            def tog(c, t=t):
+                t['done'] = c.get_active(); t['completed'] = datetime.datetime.now().isoformat(timespec='seconds') if t['done'] else ''
+                p = os.path.join(GLib.get_user_config_dir(), 'qos', 'tasks.json'); json.dump(td, open(p + '.tmp', 'w'), indent=1); os.replace(p + '.tmp', p)
+            ck.connect('toggled', tog); b.append(ck)
+            b.append(Gtk.Label(label=t['title'] + (f"  ·  {t['time']}" if t.get('time') else ''), xalign=0, hexpand=True, ellipsize=3))
             r.set_child(b); self.ag.append(r)
 
     # ---------- add / edit

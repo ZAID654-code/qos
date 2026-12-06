@@ -1,0 +1,339 @@
+#!/usr/bin/python3
+"""QOS Tasks (c) 2026 Zaid. To-dos that understand you (“call mum tomorrow 5pm”): Today, Upcoming, lists with colours, reminders with the app closed."""
+import gi, os, re, sys, json, datetime, subprocess, threading, uuid
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Tasks'
+DATA = os.path.join(GLib.get_user_config_dir(), 'qos', 'tasks.json')
+LCOLORS = ['#3b82f6', '#22c55e', '#f97316', '#ec4899', '#8b5cf6', '#ef4444', '#14b8a6', '#eab308']
+WD = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday']
+
+CSS = '''
+.tk-side-title { font-size: 26px; font-weight: 700; }
+.tk-title { font-size: 26px; font-weight: 700; letter-spacing: -0.3px; }
+.tk-count { font-size: 13px; opacity: 0.7; }
+.tk-add { min-height: 44px; border-radius: 16px; font-size: 15px; }
+.tk-check { min-width: 26px; min-height: 26px; border-radius: 999px; padding: 0; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.75); background: none; }
+.tk-check.on { background-image: linear-gradient(135deg, #4ade80, #16a34a); box-shadow: none; }
+.tk-check image { color: white; -gtk-icon-size: 14px; }
+.tk-done .tk-name { opacity: 0.55; }
+.tk-name { font-size: 15px; font-weight: 600; }
+.tk-due { font-size: 12px; border-radius: 999px; padding: 1px 8px; background: rgba(255,255,255,0.22); }
+.tk-due.late { background: #ef4444; color: white; }
+.tk-due.today { background: white; color: #1d4ed8; }
+.tk-dot { min-width: 10px; min-height: 10px; border-radius: 999px; }
+.tk-badge { font-size: 12px; font-weight: 700; opacity: 0.7; }
+.tk-empty { font-size: 15px; opacity: 0.75; }
+'''
+
+
+def load():
+    try: d = json.load(open(DATA))
+    except Exception: d = {}
+    d.setdefault('lists', [{'id': 'personal', 'name': 'Personal', 'color': LCOLORS[0]}, {'id': 'work', 'name': 'Work', 'color': LCOLORS[2]},
+                           {'id': 'shopping', 'name': 'Shopping', 'color': LCOLORS[1]}])
+    d.setdefault('tasks', []); return d
+
+
+def save(d):
+    os.makedirs(os.path.dirname(DATA), exist_ok=True); tmp = DATA + '.tmp'; json.dump(d, open(tmp, 'w'), indent=1); os.replace(tmp, DATA)
+
+
+def parse(text):
+    """'call mum tomorrow 5pm' → ('call mum', date, '17:00'). Understands today, tonight, tomorrow, weekdays, 'next week', in N days, 5pm, 17:30."""
+    t = ' ' + text.strip() + ' '; today = datetime.date.today(); due = None; tm = None
+    m = re.search(r'\s(?:at\s)?(\d{1,2})(?::(\d{2}))?\s?(am|pm)\s', t, re.I) or re.search(r'\s(?:at\s)?(\d{1,2}):(\d{2})()\s', t)
+    if m:
+        h = int(m.group(1)); mi = int(m.group(2) or 0); ap = (m.group(3) or '').lower()
+        if ap == 'pm' and h < 12: h += 12
+        if ap == 'am' and h == 12: h = 0
+        if 0 <= h < 24 and 0 <= mi < 60: tm = f'{h:02d}:{mi:02d}'; t = t[:m.start()] + ' ' + t[m.end():]
+    rules = [(r'\stoday\s', 0), (r'\stonight\s', 0), (r'\stomorrow\s', 1), (r'\snext week\s', 7)]
+    for rx, add in rules:
+        m = re.search(rx, t, re.I)
+        if m:
+            due = today + datetime.timedelta(days=add); t = t[:m.start()] + ' ' + t[m.end():]
+            if 'tonight' in m.group(0).lower() and not tm: tm = '20:00'
+            break
+    if not due:
+        m = re.search(r'\sin (\d+) days?\s', t, re.I)
+        if m: due = today + datetime.timedelta(days=int(m.group(1))); t = t[:m.start()] + ' ' + t[m.end():]
+    if not due:
+        for i, w in enumerate(WD):
+            m = re.search(rf'\s(?:on\s)?{w}\s', t, re.I)
+            if m:
+                due = today + datetime.timedelta(days=(i - today.weekday()) % 7 or 7); t = t[:m.start()] + ' ' + t[m.end():]; break
+    if tm and not due: due = today
+    return re.sub(r'\s+', ' ', t).strip(), due, tm
+
+
+def sync_reminders(d=None):
+    """A notification at the task's time (with Tasks closed): systemd user timers, next 14 days."""
+    d = d or load()
+    try: subprocess.run(['bash', '-c', 'for t in $(systemctl --user list-timers --all --no-legend 2>/dev/null | grep -o "qos-task-[a-z0-9-]*\\.timer"); do systemctl --user stop "$t"; done'], timeout=20)
+    except Exception: pass
+    now = datetime.datetime.now()
+    for t in d['tasks']:
+        if t.get('done') or not t.get('due') or not t.get('time'): continue
+        try: at = datetime.datetime.fromisoformat(f"{t['due']}T{t['time']}:00")
+        except ValueError: continue
+        if at <= now or at > now + datetime.timedelta(days=14): continue
+        try: subprocess.run(['systemd-run', '--user', '--quiet', f"--unit=qos-task-{t['id']}", f"--on-calendar={at.strftime('%Y-%m-%d %H:%M:00')}", '--timer-property=AccuracySec=1s',
+                             'notify-send', '-a', 'Tasks', '-i', 'qos-tasks', '-u', 'critical', t['title'], f"Due {t['time']}"], timeout=10)
+        except Exception: pass
+
+
+def due_label(t):
+    if not t.get('due'): return None, ''
+    d = datetime.date.fromisoformat(t['due']); today = datetime.date.today(); dd = (d - today).days
+    lab = 'Today' if dd == 0 else 'Tomorrow' if dd == 1 else 'Yesterday' if dd == -1 else d.strftime('%a %d %b') if abs(dd) > 6 else d.strftime('%A')
+    if t.get('time'): lab += ' ' + t['time']
+    kind = 'late' if dd < 0 and not t.get('done') else 'today' if dd == 0 else ''
+    return lab, kind
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app):
+        super().__init__(application=app, title='QOS Tasks', default_width=960, default_height=640)
+        self.add_css_class('qos-split'); self.d = load(); self.view = 'today'
+
+        side = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], width_request=250, hexpand=False)
+        sh = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        sh.set_title_widget(Gtk.Label()); sh.pack_start(Gtk.Label(label='QOS Tasks', css_classes=['tk-side-title'], margin_start=10))
+        nl = Gtk.Button(icon_name='list-add-symbolic', css_classes=['flat', 'circular'], tooltip_text='New list'); nl.connect('clicked', lambda *_: self.new_list()); sh.pack_end(nl)
+        side.append(sh)
+        self.nav = Gtk.ListBox(css_classes=['qs-nav']); self._filling = False; self.nav.connect('row-selected', lambda _l, r: r and r.key and not self._filling and self.show(r.key))
+        side.append(Gtk.ScrolledWindow(child=self.nav, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False); hb.set_title_widget(Gtk.Label()); hb.pack_end(qos_winbuttons(self))
+        self.more = Gtk.MenuButton(icon_name='view-more-symbolic', css_classes=['flat', 'circular']); hb.pack_start(self.more)
+        body = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_start=22, margin_end=22, margin_bottom=16)
+        tr = Gtk.Box(spacing=10); self.title = Gtk.Label(xalign=0, css_classes=['tk-title'], hexpand=True); self.count = Gtk.Label(css_classes=['tk-count'])
+        tr.append(self.title); tr.append(self.count); body.append(tr)
+        self.add = Gtk.Entry(placeholder_text='Add a task — try “call mum tomorrow 5pm”', css_classes=['tk-add'], primary_icon_name='list-add-symbolic')
+        self.add.connect('activate', lambda e: self.quick_add()); body.append(self.add)
+        self.list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        body.append(Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True); main.append(hb); main.append(body)
+        self.toast = Adw.ToastOverlay(child=main)
+        root = Gtk.Box(spacing=8, css_classes=['qs-root']); root.append(side); root.append(self.toast); self.set_content(root)
+        kc = Gtk.EventControllerKey(); kc.connect('key-pressed', self._key); self.add_controller(kc)
+        self.refresh()
+
+    # ---------- sidebar
+    def counts(self):
+        today = datetime.date.today().isoformat(); c = {'today': 0, 'upcoming': 0, 'all': 0, 'done': 0}
+        for t in self.d['tasks']:
+            if t.get('done'): c['done'] += 1; continue
+            c['all'] += 1; c[t.get('list')] = c.get(t.get('list'), 0) + 1
+            if t.get('due') and t['due'] <= today: c['today'] += 1
+            elif t.get('due'): c['upcoming'] += 1
+        return c
+
+    def fill_nav(self):
+        sel = self.view; c = self.counts(); self._filling = True
+        while (r := self.nav.get_first_child()) is not None: self.nav.remove(r)
+        def row(key, label, icon=None, color=None, badge=0):
+            r = Gtk.ListBoxRow(); r.key = key; b = Gtk.Box(spacing=12)
+            if icon: b.append(Gtk.Image(icon_name=icon))
+            else:
+                dot = Gtk.Box(css_classes=['tk-dot'], valign=Gtk.Align.CENTER, margin_start=10, margin_end=10)
+                pr = Gtk.CssProvider(); css = f'box {{ background: {color}; }}'
+                pr.load_from_string(css) if hasattr(pr, 'load_from_string') else pr.load_from_data(css.encode(), -1); dot.get_style_context().add_provider(pr, 800); b.append(dot)
+            b.append(Gtk.Label(label=label, xalign=0, hexpand=True, ellipsize=3))
+            if badge: b.append(Gtk.Label(label=str(badge), css_classes=['tk-badge']))
+            r.set_child(b); self.nav.append(r); return r
+        rows = {'today': row('today', 'Today', 'weather-clear-symbolic', badge=c['today']), 'upcoming': row('upcoming', 'Upcoming', 'x-office-calendar-symbolic', badge=c['upcoming']),
+                'all': row('all', 'All tasks', 'view-list-bullet-symbolic', badge=c['all']), 'done': row('done', 'Done', 'object-select-symbolic', badge=0)}
+        h = Gtk.ListBoxRow(selectable=False, activatable=False); h.key = None; h.set_child(Gtk.Label(label='Lists', xalign=0, css_classes=['qs-sec'])); self.nav.append(h)
+        for l in self.d['lists']: rows['l:' + l['id']] = row('l:' + l['id'], l['name'], color=l['color'], badge=c.get(l['id'], 0))
+        if sel in rows: self.nav.select_row(rows[sel])
+        self._filling = False
+
+    # ---------- main list
+    def show(self, key):
+        self.view = key; self.refresh()
+
+    def shown(self):
+        today = datetime.date.today().isoformat(); v = self.view; ts = self.d['tasks']
+        if v == 'today': r = [t for t in ts if not t.get('done') and t.get('due') and t['due'] <= today]
+        elif v == 'upcoming': r = [t for t in ts if not t.get('done') and t.get('due') and t['due'] > today]
+        elif v == 'all': r = [t for t in ts if not t.get('done')]
+        elif v == 'done': r = sorted((t for t in ts if t.get('done')), key=lambda t: t.get('completed', ''), reverse=True); return r
+        else: r = [t for t in ts if t.get('list') == v[2:] and not t.get('done')]
+        return sorted(r, key=lambda t: (t.get('due') or '9999', t.get('time') or '99', t.get('created', '')))
+
+    def refresh(self):
+        v = self.view; lst = next((l for l in self.d['lists'] if 'l:' + l['id'] == v), None)
+        self.title.set_label({'today': 'Today', 'upcoming': 'Upcoming', 'all': 'All tasks', 'done': 'Done'}.get(v, lst['name'] if lst else ''))
+        items = self.shown(); self.count.set_label(f"{len(items)} {'done' if v == 'done' else 'to do'}")
+        self.add.set_visible(v != 'done')
+        pop = Gtk.Popover(); pv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        acts = [('Clear done tasks', self.clear_done)] if v == 'done' else []
+        if lst: acts += [('Rename list', lambda: self.rename_list(lst)), ('Delete list', lambda: self.delete_list(lst))]
+        for lab, fn in acts:
+            b = Gtk.Button(label=lab, css_classes=['flat']); b.get_child().set_xalign(0); b.connect('clicked', lambda _b, f=fn: (pop.popdown(), f())); pv.append(b)
+        pop.set_child(pv); self.more.set_popover(pop); self.more.set_visible(bool(acts))
+        while (c := self.list.get_first_child()) is not None: self.list.remove(c)
+        if not items:
+            r = Gtk.ListBoxRow(activatable=False)
+            r.set_child(Gtk.Label(label={'today': 'Nothing due today. Enjoy it ✨', 'done': 'Tasks you tick off land here.'}.get(v, 'All clear — add something above.'), css_classes=['tk-empty'], margin_top=10, margin_bottom=10))
+            self.list.append(r)
+        for t in items: self.list.append(self.task_row(t))
+        self.fill_nav()
+
+    def task_row(self, t):
+        r = Gtk.ListBoxRow(activatable=False); b = Gtk.Box(spacing=12)
+        if t.get('done'): r.add_css_class('tk-done')
+        ck = Gtk.Button(css_classes=['tk-check'] + (['on'] if t.get('done') else []), valign=Gtk.Align.CENTER, tooltip_text='Done')
+        if t.get('done'): ck.set_icon_name('object-select-symbolic')
+        ck.connect('clicked', lambda *_: self.toggle(t, r)); b.append(ck)
+        v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, spacing=3, valign=Gtk.Align.CENTER)
+        nm = Gtk.Label(label=t['title'], xalign=0, wrap=True, css_classes=['tk-name'])
+        if t.get('done'): nm.set_markup(f"<s>{GLib.markup_escape_text(t['title'])}</s>")
+        v.append(nm)
+        meta = Gtk.Box(spacing=6)
+        lab, kind = due_label(t)
+        if lab: meta.append(Gtk.Label(label=lab, css_classes=['tk-due'] + ([kind] if kind else [])))
+        lst = next((l for l in self.d['lists'] if l['id'] == t.get('list')), None)
+        if lst and not self.view.startswith('l:'): meta.append(Gtk.Label(label=lst['name'], css_classes=['caption', 'dim-label']))
+        if t.get('notes'): meta.append(Gtk.Image(icon_name='document-edit-symbolic', tooltip_text=t['notes']))
+        if meta.get_first_child(): v.append(meta)
+        b.append(v)
+        ed = Gtk.Button(icon_name='document-edit-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Edit'); ed.connect('clicked', lambda *_: self.edit(t)); b.append(ed)
+        dl = Gtk.Button(icon_name='user-trash-symbolic', css_classes=['flat', 'circular'], valign=Gtk.Align.CENTER, tooltip_text='Delete'); dl.connect('clicked', lambda *_: self.delete(t)); b.append(dl)
+        r.set_child(b); return r
+
+    # ---------- actions
+    def commit(self):
+        save(self.d); self.refresh(); threading.Thread(target=sync_reminders, args=(self.d,), daemon=True).start()
+
+    def quick_add(self):
+        text = self.add.get_text().strip()
+        if not text: return
+        title, due, tm = parse(text)
+        lst = self.view[2:] if self.view.startswith('l:') else (self.d['lists'][0]['id'] if self.d['lists'] else '')
+        if self.view == 'today' and not due: due = datetime.date.today()
+        self.d['tasks'].append({'id': uuid.uuid4().hex[:10], 'title': title or text, 'list': lst, 'done': False, 'due': due.isoformat() if due else None,
+                                'time': tm, 'notes': '', 'created': datetime.datetime.now().isoformat(timespec='seconds')})
+        self.add.set_text(''); self.commit()
+        if due and self.view == 'today' and due > datetime.date.today(): self.toast.add_toast(Adw.Toast(title=f'Added to Upcoming ({due_label(self.d["tasks"][-1])[0]})', timeout=2))
+
+    def toggle(self, t, row):
+        t['done'] = not t.get('done'); t['completed'] = datetime.datetime.now().isoformat(timespec='seconds') if t['done'] else ''
+        if t['done']:
+            row.add_css_class('tk-done'); save(self.d)
+            def undo(*_): t['done'] = False; self.commit()
+            ts = Adw.Toast(title=f"Done: {t['title']}", button_label='Undo', timeout=3); ts.connect('button-clicked', undo); self.toast.add_toast(ts)
+            GLib.timeout_add(450, lambda: (self.commit(), False)[1])
+        else: self.commit()
+
+    def delete(self, t):
+        i = self.d['tasks'].index(t); self.d['tasks'].remove(t); self.commit()
+        ts = Adw.Toast(title='Task deleted', button_label='Undo', timeout=4); ts.connect('button-clicked', lambda *_: (self.d['tasks'].insert(i, t), self.commit())); self.toast.add_toast(ts)
+
+    def clear_done(self):
+        self.d['tasks'] = [t for t in self.d['tasks'] if not t.get('done')]; self.commit()
+
+    def edit(self, t):
+        dlg = Adw.Dialog(title='Edit task', content_width=420); tv = Adw.ToolbarView(); hb = Adw.HeaderBar(); tv.add_top_bar(hb)
+        pg = Adw.PreferencesPage(); g = Adw.PreferencesGroup(); pg.add(g)
+        ti = Adw.EntryRow(title='Task'); ti.set_text(t['title']); g.add(ti)
+        du = Adw.EntryRow(title='Due date (YYYY-MM-DD, empty = none)'); du.set_text(t.get('due') or ''); g.add(du)
+        tm = Adw.EntryRow(title='Time (HH:MM, empty = none) — you get a reminder'); tm.set_text(t.get('time') or ''); g.add(tm)
+        ls = Adw.ComboRow(title='List', model=Gtk.StringList.new([l['name'] for l in self.d['lists']]))
+        ids = [l['id'] for l in self.d['lists']]; ls.set_selected(ids.index(t['list']) if t.get('list') in ids else 0); g.add(ls)
+        no = Adw.EntryRow(title='Notes'); no.set_text(t.get('notes') or ''); g.add(no)
+        err = Gtk.Label(css_classes=['error'], visible=False); g.add(err)
+        ok = Gtk.Button(label='Save', css_classes=['suggested-action']); hb.pack_end(ok)
+        def go(*_):
+            dt, tt = du.get_text().strip(), tm.get_text().strip()
+            try:
+                if dt: datetime.date.fromisoformat(dt)
+                if tt: h, m = map(int, tt.split(':')); assert 0 <= h < 24 and 0 <= m < 60; tt = f'{h:02d}:{m:02d}'
+            except Exception: err.set_label('Check the date (2026-12-24) and time (18:30)'); err.set_visible(True); return
+            t.update({'title': ti.get_text().strip() or t['title'], 'due': dt or (datetime.date.today().isoformat() if tt else None), 'time': tt or None,
+                      'list': ids[ls.get_selected()] if ids else '', 'notes': no.get_text().strip()})
+            dlg.close(); self.commit()
+        ok.connect('clicked', go); ti.connect('entry-activated', go)
+        tv.set_content(pg); dlg.set_child(tv); dlg.present(self)
+
+    def new_list(self):
+        self._name_dialog('New list', '', lambda n: (self.d['lists'].append({'id': uuid.uuid4().hex[:8], 'name': n, 'color': LCOLORS[len(self.d['lists']) % len(LCOLORS)]}), self.commit()))
+
+    def rename_list(self, l):
+        self._name_dialog('Rename list', l['name'], lambda n: (l.__setitem__('name', n), self.commit()))
+
+    def delete_list(self, l):
+        dlg = Adw.AlertDialog(heading=f"Delete “{l['name']}”?", body='Its tasks are deleted too.')
+        dlg.add_response('cancel', 'Cancel'); dlg.add_response('del', 'Delete'); dlg.set_response_appearance('del', Adw.ResponseAppearance.DESTRUCTIVE)
+        def done(d, res):
+            if d.choose_finish(res) != 'del': return
+            self.d['lists'].remove(l); self.d['tasks'] = [t for t in self.d['tasks'] if t.get('list') != l['id']]; self.view = 'today'; self.commit(); self.nav.select_row(self.nav.get_row_at_index(0))
+        dlg.choose(self, None, done)
+
+    def _name_dialog(self, heading, cur, fn):
+        dlg = Adw.AlertDialog(heading=heading); e = Gtk.Entry(text=cur, activates_default=True, placeholder_text='Name'); dlg.set_extra_child(e)
+        dlg.add_response('cancel', 'Cancel'); dlg.add_response('ok', 'Save'); dlg.set_default_response('ok'); dlg.set_response_appearance('ok', Adw.ResponseAppearance.SUGGESTED)
+        dlg.choose(self, None, lambda d, res: d.choose_finish(res) == 'ok' and e.get_text().strip() and fn(e.get_text().strip()))
+
+    def _key(self, _c, kv, _code, st):
+        n = Gdk.keyval_name(kv)
+        if (n in ('n', 'N') and st & Gdk.ModifierType.CONTROL_MASK) or (n == 'slash' and not isinstance(self.get_focus(), Gtk.Text)): self.add.grab_focus(); return True
+        return False
+
+
+class App(Adw.Application):
+    def __init__(self): super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+
+    def do_command_line(self, cl):
+        a = cl.get_arguments()
+        if '--sync-reminders' in a: sync_reminders(); return 0
+        if '--add' in a:   # qos-tasks --add "buy milk tomorrow"  (used by the launcher)
+            txt = ' '.join(a[a.index('--add') + 1:]); d = load(); title, due, tm = parse(txt)
+            d['tasks'].append({'id': uuid.uuid4().hex[:10], 'title': title or txt, 'list': d['lists'][0]['id'] if d['lists'] else '', 'done': False,
+                               'due': due.isoformat() if due else None, 'time': tm, 'notes': '', 'created': datetime.datetime.now().isoformat(timespec='seconds')})
+            save(d); sync_reminders(d)
+            w = self.get_active_window()
+            if w: w.d = d; w.refresh()
+            return 0
+        self.activate(); return 0
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+
+    def do_activate(self): (self.get_active_window() or Win(self)).present()
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

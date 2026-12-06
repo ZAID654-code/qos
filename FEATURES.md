@@ -1,4 +1,4 @@
-# QOS Beta 2.6 — 223 features
+# QOS Beta 3.0 — 231 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -280,3 +280,13 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Calendar Hijri dates
 - Calendar holidays (Jordan)
 - Correct sunrise/sunset for your time zone
+
+## 3.0
+- QOS Tasks: natural-language dates
+- Today / Upcoming / All / Done
+- Colour lists
+- Undo
+- Reminders with the app closed
+- Calendar shows and ticks tasks
+- Launcher “todo …”
+- Tasks icon
