@@ -31,7 +31,7 @@ or updates it: `qos-switch-update` (or `bash install.sh` from the repo). `bash u
 
 QOS Clock reuses QOS Weather's `Sky` by loading `/usr/local/bin/qos-weather` as a module (`_weather_mod()` in qos-clock) — one sky painter for both.
 
-Zaid's choices on skies: lock screen / Living wallpaper = the rain style (rain.js); QOS Weather app (and Clock's sky) = the LunariaOS-video style (soft painted clouds). Don't merge them.
+Zaid's choices on skies: lock screen = the rain style (rain.js); QOS Weather app, Clock's sky and (since 3.5) the Living wallpaper = the LunariaOS-video style (soft painted clouds; Living uses sky.js `WeatherSky`).
 Never name a window attribute after a Gtk.Widget method (`pick`, `show`, `get_*`…): `getattr(self, 'pick')` returned Widget.pick and broke the Weather sky in 1.49.
 GNOME 50: never use St.BoxLayout `vertical: true` — use the `VBOX` helper (orientation).
 
@@ -66,7 +66,7 @@ Live sky: App look preset 'live' (default) — `live_phase()`/`LIVE_SKIES` in qo
 3.5 and nobody would get it.
 
 ## Ideas not done yet
-- QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.
+- QOS Drop: folders as zip; Phone link over HTTPS.
 - Notes sync between PCs over QOS Drop. Music: playlists you can make and edit.
 - A real "QOS Store" front page for Flathub. Install to a USB as a live QOS.
 
