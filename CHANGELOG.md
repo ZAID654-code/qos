@@ -1,5 +1,9 @@
 # QOS changelog
 
+## 1.51 — Weather sky fixed
+- Fixed: in 1.49–1.50 QOS Weather showed a flat blue background instead of the animated sky (no clouds, rain or snow). The sky is back for every weather.
+- Drizzle is a little easier to see.
+
 ## 1.50 — New icons, drawn properly
 - All 14 QOS app icons redrawn by hand: a true rounded-square (superellipse) tile, quiet top-to-bottom colour, real details instead of gloss —
   a machined gear for Settings, a white dial with ticks for Clock, a real calculator with an orange operator column, a folder with a back flap,

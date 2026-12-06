@@ -69,7 +69,7 @@ PRESET = {
     'clear-day': {'sun': 1}, 'clear-night': {'moon': 1, 'twinkle': 1},
     'partly-day': {'sun': 1, 'clouds': 3}, 'partly-night': {'moon': 1, 'twinkle': 1, 'clouds': 3},
     'cloud': {'clouds': 8}, 'cloud-night': {'clouds': 8, 'stars': 1}, 'overcast': {'clouds': 14, 'grey': 1}, 'fog': {'clouds': 9, 'fog': 5},
-    'drizzle': {'clouds': 6, 'rain': (70, 25, 0, 0.7)}, 'rain-light': {'clouds': 7, 'rain': (110, 60, 20, 0.85)},
+    'drizzle': {'clouds': 6, 'rain': (90, 45, 12, 0.75)}, 'rain-light': {'clouds': 7, 'rain': (110, 60, 20, 0.85)},
     'rain': {'clouds': 9, 'rain': (160, 110, 60, 1.0)}, 'rain-heavy': {'clouds': 11, 'dark': 1, 'rain': (260, 190, 120, 1.35)},
     'storm-light': {'clouds': 10, 'dark': 1, 'rain': (150, 100, 50, 1.05), 'bolt': (7, 9)},
     'storm': {'clouds': 11, 'dark': 1, 'rain': (240, 170, 100, 1.3), 'bolt': (3, 6)},
@@ -170,6 +170,7 @@ class Sky(Gtk.DrawingArea):
 
     def set_kind(self, kind):
         kind = os.environ.get('QOS_SKY') or kind   # preview any sky: QOS_SKY=blizzard qos-weather
+        if not isinstance(kind, str) or kind not in PRESET: kind = 'clear-day'
         if kind != self.kind: self.kind = kind; self._cache = None
 
     def _build(self, W, H):
@@ -435,8 +436,8 @@ class Win(Adw.ApplicationWindow):
 
     def pick_sky(self, key):
         """Try any sky: it stays until you pick Live weather again."""
-        self.pick = None if key == 'auto' else key
-        if self.pick: self.sky.set_kind(self.pick)
+        self._sky_pick = None if key == 'auto' else key
+        if self._sky_pick: self.sky.set_kind(self._sky_pick)
         else: self.load()
 
     def load(self, force=False):
@@ -462,7 +463,7 @@ class Win(Adw.ApplicationWindow):
         area = (d.get('nearest_area') or [{}])[0]
         self.place.set_label((area.get('areaName') or [{'value': ''}])[0]['value'])
         hour = time.localtime().tm_hour; night = is_night(d)
-        kind = kind_of_now(d, night); self.sky.set_kind(getattr(self, 'pick', None) or kind)
+        kind = kind_of_now(d, night); self.sky.set_kind(getattr(self, '_sky_pick', None) or kind)
         self.feels.set_label(f"Feels like {cur['FeelsLikeC']}°"); self.temp.set_label(f"{cur['temp_C']}°")
         self.cond.set_label(f"{cur['weatherDesc'][0]['value'].strip()} {EMOJI.get(kind, '')}")
         self.hi.set_label(f"↑ {w0['maxtempC']}°"); self.lo.set_label(f"↓ {w0['mintempC']}°")
