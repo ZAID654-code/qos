@@ -1,6 +1,6 @@
 # QOS Switch — handoff (for Zaid, or any new chat that continues QOS)
 
-Status as of **QOS Beta 3.0** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
+Status as of **QOS Beta 3.1** (6 Dec 2026). Owner: Zaid (Jordan). Repo: https://github.com/ZAID654-code/qos
 
 ## What it is
 QOS Switch turns **Ubuntu 26.04 (GNOME 50, Wayland)** into QOS: its own shell look, apps and settings. One command installs
@@ -18,7 +18,7 @@ or updates it: `qos-switch-update` (or `bash install.sh` from the repo). `bash u
   `qos-appearance` (QOS Settings), `qos-notes`, `qos-music`, `qos-files`, `qos-photos` (Gallery), `qos-clock`, `qos-calc`,
   `qos-weather`, `qos-calendar` (events in ~/.config/qos/calendar.json, reminders = systemd-run user timers `qos-cal-*`, re-synced at login), `qos-tasks` (to-dos in ~/.config/qos/tasks.json, natural-language `parse()`, reminders = `qos-task-*` user timers, `--add` used by the launcher, Calendar shows a day's tasks), `qos-monitor` (task manager, /proc only), `qos-recorder` (GStreamer voice memos), `qos-drop` (AirDrop; `--background` = headless receiver without GTK, asks via notify-send actions, pid in $XDG_RUNTIME_DIR/qos-drop-bg.pid; the window stops it and restarts it on close, LocalSend v2 protocol on port 53317), `qos-webapp`, `qos-exe`, `qos-auto`
   (background automation, timer every 5 min), `qos-whatsnew`, `qos-space` (Spaces), `qos-index`, `qos-hub`, `qos-welcome`, `qos` (CLI), `qos-doctor`.
-- `files/usr/share/qos/split.css` + `split-dark.css` — the two-card window look (2.2 'Sky' look at the end of split.css/split-dark.css: window gradient + frosted panes, white text, Adw CSS variables overridden on window.qos-split; boxed-list rows are overridden in gtk4/qos.css because that file loads at USER priority above split.css; Settings › App look writes ~/.config/qos/applook.css (look_css in qos-appearance) and imports it from ~/.config/gtk-4.0/gtk.css); apps load it with `qos_split_style()`.
+- `files/usr/share/qos/split.css` + `split-dark.css` — the two-card window look (3.1 motion = keyframes at the end of split.css; lists that re-render often get class `qs-static`; 2.2 'Sky' look at the end of split.css/split-dark.css: window gradient + frosted panes, white text, Adw CSS variables overridden on window.qos-split; boxed-list rows are overridden in gtk4/qos.css because that file loads at USER priority above split.css; Settings › App look writes ~/.config/qos/applook.css (look_css in qos-appearance) and imports it from ~/.config/gtk-4.0/gtk.css); apps load it with `qos_split_style()`.
   `qos_winbuttons(win)` draws the white − ❐ ✕ pill. Copy both helpers from any app when making a new one.
 - `files/usr/share/gnome-shell/extensions/` — shell side (GJS, ES modules):
   - `qos-launcher@qos.os` — launcher, quick answers (`_quick`), clipboard history, right-click app menu,
@@ -56,8 +56,8 @@ wttr.in astronomy is wrong for Jordan (UTC+2 vs real UTC+3): qos-weather `fix_su
 - Don't touch his wallpapers. Effects on by default; heavy ones optional (Performance tile). Keep RAM around 1.2–1.3 GB.
 
 ## Version numbers
-`update.sh` uses `sort -V`, so after 3.0 the next must be **bigger**: 3.1, … or **2.0**. "1.2" would look *older* than
-3.0 and nobody would get it.
+`update.sh` uses `sort -V`, so after 3.1 the next must be **bigger**: 3.2, … or **2.0**. "1.2" would look *older* than
+3.1 and nobody would get it.
 
 ## Ideas not done yet
 - QOS Drop: QR code to pair a phone, send the clipboard, folders as zip.

@@ -140,7 +140,7 @@ class Win(Adw.ApplicationWindow):
         tr.append(self.title); tr.append(self.count); body.append(tr)
         self.add = Gtk.Entry(placeholder_text='Add a task — try “call mum tomorrow 5pm”', css_classes=['tk-add'], primary_icon_name='list-add-symbolic')
         self.add.connect('activate', lambda e: self.quick_add()); body.append(self.add)
-        self.list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        self.list = Gtk.ListBox(css_classes=['qs-cards', 'qs-static'], selection_mode=Gtk.SelectionMode.NONE)
         body.append(Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True); main.append(hb); main.append(body)
         self.toast = Adw.ToastOverlay(child=main)

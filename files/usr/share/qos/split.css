@@ -178,3 +178,34 @@ window.qos-split { --window-fg-color: white; --view-bg-color: transparent; --vie
 .qos-split popover label, .qos-split popover image { color: white; }
 .qos-split popover contents, .qos-split popover arrow { background-color: #33509a; }
 .qos-split preferencesgroup > box > label.heading, .qos-split preferencesgroup .heading { color: rgba(255, 255, 255, 0.85); }
+
+/* ── 3.1 Motion: QOS apps move like the rest of QOS — soft, quick, never in the way ── */
+@keyframes qs-pane-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes qs-row-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes qs-pop { 0% { transform: scale(0.96); } 60% { transform: scale(1.02); } 100% { transform: none; } }
+/* windows: the two panes float in, the content pane a beat later */
+.qs-root > .qs-pane, .qs-root > toastoverlay > .qs-pane { animation: qs-pane-in 380ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.qs-root > :nth-child(2), .qs-root > :nth-child(2) > .qs-pane { animation-delay: 70ms; }
+/* lists: rows rise into place one after another (lists that refresh themselves opt out with .qs-static) */
+.qs-cards:not(.qs-static) > row, .qos-split list.boxed-list > row { animation: qs-row-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.qs-cards > row:nth-child(2), .qos-split list.boxed-list > row:nth-child(2) { animation-delay: 30ms; }
+.qs-cards > row:nth-child(3), .qos-split list.boxed-list > row:nth-child(3) { animation-delay: 60ms; }
+.qs-cards > row:nth-child(4), .qos-split list.boxed-list > row:nth-child(4) { animation-delay: 90ms; }
+.qs-cards > row:nth-child(5), .qos-split list.boxed-list > row:nth-child(5) { animation-delay: 120ms; }
+.qs-cards > row:nth-child(6), .qos-split list.boxed-list > row:nth-child(6) { animation-delay: 150ms; }
+.qs-cards > row:nth-child(7), .qos-split list.boxed-list > row:nth-child(7) { animation-delay: 180ms; }
+.qs-cards > row:nth-child(n+8), .qos-split list.boxed-list > row:nth-child(n+8) { animation-delay: 210ms; }
+.qs-nav > row { animation: qs-row-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.qs-nav > row:nth-child(2) { animation-delay: 25ms; } .qs-nav > row:nth-child(3) { animation-delay: 50ms; } .qs-nav > row:nth-child(4) { animation-delay: 75ms; }
+.qs-nav > row:nth-child(5) { animation-delay: 100ms; } .qs-nav > row:nth-child(6) { animation-delay: 125ms; } .qs-nav > row:nth-child(n+7) { animation-delay: 150ms; }
+/* touch feedback: cards lift on hover, everything presses in a little */
+.qs-cards > row, .qs-card, .qos-split list.boxed-list > row { transition: background-color 200ms ease, box-shadow 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.qs-cards > row:hover, .qs-card:hover, .qos-split list.boxed-list > row.activatable:hover { transform: translateY(-1px); }
+.qs-pane button, .qs-nav > row, .qs-pill { transition: background-color 160ms ease, box-shadow 160ms ease, transform 140ms cubic-bezier(0.22, 1, 0.36, 1); }
+.qs-pane button:active, .qs-pill:active, .qs-nav > row:active { transform: scale(0.96); }
+.qs-nav > row:selected { animation: qs-pop 260ms cubic-bezier(0.22, 1, 0.36, 1); }
+.qs-tools button:checked, .qs-tools button.on { animation: qs-pop 240ms cubic-bezier(0.22, 1, 0.36, 1); }
+.qs-pane switch slider { transition: all 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* photos, calendar days and app tiles grow a touch under the pointer */
+.qos-split flowboxchild { transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.qos-split flowboxchild:hover { transform: scale(1.03); }

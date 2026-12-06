@@ -179,7 +179,7 @@ class Win(Adw.ApplicationWindow):
             else: f2 = b
             b.connect('toggled', lambda bb, k=key: bb.get_active() and (setattr(self, 'sort', k), self.refresh())); srt.append(b)
         hb.set_title_widget(srt); hb.pack_end(qos_winbuttons(self))
-        self.list = Gtk.ListBox(css_classes=['qs-cards'], selection_mode=Gtk.SelectionMode.NONE)
+        self.list = Gtk.ListBox(css_classes=['qs-cards', 'qs-static'], selection_mode=Gtk.SelectionMode.NONE)
         main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
         main.append(hb); main.append(Gtk.ScrolledWindow(child=self.list, vexpand=True, hscrollbar_policy=Gtk.PolicyType.NEVER))
         self.toast = Adw.ToastOverlay(child=main)

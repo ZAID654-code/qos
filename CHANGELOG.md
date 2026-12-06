@@ -1,5 +1,14 @@
 # QOS changelog
 
+## 3.1 — Motion
+Every QOS app now moves:
+- **Opening:** the two panes float up into place, the content pane a beat after the sidebar.
+- **Lists:** rows rise in one after another — sidebars, notes, songs, files, settings pages, calendar events.
+- **Touch:** cards lift a little under the pointer, buttons and pills press in when clicked, the item you pick in a sidebar and the tool you switch on give a small springy pop.
+- **Photos and grids:** gallery photos and app tiles grow a touch under the pointer; calendar days lift; today's date pops in.
+- Switches slide smoothly. Lists that update by themselves (Monitor, Tasks) stay still so nothing flickers.
+- All of it is quick (under 0.4 s) and follows the system's "Animations" setting.
+
 ## 3.0 — QOS 3.0
 The biggest one yet: QOS now runs your day — Tasks, Calendar, Clock, Notes and Weather work together.
 - **New app: QOS Tasks.** To-dos that understand you: type “call mum tomorrow 5pm”, “gym on friday”, “pay rent in 3 days”, “movie tonight” and the date and time fill themselves in.

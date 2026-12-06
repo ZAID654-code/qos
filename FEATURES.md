@@ -1,4 +1,4 @@
-# QOS Beta 3.0 — 231 features
+# QOS Beta 3.1 — 236 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -290,3 +290,10 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Calendar shows and ticks tasks
 - Launcher “todo …”
 - Tasks icon
+
+## 3.1 — Motion
+- Panes float in
+- Rows rise in, staggered
+- Hover lift
+- Press feedback
+- Springy selection pop
