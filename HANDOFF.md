@@ -76,3 +76,9 @@ Live sky: App look preset 'live' (default) — `live_phase()`/`LIVE_SKIES` in qo
   Falling layers are seamless wrap-around tiles (each item painted at 9 offsets) shown 2×2 and translated. Harness scene `wx:<kind>`.
 - QOS Drop Phone link: `PhoneLink` in qos-drop, HTTP on port 53318, URL token, raw-body upload (`POST /<tok>/up?name=`), `/text` → clipboard, `/f/<i>` downloads, 20-min idle stop. QR via `qrencode` (added to apt list). `qos-drop --phone` opens it.
 - Name check (Dec 2026): plain "QOS" US mark 77115786 is cancelled; similar live marks exist (Q-OS robotics OS software, Q:OS by QOMPLX, QOS CONNECT web portal). Kept the name; rename only if it goes commercial.
+
+## 3.6–4.1 notes
+- Widgets 2 (qos-widgets@qos.os): live WeatherSky via dynamic import from qos-motion; rounded with Shell.GLSLEffect snippet (card must have NO box-shadow or the offscreen texture is bigger than the card). Config ~/.config/qos/widgets.json; Settings › Widgets. install step widgets2-v1; qos-widgets is in OPTFX (keeps user choice).
+- qos@qos.os: screenshot watcher (Copy text via tesseract eng+ara, Send to phone), reopen-closed-app list in $XDG_RUNTIME_DIR/qos-closed.json, quiet-while-fullscreen.
+- qos-drop: Bluetooth class (BlueZ discovery, OBEX OPP send, obex Agent1 receive), hotspot Phone link, phone shows in radar.
+- QOS Drop Web: WebsitePublisher project 55541, page drop.html (https://project55541.websitepublisher.ai/drop.html), source extras/web/drop.html. PeerJS 1.5.4 public broker + its STUN/TURN; peer id qosdrop-v1-<CODE>. Tested end-to-end with Playwright (byte-identical).
