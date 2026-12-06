@@ -1,4 +1,4 @@
-# QOS Beta 4.0 — 353 features
+# QOS Beta 4.1 — 361 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 

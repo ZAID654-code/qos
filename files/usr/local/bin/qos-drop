@@ -549,6 +549,7 @@ if HEADLESS:
 
 # ---------- iPhone (no app): a tiny private web page the phone opens from a QR code
 PHONE_PORT = 53318
+WEB_DROP = 'https://project55541.websitepublisher.ai/drop.html'   # QOS Drop on the web: any phone, any distance (direct, encrypted)
 PHONE_HTML = """<!doctype html><html><head><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1">
 <title>QOS Drop</title><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;font:16px -apple-system,system-ui,sans-serif;color:#fff;min-height:100vh;
@@ -699,6 +700,8 @@ class Win(Adw.ApplicationWindow):
         self.bt_btn = Gtk.Button(icon_name='bluetooth-active-symbolic', css_classes=['flat', 'circular'], tooltip_text='Bluetooth')
         self.bt_btn.connect('clicked', lambda *_: (self.bt.power_on(), GLib.timeout_add(1200, lambda: (self.bt.discover(True), self._bt_tick(), False)[2])))
         hb.pack_start(self.bt_btn)
+        far = Gtk.Button(icon_name='network-workgroup-symbolic', css_classes=['flat', 'circular'], tooltip_text='Far away — send to anyone over the internet (QOS Drop Web)')
+        far.connect('clicked', lambda *_: self._far()); hb.pack_end(far)
         self.connect('map', lambda *_: self.bt.discover(True))
         GLib.timeout_add_seconds(3, self._bt_tick)
 
@@ -905,6 +908,19 @@ class Win(Adw.ApplicationWindow):
                 if d['fingerprint'] not in tr: tr.append(d['fingerprint']); save_settings(self.drop.st)
             return False
         self.drop.send(d, list(self.files), prog, done)
+
+    def _far(self):
+        d = Adw.AlertDialog(heading='Send to someone far away',
+                            body='QOS Drop Web works between any two phones or computers, anywhere — 100 km or 10 000 km.\n\n'
+                                 '1. Your browser opens QOS Drop Web: pick the files, tap "Get a code".\n'
+                                 '2. Send the code or link to the other person — they open it on any phone (no app).\n\n'
+                                 'Files go straight between the two devices, encrypted, never stored on a server. Keep both pages open until it says done.')
+        d.add_response('cancel', 'Cancel'); d.add_response('copy', 'Copy the link'); d.add_response('open', 'Open QOS Drop Web')
+        d.set_response_appearance('open', Adw.ResponseAppearance.SUGGESTED); d.set_default_response('open')
+        def r(_d, k):
+            if k == 'open': Gio.AppInfo.launch_default_for_uri(WEB_DROP, None)
+            elif k == 'copy': self.get_clipboard().set(WEB_DROP); self.toast.add_toast(Adw.Toast(title='Link copied — send it to anyone', timeout=3))
+        d.connect('response', r); d.present(self)
 
     def _txt_file(self, txt):
         p = os.path.join(GLib.get_user_runtime_dir() or '/tmp', f'Message {time.strftime("%H-%M-%S")}.txt'); open(p, 'w').write(txt); return p

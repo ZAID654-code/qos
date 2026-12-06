@@ -1,5 +1,15 @@
 # QOS changelog
 
+## 4.1 — QOS Drop Web: any phone, any distance
+1. **QOS Drop is now a website too:** https://project55541.websitepublisher.ai/drop.html — open it on **any** phone or computer (iPhone, Android, Windows, Mac), no app, no account.
+2. **Works 100 km away (or 10 000):** pick files → "Get a code" → the other person types the 6-letter code or scans the QR, anywhere in the world.
+3. **Direct and private:** files go straight from device to device (WebRTC, encrypted); nothing is uploaded or kept on a server.
+4. **Messages and links** too — a link opens with one tap on the other side.
+5. **Live progress** on both sides, photo previews, "Save" for each file, a buzz on Android when it's done.
+6. **Share button** on phones (send the code through WhatsApp, Messages…).
+7. **QOS Drop › Far away button** (the globe-people icon) and **`far`** in the launcher open it.
+8. The page's source is in the repo (extras/web/drop.html).
+
 ## 4.0 — QOS Drop 2: Bluetooth, no internet needed
 **Bluetooth (no Wi-Fi, no internet)**
 1. **Nearby phones and PCs show up over Bluetooth** in QOS Drop's radar — no QOS, no app and no Wi-Fi needed on the other device.

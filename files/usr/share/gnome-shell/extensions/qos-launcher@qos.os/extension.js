@@ -98,6 +98,7 @@ const ACTIONS = [
     {k: ['white noise'], t: 'Focus sound: white noise (on / off)', i: 'audio-speakers-symbolic', run: () => spawn(['qos-noise', 'white'])},
     {k: ['pink noise'], t: 'Focus sound: pink noise (on / off)', i: 'audio-speakers-symbolic', run: () => spawn(['qos-noise', 'pink'])},
     {k: ['noise off', 'stop noise', 'stop sound'], t: 'Focus sound off', i: 'audio-volume-muted-symbolic', run: () => spawn(['qos-noise', 'off'])},
+    {k: ['far', 'send far', 'drop web', 'qos drop web', 'send to anyone', 'send over internet'], t: 'QOS Drop Web — send files to anyone, anywhere', i: 'network-workgroup-symbolic', run: () => spawn(['xdg-open', 'https://project55541.websitepublisher.ai/drop.html'])},
     {k: ['lock', 'lock screen'], t: 'Lock the screen', i: 'system-lock-screen-symbolic', run: () => Main.screenShield?.lock(true)},
     {k: ['dnd', 'do not disturb', 'focus', 'silence'], t: 'Do not Disturb on / off', i: 'notifications-disabled-symbolic', run: () => {
         const n = new Gio.Settings({schema_id: 'org.gnome.desktop.notifications'}); n.set_boolean('show-banners', !n.get_boolean('show-banners')); }},
