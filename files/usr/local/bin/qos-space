@@ -1,0 +1,56 @@
+#!/usr/bin/python3
+"""QOS Spaces (c) 2026 Zaid. One tap switches your whole PC into a mode: opens its apps, sets Do not Disturb,
+light or dark, wallpaper and sound. Spaces live in ~/.config/qos/spaces.json (QOS Settings › Spaces).
+  qos-space NAME     switch to a space          qos-space --list     list them"""
+import json, os, subprocess, sys
+
+PATH = os.path.expanduser('~/.config/qos/spaces.json')
+DEFAULT = [
+    {'name': 'Work', 'icon': 'briefcase', 'apps': ['os.qos.Notes', 'os.qos.Files'], 'dnd': True, 'scheme': 'default', 'volume': None, 'wallpaper': ''},
+    {'name': 'Study', 'icon': 'study', 'apps': ['os.qos.Notes', 'os.qos.Clock'], 'dnd': True, 'scheme': '', 'volume': None, 'wallpaper': '', 'focus': True},
+    {'name': 'Gaming', 'icon': 'game', 'apps': ['steam'], 'dnd': True, 'scheme': 'prefer-dark', 'volume': 70, 'wallpaper': '', 'performance': True},
+    {'name': 'Chill', 'icon': 'music', 'apps': ['os.qos.Music'], 'dnd': False, 'scheme': 'prefer-dark', 'volume': 50, 'wallpaper': ''},
+]
+
+
+def load():
+    try: return json.load(open(PATH))
+    except Exception: return DEFAULT
+
+
+def save(d):
+    os.makedirs(os.path.dirname(PATH), exist_ok=True); json.dump(d, open(PATH, 'w'), indent=1)
+
+
+def run(*a): subprocess.run(list(a), capture_output=True)
+
+
+def switch(sp):
+    run('gsettings', 'set', 'org.gnome.desktop.notifications', 'show-banners', 'false' if sp.get('dnd') else 'true')
+    if sp.get('scheme'): run('gsettings', 'set', 'org.gnome.desktop.interface', 'color-scheme', sp['scheme'])
+    if sp.get('wallpaper') and os.path.exists(os.path.expanduser(sp['wallpaper'])):
+        uri = 'file://' + os.path.expanduser(sp['wallpaper'])
+        for k in ('picture-uri', 'picture-uri-dark'): run('gsettings', 'set', 'org.gnome.desktop.background', k, uri)
+    if sp.get('volume') is not None: run('wpctl', 'set-volume', '@DEFAULT_AUDIO_SINK@', f"{int(sp['volume'])}%")
+    run('powerprofilesctl', 'set', 'performance' if sp.get('performance') else 'balanced')
+    for a in sp.get('apps', []):
+        subprocess.Popen(['gtk-launch', a], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    os.makedirs(os.path.expanduser('~/.config/qos'), exist_ok=True)
+    open(os.path.expanduser('~/.config/qos/space'), 'w').write(sp['name'])
+    subprocess.Popen(['notify-send', '-a', 'QOS Spaces', '-i', 'view-grid-symbolic', f"{sp['name']} space",
+                      ' · '.join(x for x in ('Do not Disturb on' if sp.get('dnd') else 'Notifications on',
+                                             {'default': 'Light', 'prefer-dark': 'Dark'}.get(sp.get('scheme'), ''),
+                                             f"{len(sp.get('apps', []))} apps") if x)])
+
+
+if __name__ == '__main__':
+    a = sys.argv[1:]
+    sps = load()
+    if a[:1] == ['--init']:
+        if not os.path.exists(PATH): save(DEFAULT)
+        sys.exit(0)
+    if not a or a[0] == '--list': print('\n'.join(s['name'] for s in sps)); sys.exit(0)
+    name = ' '.join(a).lower()
+    sp = next((s for s in sps if s['name'].lower() == name), None) or next((s for s in sps if s['name'].lower().startswith(name)), None)
+    if not sp: print('No space called', name); sys.exit(1)
+    switch(sp)

@@ -1,5 +1,10 @@
 # QOS changelog
 
+## 1.37 — QOS's own ideas
+- **Living wallpaper** (QOS Settings › Appearance › Automatic): your desktop sky follows the real weather — snow falling past soft clouds, rain and lightning, a moon and stars at night, sun glow by day. Drawn once and only moved, so it stays smooth; it changes by itself when the weather does.
+- **Screen Time** (new in the sidebar): how long you used your PC today, a week of bars with your daily average, your most used apps, and when you started and stopped. Idle time and the lock screen don't count. Only app names and minutes, kept on this PC for 30 days.
+- **Spaces** (new in the sidebar): one tap switches your whole PC into a mode — **Work**, **Study**, **Gaming**, **Chill** or your own. A space opens its apps and sets Do not Disturb, light or dark, volume, performance mode and wallpaper. Type its name in the launcher (`work`) to switch.
+
 ## 1.36 — the big one
 - **Clipboard history (Super+V)**: the last 30 things you copied, right in the launcher. Click one to copy it again; type `clip word` to search them; one click clears it all. Kept in memory only, never saved to disk.
 - **Emoji (Super+.)**: opens the launcher straight on emoji — click to copy, type `:name` to search.

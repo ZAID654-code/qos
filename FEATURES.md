@@ -1,4 +1,4 @@
-# QOS Beta 1.36 — 152 features
+# QOS Beta 1.37 — 155 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -181,3 +181,8 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 150. QOS Drop sends and receives text and links
 151. What's new after every update
 152. QOS Drop shortcut (Super+Shift+D)
+
+## New in 1.37
+153. Living wallpaper that follows the weather
+154. Screen Time
+155. Spaces (Work, Study, Gaming, Chill, your own)

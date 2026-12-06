@@ -56,6 +56,7 @@ export default class QosMotion extends Extension {
         this._inj = new InjectionManager();
         this._ids = [];
         this._conf = readConf();
+        GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { try { this._living(); } catch (e) { logError(e, 'QOS living wallpaper'); } return GLib.SOURCE_REMOVE; });
         guard('speed', () => this._applySpeed());
         guard('menus', () => this._menus());
         guard('toggles', () => this._toggles());
@@ -872,7 +873,42 @@ export default class QosMotion extends Extension {
         this._ids.push([Main.layoutManager, Main.layoutManager.connect('monitors-changed', () => GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { hook(); return GLib.SOURCE_REMOVE; }))]);
     }
 
+    // Living wallpaper: the desktop sky follows the real weather (QOS Settings › Appearance). Off unless you turn it on.
+    _living() {
+        const path = GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'living.json']);
+        const kindNow = () => {
+            try {
+                const w = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_cache_dir(), 'qos-weather.json']))[1]));
+                const c = +(w.current_condition?.[0]?.weatherCode ?? 113), hr = new Date().getHours(), night = hr < 6 || hr >= 18;
+                return [200, 386, 389, 392, 395].includes(c) ? 'storm' : [179, 227, 230, 323, 326, 329, 332, 335, 338, 350, 368, 371, 374, 377].includes(c) ? 'snow'
+                    : c >= 176 && ![248, 260].includes(c) ? 'rain' : [143, 248, 260].includes(c) ? 'fog' : [116, 119, 122].includes(c) ? (night ? 'cloud-night' : 'cloud') : (night ? 'clear-night' : 'clear-day');
+            } catch (_e) { return new Date().getHours() >= 18 || new Date().getHours() < 6 ? 'clear-night' : 'clear-day'; }
+        };
+        const clear = () => { for (const a of this._skies ?? []) a.destroy(); this._skies = []; };
+        const build = () => {
+            clear();
+            let on = false;
+            try { on = !!JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])).on; } catch (_e) {}
+            if (!on) return;
+            const kind = kindNow();
+            for (const m of Main.layoutManager.monitors) {
+                const sky = new RainSky({x: m.x, y: m.y, width: m.width, height: m.height}, kind);
+                Main.layoutManager._backgroundGroup.add_child(sky); this._skies.push(sky);
+                sky.opacity = 0; sky.ease({opacity: 255, duration: 900, mode: Clutter.AnimationMode.EASE_OUT_QUAD});
+            }
+            this._skyKind = kind;
+        };
+        this._livMon = Gio.File.new_for_path(path).monitor_file(Gio.FileMonitorFlags.NONE, null);
+        this._livMon.connect('changed', () => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 300, () => { build(); return GLib.SOURCE_REMOVE; }));
+        this._livMonId = Main.layoutManager.connect('monitors-changed', build);
+        this._livTick = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 600, () => { if ((this._skies ?? []).length && kindNow() !== this._skyKind) build(); return GLib.SOURCE_CONTINUE; });
+        build(); this._livClear = clear;
+    }
+
     disable() {
+        this._livClear?.(); this._livMon?.cancel(); this._livMon = null;
+        if (this._livMonId) Main.layoutManager.disconnect(this._livMonId); this._livMonId = 0;
+        if (this._livTick) GLib.source_remove(this._livTick); this._livTick = 0;
         this._chargeCapsule?.destroy(); this._chargeCapsule = null;
         this._uncap?.(); this._uncap = null;
         if (this._perfInd) { this._perfInd.quickSettingsItems.forEach(i => i.destroy()); this._perfInd.destroy(); this._perfInd = null; }

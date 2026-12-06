@@ -5,6 +5,7 @@ import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Gio from 'gi://Gio';
 import St from 'gi://St';
+import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import * as Background from 'resource:///org/gnome/shell/ui/background.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -32,6 +33,7 @@ export default class QosExtension extends Extension {
         try { this._dndPill(); } catch (e) { logError(e, 'QOS focus pill'); }
         try { this._shortClock(); } catch (e) { logError(e, 'QOS clock'); }
         try { this._weatherPill(); } catch (e) { logError(e, 'QOS weather pill'); }
+        try { this._screenTime(); } catch (e) { logError(e, 'QOS screen time'); }
         // the reference bar shows no keyboard-layout label and no bell next to the clock
         for (const a of [Main.panel.statusArea.keyboard?.container, Main.panel.statusArea.dateMenu?._indicator])
             if (a) { a.hide(); (this._hidden ??= []).push(a); }
@@ -83,6 +85,33 @@ export default class QosExtension extends Extension {
         const right = Main.panel._rightBox;
         right.insert_child_at_index(pill, 0);
         sync(false);
+    }
+
+    // Screen time: every minute you are active, the app in front gets one minute (QOS Settings › Screen Time shows it).
+    // Only app names and minutes, kept on this PC (~/.local/share/qos/screentime.json, last 30 days).
+    _screenTime() {
+        const path = GLib.build_filenamev([GLib.get_user_data_dir(), 'qos', 'screentime.json']);
+        let data = {};
+        try { data = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(path)[1])); } catch (_e) {}
+        let dirty = 0;
+        this._stSave = () => {
+            const keep = Object.keys(data).sort().slice(-30), out = {};
+            for (const k of keep) out[k] = data[k];
+            data = out;
+            try { GLib.mkdir_with_parents(GLib.path_get_dirname(path), 0o755); GLib.file_set_contents(path, JSON.stringify(data)); } catch (e) { logError(e); }
+            dirty = 0;
+        };
+        const idle = global.backend.get_core_idle_monitor();
+        this._stTick = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
+            if (Main.screenShield?.locked || idle.get_idletime() > 120000) return GLib.SOURCE_CONTINUE;
+            const app = Shell.WindowTracker.get_default().focus_app;
+            const id = app ? app.get_id().replace(/\.desktop$/, '') : '(desktop)';
+            const day = GLib.DateTime.new_now_local().format('%Y-%m-%d');
+            const d = data[day] ??= {apps: {}, total: 0, first: GLib.DateTime.new_now_local().format('%H:%M')};
+            d.apps[id] = (d.apps[id] ?? 0) + 1; d.total++; d.last = GLib.DateTime.new_now_local().format('%H:%M');
+            if (++dirty >= 5) this._stSave();
+            return GLib.SOURCE_CONTINUE;
+        });
     }
 
     // weather in the bar: "☁ 6°" from the shared weather file (refreshed every 30 min); click opens Weather
@@ -239,6 +268,7 @@ export default class QosExtension extends Extension {
         this._activity?.destroy(); this._activity = null;
         for (const a of this._hidden ?? []) a.show(); this._hidden = null;
         this._wxMon?.cancel(); this._wxMon = null; this._wx?.destroy(); this._wx = null;
+        if (this._stTick) { GLib.source_remove(this._stTick); this._stTick = 0; this._stSave?.(); }
         if (this._clockId) { this._clockWc.disconnect(this._clockId); this._clockId = 0; Main.panel.statusArea.dateMenu?._clockDisplay && (Main.panel.statusArea.dateMenu._clockDisplay.text = this._clockWc.clock); }
         if (this._dndId) { this._dndSettings.disconnect(this._dndId); this._dndId = 0; }
         this._dnd?.destroy(); this._dnd = null; this._dndSettings = null;

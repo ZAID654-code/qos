@@ -102,6 +102,9 @@ navigation-split-view > .sidebar-pane, navigation-split-view > .content-pane { b
 .qs-pane toolbarview > .top-bar headerbar, .qs-pane headerbar { background: none; box-shadow: none; }
 .st-bar { border-radius: 999px; background: alpha(currentColor, 0.08); }
 .lay-dot { background: rgba(255,255,255,0.85); border-radius: 2px; }
+.st-big { font-size: 40px; font-weight: 800; }
+.space-card { border-radius: 18px; padding: 14px; min-height: 96px; background: alpha(currentColor, 0.05); }
+.space-card.on { background: alpha(@accent_bg_color, 0.18); box-shadow: inset 0 0 0 2px @accent_bg_color; }
 .keycap { font-family: monospace; font-weight: 700; padding: 3px 10px; border-radius: 8px; background: alpha(currentColor, 0.08); border: 1px solid alpha(currentColor, 0.15); }
 .hero-cap { color: alpha(white, 0.75); font-size: 8.5pt; font-weight: 800; letter-spacing: 1px; text-shadow: 0 1px 6px alpha(black, 0.4); }
 .hero-name { color: white; font-size: 26pt; font-weight: 800; text-shadow: 0 2px 12px alpha(black, 0.45); }
@@ -398,7 +401,8 @@ KEYWORDS = {'themes': 'colour color wallpaper look style violet halo silk', 'app
             'keys': 'keyboard shortcuts hotkeys', 'index': 'search files index locations find launcher spotlight', 'updates': 'update upgrade clean doctor check', 'about': 'system info version computer about update', 'accounts': 'user users account name picture avatar password',
             'privacy': 'privacy security screen lock location camera microphone history', 'mouse': 'mouse touchpad trackpad scroll speed tap',
             'printers': 'printer print scanner', 'access': 'accessibility large text contrast zoom animations screen reader',
-            'lang': 'language region formats input keyboard layout', 'datetime': 'date time clock timezone 24 hour seconds', 'phone': 'phone android connect kde gsconnect sms',
+            'lang': 'language region formats input keyboard layout', 'datetime': 'date time clock timezone 24 hour seconds', 'phone': 'phone android connect kde gsconnect sms', 'screentime': 'screen time usage hours apps today week',
+            'spaces': 'spaces modes work study gaming focus profiles',
             'appearance': 'dark light mode accent background wallpaper themes taskbar lock screen effects blur',
             'network': 'wifi internet ip qr', 'display': 'displays brightness night light screen text size scale', 'keys': 'keyboard shortcuts hotkeys'}
 
@@ -435,6 +439,7 @@ class Win(Adw.ApplicationWindow):
                 ('display', 'Displays', 'video-display-symbolic'), ('sound', 'Sound', 'audio-speakers-symbolic'),
                 ('power', 'Power', 'battery-good-symbolic'), ('appearance', 'Appearance', 'preferences-desktop-appearance-symbolic'),
                 ('apps', 'Apps', 'view-app-grid-symbolic'), ('notifications', 'Notifications', 'preferences-system-notifications-symbolic'),
+                ('screentime', 'Screen Time', 'qos-timer-symbolic'), ('spaces', 'Spaces', 'view-grid-symbolic'),
                 ('index', 'Index', 'system-search-symbolic'), ('accounts', 'Accounts', 'system-users-symbolic'),
                 ('privacy', 'Privacy & Security', 'security-high-symbolic'), ('keys', 'Keyboard', 'input-keyboard-symbolic'),
                 ('mouse', 'Mouse & Touchpad', 'input-mouse-symbolic'), ('printers', 'Printers', 'printer-symbolic'),
@@ -517,7 +522,8 @@ class Win(Adw.ApplicationWindow):
                  'accounts': self.accounts_page, 'privacy': self.privacy_page, 'mouse': self.mouse_page, 'printers': self.printers_page,
                  'access': self.access_page, 'lang': self.lang_page, 'datetime': self.datetime_page,
                  'storage': self.storage_page, 'backup': self.backup_page, 'startup': self.startup_page,
-                 'webapps': self.webapps_page, 'winapps': self.winapps_page, 'phone': self.phone_page, 'fonts': self.fonts_page}[key]
+                 'webapps': self.webapps_page, 'winapps': self.winapps_page, 'phone': self.phone_page, 'fonts': self.fonts_page,
+                 'screentime': self.screentime_page, 'spaces': self.spaces_page}[key]
         if getattr(self, '_inner', None): return
         self._current = key
         self.nav.replace([build()])
@@ -911,6 +917,112 @@ class Win(Adw.ApplicationWindow):
             ac.connect('notify::selected', lambda c, _p: iface.set_string('font-antialiasing', av[c.get_selected()])); g2.add(ac)
         page.add(g2)
         return self.page_wrap('Fonts', page, None)
+
+    # ---- screen time
+    def screentime_page(self):
+        page = Adw.PreferencesPage()
+        try: data = json.load(open(os.path.join(GLib.get_user_data_dir(), 'qos', 'screentime.json')))
+        except Exception: data = {}
+        today = time.strftime('%Y-%m-%d'); d = data.get(today, {'apps': {}, 'total': 0})
+        def hm(m): return f'{m // 60} h {m % 60} min' if m >= 60 else f'{m} min'
+        g = Adw.PreferencesGroup()
+        top = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
+        top.append(Gtk.Label(label='Today', xalign=0, css_classes=['dim-label']))
+        top.append(Gtk.Label(label=hm(d.get('total', 0)), xalign=0, css_classes=['st-big']))
+        days = [(time.strftime('%Y-%m-%d', time.localtime(time.time() - 86400 * i)), time.strftime('%a', time.localtime(time.time() - 86400 * i))) for i in range(6, -1, -1)]
+        vals = [data.get(k, {}).get('total', 0) for k, _n in days]
+        week = sum(vals); avg = week // 7
+        top.append(Gtk.Label(label=f'Daily average {hm(avg)} · first used {d.get("first", "–")} · last {d.get("last", "–")}', xalign=0, css_classes=['dim-label', 'caption']))
+        chart = Gtk.DrawingArea(content_height=150, hexpand=True, margin_top=10)
+        def draw(_a, cr, W, H):
+            mx = max(vals + [60]); bw = W / 7
+            fg = chart.get_color()
+            for i, ((_k, name), v) in enumerate(zip(days, vals)):
+                h = (H - 22) * v / mx; x = i * bw + bw * 0.22; w = bw * 0.56
+                cr.set_source_rgba(0.17, 0.49, 1.0, 1 if i == 6 else 0.45)
+                r = min(8, w / 2); y = H - 18 - h
+                if h > 1:
+                    cr.new_sub_path(); cr.arc(x + w - r, y + r, r, -1.5708, 0); cr.line_to(x + w, H - 18); cr.line_to(x, H - 18); cr.arc(x + r, y + r, r, 3.1416, 4.7124); cr.close_path(); cr.fill()
+                cr.set_source_rgba(fg.red, fg.green, fg.blue, 0.6); cr.set_font_size(11); e = cr.text_extents(name)
+                cr.move_to(i * bw + bw / 2 - e.width / 2, H - 3); cr.show_text(name)
+            if avg:
+                y = H - 18 - (H - 22) * avg / mx; cr.set_source_rgba(0.18, 0.70, 0.43, 0.9); cr.set_dash([4, 4]); cr.set_line_width(1.5)
+                cr.move_to(0, y); cr.line_to(W, y); cr.stroke()
+        chart.set_draw_func(draw); top.append(chart); g.add(top); page.add(g)
+        ga = Adw.PreferencesGroup(title='Most used today')
+        apps = sorted(d.get('apps', {}).items(), key=lambda kv: -kv[1])[:10]
+        if not apps: ga.add(Adw.ActionRow(title='Nothing yet', subtitle='Use your PC for a few minutes and it shows up here'))
+        top_m = apps[0][1] if apps else 1
+        for aid, m in apps:
+            info = None
+            try: info = Gio.DesktopAppInfo.new(aid + '.desktop')
+            except TypeError: info = None
+            r = Adw.ActionRow(title=info.get_display_name() if info else ('Desktop' if aid == '(desktop)' else aid), subtitle=hm(m))
+            r.add_prefix(Gtk.Image(gicon=info.get_icon(), pixel_size=28) if info and info.get_icon() else Gtk.Image(icon_name='application-x-executable-symbolic', pixel_size=28))
+            lb = Gtk.LevelBar(min_value=0, max_value=1, value=m / top_m, valign=Gtk.Align.CENTER, width_request=160); lb.remove_offset_value('low'); lb.remove_offset_value('high')
+            r.add_suffix(lb); ga.add(r)
+        page.add(ga)
+        gn = Adw.PreferencesGroup(); gn.add(Adw.ActionRow(title='Private', subtitle='Only app names and minutes are counted, kept on this PC for 30 days. Idle time and the lock screen are not counted.'))
+        page.add(gn)
+        return self.page_wrap('Screen Time', page, None)
+
+    # ---- spaces
+    def spaces_page(self):
+        page = Adw.PreferencesPage(); sp_path = os.path.join(HOME, '.config/qos/spaces.json')
+        subprocess.run(['qos-space', '--init'], capture_output=True)
+        try: spaces = json.load(open(sp_path))
+        except Exception: spaces = []
+        def save(): os.makedirs(os.path.dirname(sp_path), exist_ok=True); json.dump(spaces, open(sp_path, 'w'), indent=1)
+        g = Adw.PreferencesGroup(description='A space switches your whole PC into a mode in one tap: opens its apps, sets Do not Disturb, light or dark, volume, wallpaper. '
+                                             'Type its name in the launcher too (e.g. "work").')
+        try: cur = open(os.path.join(HOME, '.config/qos/space')).read().strip()
+        except OSError: cur = ''
+        fb = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=4, min_children_per_line=2, column_spacing=10, row_spacing=10, homogeneous=True)
+        ICON = {'briefcase': 'x-office-document-symbolic', 'study': 'accessories-dictionary-symbolic', 'game': 'input-gaming-symbolic', 'music': 'audio-x-generic-symbolic'}
+        for sp in spaces:
+            b = Gtk.Button(css_classes=['space-card'] + (['on'] if sp['name'] == cur else []))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            v.append(Gtk.Image(icon_name=ICON.get(sp.get('icon'), 'view-grid-symbolic'), pixel_size=28, halign=Gtk.Align.START))
+            v.append(Gtk.Label(label=sp['name'], xalign=0, css_classes=['title-4']))
+            v.append(Gtk.Label(label=f"{len(sp.get('apps', []))} apps" + (' · Do not Disturb' if sp.get('dnd') else ''), xalign=0, css_classes=['caption']))
+            b.set_child(v)
+            b.connect('clicked', lambda _b, n=sp['name']: (run_bg('qos-space', n), self.toast_msg(f'{n} space on'), GLib.timeout_add(400, lambda: (self.goto('spaces'), False)[1])))
+            fb.append(b)
+        g.add(fb); page.add(g)
+        apps = sorted((a for a in Gio.AppInfo.get_all() if a.should_show() and isinstance(a, Gio.DesktopAppInfo)), key=lambda a: a.get_display_name().lower())
+        for sp in spaces:
+            e = Adw.ExpanderRow(title=f"Edit {sp['name']}", subtitle='Apps, Do not Disturb, look, volume'); ge = Adw.PreferencesGroup(); ge.add(e)
+            for title, key in (('Do not Disturb', 'dnd'), ('Performance mode', 'performance')):
+                r = Adw.SwitchRow(title=title, active=bool(sp.get(key)))
+                r.connect('notify::active', lambda w, _p, sp=sp, k=key: (sp.__setitem__(k, w.get_active()), save())); e.add_row(r)
+            sc = Adw.ComboRow(title='Look', model=Gtk.StringList.new(['Keep as is', 'Light', 'Dark'])); vals = ['', 'default', 'prefer-dark']
+            sc.set_selected(vals.index(sp.get('scheme', '')) if sp.get('scheme', '') in vals else 0)
+            sc.connect('notify::selected', lambda c, _p, sp=sp: (sp.__setitem__('scheme', vals[c.get_selected()]), save())); e.add_row(sc)
+            vol = Adw.SpinRow.new_with_range(-1, 100, 5); vol.set_title('Volume'); vol.set_subtitle('-1 keeps it as is'); vol.set_value(-1 if sp.get('volume') is None else sp['volume'])
+            vol.connect('notify::value', lambda r, _p, sp=sp: (sp.__setitem__('volume', None if r.get_value() < 0 else int(r.get_value())), save())); e.add_row(vol)
+            def nm(a):
+                try: return Gio.DesktopAppInfo.new(a + '.desktop').get_display_name()
+                except (TypeError, AttributeError): return a
+            names = ', '.join(nm(a) for a in sp.get('apps', [])) or 'None'
+            ar = Adw.ActionRow(title='Apps it opens', subtitle=names, activatable=True); ar.add_suffix(Gtk.Image(icon_name='list-add-symbolic'))
+            def pick(_r, sp=sp, ar=ar):
+                dd = Gtk.DropDown.new_from_strings([a.get_display_name() for a in apps]); dlg = Adw.AlertDialog(heading=f"Add an app to {sp['name']}")
+                dlg.set_extra_child(dd); dlg.add_response('clear', 'Remove all'); dlg.add_response('cancel', 'Cancel'); dlg.add_response('add', 'Add')
+                dlg.set_response_appearance('add', Adw.ResponseAppearance.SUGGESTED); dlg.set_response_appearance('clear', Adw.ResponseAppearance.DESTRUCTIVE)
+                def resp(_d, r):
+                    if r == 'add': sp.setdefault('apps', []).append(apps[dd.get_selected()].get_id().removesuffix('.desktop'))
+                    elif r == 'clear': sp['apps'] = []
+                    else: return
+                    save(); ar.set_subtitle(', '.join(nm(a) for a in sp['apps']) or 'None')
+                dlg.connect('response', resp); dlg.present(self)
+            ar.connect('activated', pick); e.add_row(ar)
+            rm = Adw.ActionRow(title='Delete this space', activatable=True); rm.add_css_class('error')
+            rm.connect('activated', lambda *_a, sp=sp: (spaces.remove(sp), save(), self.goto('spaces'))); e.add_row(rm)
+            page.add(ge)
+        gn = Adw.PreferencesGroup(); nr = Adw.EntryRow(title='New space name', show_apply_button=True)
+        nr.connect('apply', lambda r: r.get_text().strip() and (spaces.append({'name': r.get_text().strip(), 'icon': '', 'apps': [], 'dnd': False, 'scheme': '', 'volume': None, 'wallpaper': ''}), save(), self.goto('spaces')))
+        gn.add(nr); page.add(gn)
+        return self.page_wrap('Spaces', page, None)
 
     def accounts_page(self):
         page = Adw.PreferencesPage(); g = Adw.PreferencesGroup()
@@ -1570,6 +1682,13 @@ class Win(Adw.ApplicationWindow):
             g4.add(fl); page.add(g4)
 
         ga = Adw.PreferencesGroup(title='Automatic')
+        lv = Adw.SwitchRow(title='Living wallpaper', subtitle='Your desktop sky follows the real weather: rain, storms, snow, stars, clouds')
+        lv.add_prefix(Gtk.Image(icon_name='weather-showers-symbolic'))
+        lp_ = os.path.join(HOME, '.config/qos/living.json')
+        try: lv.set_active(bool(json.load(open(lp_)).get('on')))
+        except Exception: pass
+        lv.connect('notify::active', lambda r, _p: (os.makedirs(os.path.dirname(lp_), exist_ok=True), json.dump({'on': r.get_active()}, open(lp_, 'w'))))
+        ga.add(lv)
         auto_switch(ga, 'Auto dark mode', 'Light by day, dark after sunset (follows your sunrise and sunset)', 'autoDark', 'weather-clear-night-symbolic')
         modes = ['off', 'daily', 'slideshow']
         wc = Adw.ComboRow(title='Change the wallpaper', subtitle='Photo of the day is a new photo every morning',

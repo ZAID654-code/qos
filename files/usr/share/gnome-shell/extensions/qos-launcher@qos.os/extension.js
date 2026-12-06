@@ -356,6 +356,17 @@ class Launcher {
             });
             if (hist.length) row('edit-clear-all-symbolic', 'Clear clipboard history', '', () => { this._clipHist = []; this._update?.(); this.close(); });
         }
+        // spaces: "work", "space gaming" → switch the whole PC into that mode
+        try {
+            const sp = JSON.parse(new TextDecoder().decode(GLib.file_get_contents(GLib.build_filenamev([GLib.get_user_config_dir(), 'qos', 'spaces.json']))[1]));
+            const q = low.replace(/^space\s+/, '');
+            for (const x of sp) {
+                if (q.length >= 3 && x.name.toLowerCase().startsWith(q) || (low.startsWith('space') && !q.trim()) )
+                    row('view-grid-symbolic', `${x.name} space`, `${(x.apps ?? []).length} apps${x.dnd ? ' · Do not Disturb' : ''} — switch now`, () => {
+                        this.close(); try { Gio.Subprocess.new(['qos-space', x.name], Gio.SubprocessFlags.NONE); } catch (e) { logError(e); }
+                    }, true);
+            }
+        } catch (_e) {}
         // emoji picker: ":" alone shows popular emoji (Super+.)
         if (raw === ':') {
             answered = true;
