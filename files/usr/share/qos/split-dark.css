@@ -18,3 +18,15 @@
 .qs-cards > row:hover { box-shadow: 0 10px 26px rgba(0,0,0,0.35), 0 0 0 1px rgba(255,255,255,0.10); }
 .qs-dock { background: rgba(30,34,44,0.62); box-shadow: 0 14px 36px rgba(0,0,0,0.4), inset 0 1px rgba(255,255,255,0.08); }
 .qs-pane searchentry, entry.search { background: rgba(255,255,255,0.06); }
+/* 2.2 Sky look, at night: a deep night sky behind the glass */
+window.qos-split, window.qos-split.csd {
+  background-image: radial-gradient(circle at 85% 8%, rgba(190, 205, 255, 0.28), rgba(190, 205, 255, 0) 40%), linear-gradient(170deg, #0f1a3d 0%, #1d2f6b 55%, #33509a 100%); }
+.qs-pane { background-color: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.qs-card, .qs-cards > row, .qs-pane .boxed-list > row { background-color: rgba(255, 255, 255, 0.10); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.qs-cards > row:hover, .qs-pane .boxed-list > row:hover { background-color: rgba(255, 255, 255, 0.16); }
+.qos-split windowcontrols, .qs-pane windowcontrols, .qs-tools, .qs-group, .qs-winbtns, .qs-pill { background-color: rgba(255, 255, 255, 0.12); }
+.qs-pill.blue label, .qs-pane .suggested-action label, .qs-tools button:checked label, .qs-tools button:checked image { color: #1d2f6b; }
+.qs-pane switch:checked slider { background: #1d2f6b; }
+window.qos-split { --popover-bg-color: #1d2f6b; --card-bg-color: rgba(255, 255, 255, 0.10); }
+.qos-split list.boxed-list > row, .qos-split .card, .qos-split preferencesgroup row { background-color: rgba(255, 255, 255, 0.10); }
+.qos-split popover contents, .qos-split popover arrow { background-color: #1d2f6b; }

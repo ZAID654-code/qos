@@ -118,3 +118,63 @@ levelbar.qs-usage trough { min-height: 8px; border-radius: 99px; background: alp
 levelbar.qs-usage block.filled { border-radius: 99px; background-image: linear-gradient(90deg, shade(@accent_bg_color, 1.12), mix(@accent_bg_color, #6a5cff, 0.35)); }
 levelbar.qs-usage.warn block.filled { background-image: linear-gradient(90deg, #ffc15c, #ff8a3d); }
 levelbar.qs-usage.crit block.filled { background-image: linear-gradient(90deg, #ff9a5c, #ff4f6d); }
+
+/* ── 2.2 "Sky" look: every QOS app sits on a sky like QOS Weather — one gradient behind both panes, frosted glass panes and cards, white type ── */
+@define-color qs_pane rgba(255, 255, 255, 0.13);
+@define-color qs_card rgba(255, 255, 255, 0.17);
+@define-color qs_line rgba(255, 255, 255, 0.20);
+window.qos-split, window.qos-split.csd { border-radius: 26px;
+  background-image: radial-gradient(circle at 85% 8%, rgba(255, 246, 214, 0.55), rgba(255, 246, 214, 0) 42%), linear-gradient(170deg, #3f74e6 0%, #5b8ff0 45%, #9cc0f7 100%);
+  box-shadow: 0 24px 60px rgba(10, 20, 50, 0.38), 0 0 0 1px rgba(255, 255, 255, 0.10); }
+window.qos-split.maximized { border-radius: 0; }
+.qs-root { padding: 10px; }
+.qs-pane { background-color: rgba(255, 255, 255, 0.12); background-image: none; border-radius: 22px; color: white;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22), 0 8px 24px rgba(10, 20, 60, 0.10); }
+.qs-pane label, .qs-pane image, .qs-pane .title, .qs-pane .subtitle { color: white; }
+.qs-pane .dim-label, .qs-pane .subtitle, .qs-sec, .qs-desc, .qs-pane .caption { color: rgba(255, 255, 255, 0.72); opacity: 1; }
+.qs-pane headerbar, .qs-pane headerbar label, .qs-pane headerbar image { color: white; }
+.qs-pane windowcontrols button image, .qs-winbtns button image, .qs-tools button image, .qs-pane headerbar button.circular image, .qs-pane headerbar button.flat image,
+.qs-dock button label, .qs-dock button image { color: white; -gtk-icon-shadow: none; }
+.qos-split windowcontrols, .qs-pane windowcontrols, .qs-tools, .qs-group, .qs-winbtns { background-color: rgba(255, 255, 255, 0.20); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.qs-tools button:hover, .qs-dock button:hover { background: rgba(255, 255, 255, 0.18); }
+.qs-tools button label { color: white; }
+.qs-tools button:checked, .qs-tools button.on { background-image: none; background-color: white; box-shadow: 0 3px 10px rgba(10, 20, 60, 0.18); }
+.qs-tools button:checked label, .qs-tools button:checked image, .qs-tools button.on image { color: #2b4fb8; }
+/* sidebar: glass rows, the picked one is a bright glass pill */
+.qs-nav row:hover { background: rgba(255, 255, 255, 0.12); }
+.qs-nav row:selected { background-image: none; background-color: rgba(255, 255, 255, 0.30); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35), 0 6px 16px rgba(10, 20, 60, 0.15); }
+.qs-nav row:selected label { color: white; font-weight: 700; }
+/* cards: frosted like the Weather cards */
+.qs-card, .qs-cards > row, .qs-pane .boxed-list > row, .qs-pane .boxed-list { background-color: rgba(255, 255, 255, 0.17); background-image: none; color: white;
+  border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24); }
+.qs-pane .boxed-list { background: none; box-shadow: none; }
+.qs-cards > row:hover, .qs-pane .boxed-list > row:hover { background-color: rgba(255, 255, 255, 0.24); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.30), 0 8px 20px rgba(10, 20, 60, 0.12); }
+.qs-cards > row:selected { background-color: rgba(255, 255, 255, 0.32); background-image: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), 0 8px 22px rgba(10, 20, 60, 0.15); }
+.qs-pill { background-color: rgba(255, 255, 255, 0.20); background-image: none; color: white; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.qs-pill.blue, .qs-pane .suggested-action { background-image: none; background-color: white; color: #2b4fb8; box-shadow: 0 6px 16px rgba(10, 20, 60, 0.20); }
+.qs-pill.blue label, .qs-pane .suggested-action label { color: #2b4fb8; }
+.qs-pane entry, .qs-pane searchentry, .qs-pane spinbutton { background-color: rgba(255, 255, 255, 0.18); color: white; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.qs-pane entry text, .qs-pane searchentry text { color: white; caret-color: white; }
+.qs-pane entry text placeholder, .qs-pane searchentry text placeholder { color: rgba(255, 255, 255, 0.6); }
+.qs-pane textview, .qs-pane textview text { background: none; color: white; caret-color: white; }
+.qs-pane switch { background-color: rgba(255, 255, 255, 0.25); background-image: none; }
+.qs-pane switch:checked { background-color: rgba(255, 255, 255, 0.95); }
+.qs-pane switch:checked slider { background: #3f74e6; }
+.qs-pane scale trough, .qs-pane levelbar trough, .qs-pane progressbar trough { background: rgba(255, 255, 255, 0.22); }
+.qs-pane scale highlight, .qs-pane progressbar progress, levelbar.qs-usage block.filled, .qf-drive block.filled { background-image: none; background-color: white; }
+.qs-pane scrollbar slider { background-color: rgba(255, 255, 255, 0.45); }
+.qs-pane separator { background: rgba(255, 255, 255, 0.18); }
+.qs-dock { background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+/* libadwaita colours inside QOS apps follow the sky (cards, lists, rows, popovers) */
+window.qos-split { --window-fg-color: white; --view-bg-color: transparent; --view-fg-color: white; --card-bg-color: rgba(255, 255, 255, 0.17); --card-fg-color: white;
+  --headerbar-fg-color: white; --headerbar-bg-color: transparent; --dialog-fg-color: white; --sidebar-fg-color: white; --sidebar-bg-color: transparent;
+  --popover-bg-color: #33509a; --popover-fg-color: white; --border-color: rgba(255, 255, 255, 0.22); --card-shade-color: rgba(10, 20, 60, 0.12); }
+.qos-split list.boxed-list, .qos-split .boxed-list { background-color: transparent; box-shadow: none; }
+.qos-split list.boxed-list > row, .qos-split .card, .qos-split preferencesgroup row { background-color: rgba(255, 255, 255, 0.17); color: white; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); }
+.qos-split list.boxed-list > row:first-child { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+.qos-split list.boxed-list > row:last-child { border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; }
+.qos-split list.boxed-list > row.activatable:hover, .qos-split preferencesgroup row.activatable:hover { background-color: rgba(255, 255, 255, 0.25); }
+.qos-split row label.subtitle, .qos-split row .subtitle { color: rgba(255, 255, 255, 0.72); }
+.qos-split popover label, .qos-split popover image { color: white; }
+.qos-split popover contents, .qos-split popover arrow { background-color: #33509a; }
+.qos-split preferencesgroup > box > label.heading, .qos-split preferencesgroup .heading { color: rgba(255, 255, 255, 0.85); }

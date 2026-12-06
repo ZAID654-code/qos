@@ -1,4 +1,4 @@
-# QOS Beta 2.1 — 208 features
+# QOS Beta 2.2 — 209 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -257,3 +257,6 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Drop background receiver ~40 MB
 - Fewer background helpers at login
 - Ctrl+Shift+Esc opens QOS Monitor
+
+## 2.2
+- Sky look for every QOS app (day and night)

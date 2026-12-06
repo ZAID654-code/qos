@@ -1,5 +1,11 @@
 # QOS changelog
 
+## 2.2 — Every app on the sky
+- New look for every QOS app, made like QOS Weather: one sky gradient behind the whole window (blue by day with a soft sun glow, a deep night sky in dark mode),
+  frosted glass panes and cards, white type, glass pills, and a bright glass highlight for what you picked.
+- Settings, Notes, Music, Files, Gallery, Clock, Calendar, Monitor, Recorder and Drop all use it; lists, settings rows, search boxes, switches, sliders and menus follow the sky too.
+- QOS Weather and Calculator keep their own looks.
+
 ## 2.1 — Two new apps, and lighter
 - **New app: QOS Monitor** (Ctrl+Shift+Esc). What's using your processor and memory, grouped by app with their real icons, live graphs, a plain-English tip when something hogs the PC, and End for frozen apps. Reads the system directly — no extra libraries, very light.
 - **New app: QOS Recorder.** Voice memos with one big button (or Space), a live waveform, and small Opus files in Music › Recordings. Play, rename, send with QOS Drop, show in Files, delete.
