@@ -1,5 +1,12 @@
 # QOS changelog
 
+## 1.35 — QOS Drop (AirDrop for QOS)
+- **New app: QOS Drop.** Nearby devices appear on a pulsing radar around your picture. Drop files in (or press Choose files, or right-click › Send with QOS Drop in QOS Files and GNOME Files), tap a device, they tap **Accept** — done. Progress bar, sound, notification with **Show** to open the folder.
+- **Works with everything**: other QOS PCs find each other by themselves; **iPhone, Android, Windows and Mac** work through the free **LocalSend** app (same open protocol), both ways.
+- **Encrypted** (HTTPS with a key made on your PC), nothing goes through the internet.
+- **Always ready to receive** in the background; closing the window keeps it receiving. Choose who can send you files: Everyone nearby, Only my devices, or Nobody. Your own devices can be accepted automatically. Pick where files are saved (Downloads by default).
+- If the firewall is on, QOS opens QOS Drop's port for you.
+
 ## 1.34 — truly QOS + the best of Zorin OS
 - **Every QOS app is named QOS**: QOS Notes, QOS Music, QOS Files, QOS Gallery, QOS Clock, QOS Calculator, QOS Weather, QOS Search, QOS Settings (launcher, taskbar, window titles). Searching "notes" or "files" still finds them.
 - **Desktop layouts** (QOS Settings › Appearance): QOS, Windows 11 (full-width, apps in the middle), Classic, Dock (floating, centred) and Top bar — one click.

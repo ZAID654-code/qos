@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Drop
+GenericName=AirDrop
+Comment=Send files to nearby PCs and phones
+Exec=qos-drop %F
+Icon=qos-drop
+Terminal=false
+Categories=Network;FileTransfer;Utility;
+Keywords=airdrop;drop;share;send;nearby;localsend;transfer;phone;
+StartupWMClass=os.qos.Drop

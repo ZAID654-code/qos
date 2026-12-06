@@ -1,0 +1,542 @@
+#!/usr/bin/python3
+"""QOS Drop (c) 2026 Zaid. AirDrop for QOS: nearby devices appear on a radar, tap one to send files, they tap Accept.
+Speaks the open LocalSend protocol (v2), so it also works with iPhone, Android, Windows and Mac via the free LocalSend app.
+Receives in the background; files land in Downloads."""
+import gi, os, sys, json, ssl, time, socket, struct, secrets, hashlib, shutil, threading, subprocess
+import http.server, http.client, socketserver, urllib.request, urllib.parse, urllib.error
+gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")
+from gi.repository import Gtk, Adw, Gio, GLib, Gdk, Pango
+
+
+def qos_winbuttons(win):
+    """Window buttons as one white pill (− ❐ ✕), same in every QOS app."""
+    box = Gtk.Box(spacing=0, css_classes=['qs-tools', 'qs-winbtns'], valign=Gtk.Align.CENTER)
+    for icon, tip, fn in (('window-minimize-symbolic', 'Minimize', lambda *_: win.minimize()),
+                          ('window-restore-symbolic', 'Maximize', lambda *_: win.unmaximize() if win.is_maximized() else win.maximize()),
+                          ('window-close-symbolic', 'Close', lambda *_: win.close())):
+        b = Gtk.Button(icon_name=icon, tooltip_text=tip); b.connect('clicked', fn); box.append(b)
+    return box
+
+
+def qos_split_style(display):
+    """QOS split-window look: split.css always, split-dark.css on top while the system is dark."""
+    if not os.path.exists('/usr/share/qos/split.css'): return
+    base = Gtk.CssProvider(); base.load_from_path('/usr/share/qos/split.css')
+    Gtk.StyleContext.add_provider_for_display(display, base, 790)
+    dark = Gtk.CssProvider()
+    if os.path.exists('/usr/share/qos/split-dark.css'): dark.load_from_path('/usr/share/qos/split-dark.css')
+    sm = Adw.StyleManager.get_default(); on = [False]
+    def upd(*_):
+        want = sm.get_dark()
+        if want and not on[0]: Gtk.StyleContext.add_provider_for_display(display, dark, 795)
+        elif not want and on[0]: Gtk.StyleContext.remove_provider_for_display(display, dark)
+        on[0] = want
+    sm.connect('notify::dark', upd); upd()
+
+
+APP_ID = 'os.qos.Drop'
+PORT = 53317
+MCAST = '224.0.0.167'
+CONF = os.path.join(GLib.get_user_config_dir(), 'qos', 'drop')
+SETTINGS = os.path.join(CONF, 'settings.json')
+
+CSS = '''
+.qd-title { font-size: 22px; font-weight: 700; }
+.qd-radar { background: radial-gradient(circle at 50% 50%, alpha(@accent_bg_color,0.10), transparent 70%); border-radius: 22px; }
+.qd-dev { border-radius: 22px; padding: 10px; transition: background 160ms ease; }
+.qd-dev:hover { background: alpha(@window_fg_color, 0.06); }
+.qd-bubble { min-width: 74px; min-height: 74px; border-radius: 999px; background: linear-gradient(135deg, #5a9bff, #2b6fe8); color: white;
+  box-shadow: 0 8px 22px rgba(43,124,255,0.35); }
+.qd-bubble.phone { background: linear-gradient(135deg, #46cf87, #1f9c5b); box-shadow: 0 8px 22px rgba(47,179,110,0.35); }
+.qd-bubble.web { background: linear-gradient(135deg, #b48cff, #7b4be0); }
+.qd-me { min-width: 92px; min-height: 92px; border-radius: 999px; background: linear-gradient(135deg, #ffffff, #e8eefb); box-shadow: 0 10px 30px rgba(0,0,0,0.18); }
+.qd-name { font-weight: 600; font-size: 14px; }
+.qd-sub { opacity: 0.6; font-size: 12px; }
+.qd-drop { border: 2px dashed alpha(@accent_bg_color, 0.45); border-radius: 22px; padding: 14px; background: alpha(@accent_bg_color, 0.05); }
+.qd-drop.hover { background: alpha(@accent_bg_color, 0.16); border-color: @accent_bg_color; }
+.qd-pill { border-radius: 999px; padding: 4px 12px; background: alpha(@window_fg_color, 0.07); font-size: 13px; }
+.qd-ask { background: rgba(18, 26, 44, 0.96); border-radius: 26px; color: white; }
+.qd-ask label { color: white; }
+'''
+
+
+def load_settings():
+    d = {'name': GLib.get_real_name() if GLib.get_real_name() not in ('', 'Unknown') else GLib.get_host_name(), 'receive': 'everyone',
+         'folder': GLib.get_user_special_dir(GLib.UserDirectory.DIRECTORY_DOWNLOAD) or os.path.expanduser('~/Downloads'), 'autoAccept': False}
+    try: d.update(json.load(open(SETTINGS)))
+    except Exception: pass
+    return d
+
+
+def save_settings(d):
+    os.makedirs(CONF, exist_ok=True); json.dump(d, open(SETTINGS, 'w'), indent=1)
+
+
+def ensure_cert():
+    """LocalSend talks HTTPS with a self-made certificate; the device 'fingerprint' is the certificate's SHA-256."""
+    os.makedirs(CONF, exist_ok=True)
+    crt, key = os.path.join(CONF, 'cert.pem'), os.path.join(CONF, 'key.pem')
+    if not (os.path.exists(crt) and os.path.exists(key)):
+        try:
+            subprocess.run(['openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-keyout', key, '-out', crt, '-days', '3650',
+                            '-subj', '/CN=QOS Drop'], capture_output=True, timeout=30)
+            os.chmod(key, 0o600)
+        except (OSError, subprocess.SubprocessError): pass
+    try:
+        der = ssl.PEM_cert_to_DER_cert(open(crt).read())
+        return crt, key, hashlib.sha256(der).hexdigest().upper()
+    except (OSError, ValueError):   # no openssl: plain HTTP (LocalSend allows it), random fingerprint kept per PC
+        fp = os.path.join(CONF, 'fingerprint')
+        if not os.path.exists(fp): open(fp, 'w').write(secrets.token_hex(32).upper())
+        return None, None, open(fp).read().strip()
+
+
+def human(n):
+    for u in ('B', 'KB', 'MB', 'GB'):
+        if n < 1024: return f'{n:.0f} {u}' if u == 'B' else f'{n:.1f} {u}'
+        n /= 1024
+    return f'{n:.1f} TB'
+
+
+class Drop:
+    """The network side: announce + discover over multicast, receive over HTTPS, send to others."""
+    def __init__(self, ui):
+        self.ui = ui; self.st = load_settings()
+        self.crt, self.key, self.fp = ensure_cert()
+        self.devices = {}   # fingerprint -> info (+ ip, seen)
+        self.sessions = {}  # sessionId -> {files, tokens, sender, received}
+
+    def info(self, announce=None):
+        d = {'alias': self.st['name'], 'version': '2.1', 'deviceModel': 'QOS', 'deviceType': 'desktop', 'fingerprint': self.fp,
+             'port': PORT, 'protocol': 'https' if self.crt else 'http', 'download': False}
+        if announce is not None: d['announce'] = announce
+        return d
+
+    # ---------- discovery
+    def start(self):
+        threading.Thread(target=self._listen, daemon=True).start()
+        threading.Thread(target=self._serve, daemon=True).start()
+        GLib.timeout_add_seconds(1, lambda: (self.announce(), False)[1])
+        GLib.timeout_add_seconds(30, lambda: (self.announce(), True)[1])
+        GLib.timeout_add_seconds(5, self._expire)
+
+    def announce(self):
+        if self.st['receive'] == 'off': return
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+            s.sendto(json.dumps(self.info(True)).encode(), (MCAST, PORT)); s.close()
+        except OSError: pass
+
+    def _listen(self):
+        try:
+            s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP)
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try: s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEPORT, 1)
+            except (AttributeError, OSError): pass
+            s.bind(('', PORT))
+            s.setsockopt(socket.IPPROTO_IP, socket.IP_ADD_MEMBERSHIP, struct.pack('4sl', socket.inet_aton(MCAST), socket.INADDR_ANY))
+        except OSError as e:
+            GLib.idle_add(self.ui.status, f'Can’t look for devices: {e}'); return
+        while True:
+            try:
+                data, (ip, _p) = s.recvfrom(65536); d = json.loads(data)
+            except Exception: continue
+            if d.get('fingerprint') == self.fp: continue
+            self._seen(d, ip)
+            if d.get('announce') and self.st['receive'] != 'off':   # answer so they see us too
+                threading.Thread(target=self._register_back, args=(d, ip), daemon=True).start()
+
+    def _register_back(self, d, ip):
+        try: self._post(ip, d.get('port', PORT), d.get('protocol', 'https'), '/api/localsend/v2/register', self.info(), timeout=3)
+        except Exception:
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+                s.sendto(json.dumps(self.info(False)).encode(), (MCAST, PORT)); s.close()
+            except OSError: pass
+
+    def _seen(self, d, ip):
+        d = dict(d); d['ip'] = ip; d['seen'] = time.time()
+        new = d['fingerprint'] not in self.devices
+        self.devices[d['fingerprint']] = d
+        if new: GLib.idle_add(self.ui.refresh)
+
+    def _expire(self):
+        gone = [k for k, d in self.devices.items() if time.time() - d['seen'] > 95]
+        for k in gone: self.devices.pop(k, None)
+        if gone: self.ui.refresh()
+        return True
+
+    def scan(self):
+        """Ask everyone to say hello now (multicast) and also knock on every address on this network (for phones that sleep)."""
+        self.announce()
+        def sweep():
+            try:
+                s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.connect(('10.255.255.255', 1)); me = s.getsockname()[0]; s.close()
+            except OSError: return
+            base = me.rsplit('.', 1)[0]
+            def knock(i):
+                ip = f'{base}.{i}'
+                if ip == me: return
+                for proto in ('https', 'http'):
+                    try:
+                        d = self._post(ip, PORT, proto, '/api/localsend/v2/register', self.info(), timeout=0.8)
+                        if d and d.get('fingerprint') and d['fingerprint'] != self.fp: d.setdefault('port', PORT); d.setdefault('protocol', proto); self._seen(d, ip)
+                        return
+                    except Exception: continue
+            ts = [threading.Thread(target=knock, args=(i,), daemon=True) for i in range(1, 255)]
+            for t in ts: t.start()
+        threading.Thread(target=sweep, daemon=True).start()
+
+    # ---------- http helpers
+    def _ctx(self):
+        c = ssl.create_default_context(); c.check_hostname = False; c.verify_mode = ssl.CERT_NONE; return c
+
+    def _post(self, ip, port, proto, path, body, timeout=10, raw=None):
+        url = f'{proto}://{ip}:{port}{path}'
+        data = raw if raw is not None else json.dumps(body).encode()
+        req = urllib.request.Request(url, data=data, method='POST', headers={'Content-Type': 'application/json' if raw is None else 'application/octet-stream'})
+        with urllib.request.urlopen(req, timeout=timeout, context=self._ctx() if proto == 'https' else None) as r:
+            txt = r.read()
+            return json.loads(txt) if txt else {}
+
+    # ---------- receiving
+    def _serve(self):
+        drop = self
+
+        class H(http.server.BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+            def log_message(self, *a): pass
+
+            def _json(self, code, obj=None):
+                b = json.dumps(obj).encode() if obj is not None else b''
+                self.send_response(code); self.send_header('Content-Type', 'application/json'); self.send_header('Content-Length', str(len(b))); self.end_headers()
+                if b: self.wfile.write(b)
+
+            def _body(self):
+                n = int(self.headers.get('Content-Length') or 0); return self.rfile.read(n) if n else b''
+
+            def do_GET(self):
+                u = urllib.parse.urlparse(self.path)
+                if u.path in ('/api/localsend/v2/info', '/api/localsend/v1/info'): self._json(200, drop.info())
+                else: self._json(404, {'message': 'not found'})
+
+            def do_POST(self):
+                u = urllib.parse.urlparse(self.path); q = dict(urllib.parse.parse_qsl(u.query))
+                if u.path.endswith('/register'):
+                    try: d = json.loads(self._body()); drop._seen(d, self.client_address[0])
+                    except Exception: pass
+                    return self._json(200, drop.info())
+                if u.path.endswith('/prepare-upload'):
+                    try: req = json.loads(self._body())
+                    except Exception: return self._json(400, {'message': 'bad request'})
+                    if drop.st['receive'] == 'off': return self._json(403, {'message': 'not receiving'})
+                    files = req.get('files') or {}
+                    sender = req.get('info') or {}
+                    ok = drop.ask(sender, files, self.client_address[0])
+                    if not ok: return self._json(403, {'message': 'declined'})
+                    sid = secrets.token_hex(12); toks = {fid: secrets.token_hex(12) for fid in files}
+                    drop.sessions[sid] = {'files': files, 'tokens': toks, 'sender': sender, 'done': 0, 'paths': []}
+                    GLib.idle_add(drop.ui.receiving, sender, files)
+                    return self._json(200, {'sessionId': sid, 'files': toks})
+                if u.path.endswith('/upload'):
+                    s = drop.sessions.get(q.get('sessionId'))
+                    if not s or s['tokens'].get(q.get('fileId')) != q.get('token'): return self._json(403, {'message': 'bad token'})
+                    meta = s['files'][q['fileId']]
+                    name = os.path.basename(meta.get('fileName') or 'file').replace('/', '_') or 'file'
+                    folder = drop.st['folder']; os.makedirs(folder, exist_ok=True)
+                    dest = os.path.join(folder, name); base, ext = os.path.splitext(name); n = 2
+                    while os.path.exists(dest): dest = os.path.join(folder, f'{base} ({n}){ext}'); n += 1
+                    left = int(self.headers.get('Content-Length') or 0); total = int(meta.get('size') or left or 1); got = 0
+                    try:
+                        with open(dest + '.part', 'wb') as f:
+                            while left > 0:
+                                chunk = self.rfile.read(min(1 << 20, left))
+                                if not chunk: break
+                                f.write(chunk); left -= len(chunk); got += len(chunk)
+                                GLib.idle_add(drop.ui.progress, name, got / total)
+                        os.replace(dest + '.part', dest)
+                    except OSError as e:
+                        return self._json(500, {'message': str(e)})
+                    s['done'] += 1; s['paths'].append(dest)
+                    if s['done'] >= len(s['files']):
+                        GLib.idle_add(drop.ui.received, s['sender'], s['paths']); drop.sessions.pop(q['sessionId'], None)
+                    return self._json(200)
+                if u.path.endswith('/cancel'):
+                    drop.sessions.pop(q.get('sessionId'), None); GLib.idle_add(drop.ui.status, 'Transfer cancelled'); return self._json(200)
+                self._json(404, {'message': 'not found'})
+
+        class S(socketserver.ThreadingMixIn, http.server.HTTPServer):
+            daemon_threads = True; allow_reuse_address = True
+        try:
+            srv = S(('', PORT), H)
+            if self.crt:
+                ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(self.crt, self.key)
+                srv.socket = ctx.wrap_socket(srv.socket, server_side=True)
+        except OSError as e:
+            GLib.idle_add(self.ui.status, f'Can’t receive files: {e}'); return
+        srv.serve_forever()
+
+    def ask(self, sender, files, ip):
+        """Blocks the network thread until you tap Accept or Decline (60 s → Decline)."""
+        if self.st['receive'] == 'contacts' and sender.get('fingerprint') not in self.st.get('trusted', []): return False
+        if self.st.get('autoAccept') and sender.get('fingerprint') in self.st.get('trusted', []): return True
+        if os.environ.get('QOS_DROP_AUTOACCEPT'): return True
+        ev = threading.Event(); res = [False]
+        GLib.idle_add(self.ui.ask, sender, files, ev, res)
+        ev.wait(60)
+        return res[0]
+
+    # ---------- sending
+    def send(self, dev, paths, on_progress, on_done):
+        def work():
+            try:
+                files, ids = {}, {}
+                for p in paths:
+                    fid = secrets.token_hex(6); ids[fid] = p
+                    mime = Gio.content_type_guess(p, None)[0]
+                    files[fid] = {'id': fid, 'fileName': os.path.basename(p), 'size': os.path.getsize(p), 'fileType': Gio.content_type_get_mime_type(mime) or 'application/octet-stream'}
+                GLib.idle_add(on_progress, 'Waiting for them to accept…', 0)
+                r = self._post(dev['ip'], dev.get('port', PORT), dev.get('protocol', 'https'), '/api/localsend/v2/prepare-upload', {'info': self.info(), 'files': files}, timeout=70)
+                sid, toks = r.get('sessionId'), r.get('files') or {}
+                total = sum(f['size'] for f in files.values()) or 1; sent = 0
+                for fid, tok in toks.items():
+                    p = ids[fid]; size = os.path.getsize(p)
+                    url = f"{dev.get('protocol', 'https')}://{dev['ip']}:{dev.get('port', PORT)}/api/localsend/v2/upload?" + urllib.parse.urlencode({'sessionId': sid, 'fileId': fid, 'token': tok})
+                    host = urllib.parse.urlparse(url)
+                    Conn = http.client.HTTPSConnection if host.scheme == 'https' else http.client.HTTPConnection
+                    c = Conn(host.hostname, host.port, timeout=60, **({'context': self._ctx()} if host.scheme == 'https' else {}))
+                    c.putrequest('POST', host.path + '?' + host.query); c.putheader('Content-Length', str(size)); c.putheader('Content-Type', 'application/octet-stream'); c.endheaders()
+                    with open(p, 'rb') as f:
+                        while (chunk := f.read(1 << 20)):
+                            c.send(chunk); sent += len(chunk); GLib.idle_add(on_progress, f'Sending {os.path.basename(p)}', sent / total)
+                    resp = c.getresponse(); resp.read(); c.close()
+                    if resp.status != 200: raise OSError(f'they could not save {os.path.basename(p)}')
+                GLib.idle_add(on_done, True, f'Sent to {dev.get("alias", "device")}')
+            except urllib.error.HTTPError as e:
+                GLib.idle_add(on_done, False, 'They declined' if e.code == 403 else f'Could not send ({e.code})')
+            except Exception as e:
+                GLib.idle_add(on_done, False, f'Could not send: {e}')
+        threading.Thread(target=work, daemon=True).start()
+
+
+class Win(Adw.ApplicationWindow):
+    def __init__(self, app, drop, files=None):
+        super().__init__(application=app, title='QOS Drop', default_width=820, default_height=620)
+        self.add_css_class('qos-split'); self.drop = drop; self.files = list(files or []); self.cards = {}
+        hb = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+        hb.set_title_widget(Gtk.Label(label='QOS Drop', css_classes=['qd-title']))
+        rf = Gtk.Button(icon_name='view-refresh-symbolic', css_classes=['flat', 'circular'], tooltip_text='Look again'); rf.connect('clicked', lambda *_: self.drop.scan())
+        menu = Gtk.MenuButton(icon_name='emblem-system-symbolic', css_classes=['flat', 'circular'], tooltip_text='Settings')
+        menu.set_popover(self._settings()); hb.pack_start(rf); hb.pack_start(menu); hb.pack_end(qos_winbuttons(self))
+
+        # files to send: drop zone + chips
+        self.drop_zone = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qd-drop'], margin_start=18, margin_end=18, margin_top=6)
+        top = Gtk.Box(spacing=10)
+        top.append(Gtk.Image(icon_name='document-send-symbolic', pixel_size=22))
+        self.drop_lbl = Gtk.Label(label='Drop files here, or', xalign=0); top.append(self.drop_lbl)
+        pick = Gtk.Button(label='Choose files', css_classes=['suggested-action', 'pill']); pick.connect('clicked', self._pick); top.append(pick)
+        clr = Gtk.Button(icon_name='edit-clear-all-symbolic', css_classes=['flat', 'circular'], tooltip_text='Clear', halign=Gtk.Align.END, hexpand=True)
+        clr.connect('clicked', lambda *_: (self.files.clear(), self._chips())); top.append(clr)
+        self.chips = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, column_spacing=6, row_spacing=6)
+        self.drop_zone.append(top); self.drop_zone.append(self.chips)
+        dt = Gtk.DropTarget.new(Gdk.FileList, Gdk.DragAction.COPY)
+        dt.connect('drop', lambda _t, v, *_a: (self.add_files([f.get_path() for f in v.get_files() if f.get_path()]), True)[1])
+        dt.connect('enter', lambda *_a: (self.drop_zone.add_css_class('hover'), Gdk.DragAction.COPY)[1])
+        dt.connect('leave', lambda *_a: self.drop_zone.remove_css_class('hover'))
+        self.add_controller(dt)
+
+        # radar: you in the middle, devices around
+        self.radar = Gtk.Overlay(css_classes=['qd-radar'], vexpand=True, margin_start=18, margin_end=18, margin_top=12, margin_bottom=8)
+        self.rings = Gtk.DrawingArea(hexpand=True, vexpand=True); self.rings.set_draw_func(self._draw_rings); self.radar.set_child(self.rings)
+        self.rings.add_tick_callback(lambda w, c: (w.get_mapped() and w.queue_draw(), True)[1])
+        me = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, halign=Gtk.Align.CENTER, valign=Gtk.Align.CENTER)
+        av = Adw.Avatar(size=84, text=drop.st['name'], show_initials=True)
+        face = os.path.expanduser('~/.face')
+        if os.path.exists(face):
+            try: av.set_custom_image(Gdk.Texture.new_from_filename(face))
+            except Exception: pass
+        me.append(av); self.me_lbl = Gtk.Label(label=drop.st['name'], css_classes=['qd-name']); me.append(self.me_lbl)
+        self.vis_lbl = Gtk.Label(css_classes=['qd-sub']); me.append(self.vis_lbl)
+        self.radar.add_overlay(me)
+        self.grid = Gtk.FlowBox(selection_mode=Gtk.SelectionMode.NONE, max_children_per_line=6, min_children_per_line=1, homogeneous=True,
+                                column_spacing=10, row_spacing=10, valign=Gtk.Align.END, halign=Gtk.Align.CENTER, margin_bottom=18)
+        self.radar.add_overlay(self.grid)
+        self.hint = Gtk.Label(css_classes=['qd-sub'], valign=Gtk.Align.START, margin_top=14, wrap=True, justify=Gtk.Justification.CENTER)
+        self.radar.add_overlay(self.hint)
+
+        self.prog = Gtk.ProgressBar(margin_start=18, margin_end=18, visible=False, show_text=True)
+        main = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, css_classes=['qs-pane'], hexpand=True)
+        self.toast = Adw.ToastOverlay(); inner = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        inner.append(self.drop_zone); inner.append(self.radar); inner.append(self.prog); self.toast.set_child(inner)
+        main.append(hb); main.append(self.toast)
+        root = Gtk.Box(css_classes=['qs-root']); root.append(main); self.set_content(root)
+        self.connect('close-request', lambda *_: (self.set_visible(False), True)[1])   # keeps receiving in the background
+        self._chips(); self.refresh(); self._vis()
+
+    # ---------- ui bits
+    def _vis(self):
+        m = self.drop.st['receive']
+        self.vis_lbl.set_label({'everyone': 'Visible to everyone nearby', 'contacts': 'Visible to your devices only', 'off': 'Receiving off'}[m])
+
+    def _settings(self):
+        pop = Gtk.Popover(); box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, margin_top=10, margin_bottom=10, margin_start=10, margin_end=10)
+        box.append(Gtk.Label(label='Your name', xalign=0, css_classes=['heading']))
+        e = Gtk.Entry(text=self.drop.st['name']); box.append(e)
+        def name(*_):
+            self.drop.st['name'] = e.get_text().strip() or self.drop.st['name']; save_settings(self.drop.st); self.me_lbl.set_label(self.drop.st['name']); self.drop.announce()
+        e.connect('activate', name); e.connect('changed', lambda *_: GLib.timeout_add(600, lambda: (name(), False)[1]) and None)
+        box.append(Gtk.Label(label='Who can send you files', xalign=0, css_classes=['heading'], margin_top=6)); first = None
+        for k, t in (('everyone', 'Everyone nearby'), ('contacts', 'Only my devices'), ('off', 'Nobody (receiving off)')):
+            c = Gtk.CheckButton(label=t, active=self.drop.st['receive'] == k)
+            if first: c.set_group(first)
+            else: first = c
+            c.connect('toggled', lambda c, k=k: c.get_active() and (self.drop.st.__setitem__('receive', k), save_settings(self.drop.st), self._vis(), self.drop.announce()))
+            box.append(c)
+        aa = Gtk.CheckButton(label='Accept my own devices automatically', active=self.drop.st.get('autoAccept', False))
+        aa.connect('toggled', lambda c: (self.drop.st.__setitem__('autoAccept', c.get_active()), save_settings(self.drop.st))); box.append(aa)
+        fb = Gtk.Button(label='Save to: ' + self.drop.st['folder'].replace(os.path.expanduser('~'), '~', 1), css_classes=['flat'])
+        def folder(*_):
+            dlg = Gtk.FileDialog(title='Save received files to')
+            def done(d, r):
+                try: f = d.select_folder_finish(r)
+                except GLib.Error: return
+                self.drop.st['folder'] = f.get_path(); save_settings(self.drop.st); fb.set_label('Save to: ' + f.get_path().replace(os.path.expanduser('~'), '~', 1))
+            dlg.select_folder(self, None, done)
+        fb.connect('clicked', folder); box.append(fb)
+        box.append(Gtk.Label(label='Phones, Windows and Mac: install the free <b>LocalSend</b> app — they show up here.', use_markup=True, wrap=True, max_width_chars=30, xalign=0, css_classes=['qd-sub'], margin_top=6))
+        pop.set_child(box); return pop
+
+    def _pick(self, *_):
+        dlg = Gtk.FileDialog(title='Files to send')
+        def done(d, r):
+            try: fl = d.open_multiple_finish(r)
+            except GLib.Error: return
+            self.add_files([fl.get_item(i).get_path() for i in range(fl.get_n_items())])
+        dlg.open_multiple(self, None, done)
+
+    def add_files(self, paths):
+        for p in paths:
+            if os.path.isdir(p):   # folders: send everything inside
+                for r, _d, fs in os.walk(p):
+                    self.files += [os.path.join(r, f) for f in fs]
+            elif os.path.isfile(p) and p not in self.files: self.files.append(p)
+        self._chips(); self.refresh()
+
+    def _chips(self):
+        self.chips.remove_all()
+        for p in self.files[:30]:
+            c = Gtk.Box(spacing=6, css_classes=['qd-pill'])
+            c.append(Gtk.Image(gicon=Gio.content_type_get_icon(Gio.content_type_guess(p, None)[0]), pixel_size=16))
+            c.append(Gtk.Label(label=os.path.basename(p), ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=18))
+            x = Gtk.Button(icon_name='window-close-symbolic', css_classes=['flat', 'circular']); x.set_size_request(20, 20)
+            x.connect('clicked', lambda _b, p=p: (self.files.remove(p), self._chips(), self.refresh())); c.append(x); self.chips.append(c)
+        if len(self.files) > 30: self.chips.append(Gtk.Label(label=f'+{len(self.files) - 30} more', css_classes=['qd-sub']))
+        n = len(self.files)
+        self.drop_lbl.set_label(f'{n} file{"s" if n != 1 else ""} · {human(sum(os.path.getsize(p) for p in self.files if os.path.exists(p)))} — tap a device below' if n else 'Drop files here, or')
+
+    def refresh(self):
+        self.grid.remove_all(); self.cards = {}
+        devs = sorted(self.drop.devices.values(), key=lambda d: d.get('alias', '').lower())
+        self.hint.set_label('' if devs else 'Looking for nearby devices…\nOther QOS PCs show up by themselves. On a phone, Windows or Mac open the LocalSend app.')
+        for d in devs:
+            kind = d.get('deviceType', 'desktop')
+            b = Gtk.Button(css_classes=['flat', 'qd-dev'], sensitive=bool(self.files), tooltip_text=d.get('ip', ''))
+            v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            bub = Gtk.Box(css_classes=['qd-bubble'] + (['phone'] if kind == 'mobile' else ['web'] if kind == 'web' else []), halign=Gtk.Align.CENTER)
+            bub.append(Gtk.Image(icon_name={'mobile': 'phone-symbolic', 'web': 'web-browser-symbolic', 'server': 'network-server-symbolic',
+                                            'headless': 'network-server-symbolic'}.get(kind, 'computer-symbolic'), pixel_size=30, hexpand=True, vexpand=True))
+            v.append(bub); v.append(Gtk.Label(label=d.get('alias', 'Device'), css_classes=['qd-name'], ellipsize=Pango.EllipsizeMode.END, max_width_chars=14))
+            v.append(Gtk.Label(label=d.get('deviceModel') or kind.title(), css_classes=['qd-sub']))
+            b.set_child(v); b.connect('clicked', lambda _b, d=d: self._send(d)); self.grid.append(b); self.cards[d['fingerprint']] = b
+            if not self.files: b.set_tooltip_text('Choose files first')
+
+    def _send(self, d):
+        if not self.files: self.toast.add_toast(Adw.Toast(title='Choose files first')); return
+        self.prog.set_visible(True); self.prog.set_fraction(0); self.prog.set_text(f'Asking {d.get("alias")}…')
+        def prog(t, f): self.prog.set_text(t); self.prog.set_fraction(f); return False
+        def done(ok, msg):
+            self.prog.set_visible(False); self.toast.add_toast(Adw.Toast(title=('✓ ' if ok else '') + msg, timeout=3))
+            if ok:
+                self.files.clear(); self._chips(); self.refresh()
+                tr = self.drop.st.setdefault('trusted', [])
+                if d['fingerprint'] not in tr: tr.append(d['fingerprint']); save_settings(self.drop.st)
+            return False
+        self.drop.send(d, list(self.files), prog, done)
+
+    def _draw_rings(self, _a, cr, W, H):
+        t = time.monotonic(); cx, cy = W / 2, H / 2 - 30
+        for i in range(3):
+            k = ((t * 0.35) + i / 3) % 1
+            r = 60 + k * min(W, H) * 0.55
+            cr.set_source_rgba(0.17, 0.49, 1.0, 0.22 * (1 - k)); cr.set_line_width(2); cr.arc(cx, cy, r, 0, 6.2832); cr.stroke()
+
+    # ---------- receiving ui
+    def ask(self, sender, files, ev, res):
+        n = len(files); size = sum(int(f.get('size') or 0) for f in files.values())
+        names = ', '.join(f.get('fileName', 'file') for f in list(files.values())[:3]) + (f' and {n - 3} more' if n > 3 else '')
+        d = Adw.AlertDialog(heading=f'{sender.get("alias", "Someone")} wants to send you {n} file{"s" if n != 1 else ""}',
+                            body=f'{names}\n{human(size)}')
+        d.add_response('no', 'Decline'); d.add_response('yes', 'Accept')
+        d.set_response_appearance('yes', Adw.ResponseAppearance.SUGGESTED); d.set_default_response('yes'); d.set_close_response('no')
+        def resp(_d, r): res[0] = r == 'yes'; ev.set()
+        d.connect('response', resp)
+        self.present(); d.present(self)
+        try: subprocess.Popen(['canberra-gtk-play', '-i', 'message-new-instant'])
+        except OSError: pass
+        GLib.timeout_add_seconds(59, lambda: (d.close() if not ev.is_set() else None, False)[1])
+        return False
+
+    def receiving(self, sender, files):
+        self.prog.set_visible(True); self.prog.set_fraction(0); self.prog.set_text(f'Receiving from {sender.get("alias", "device")}…'); return False
+
+    def progress(self, name, f):
+        self.prog.set_fraction(min(1, f)); self.prog.set_text(f'Receiving {name}'); return False
+
+    def received(self, sender, paths):
+        self.prog.set_visible(False)
+        n = len(paths); folder = os.path.dirname(paths[0]) if paths else self.drop.st['folder']
+        t = Adw.Toast(title=f'✓ {n} file{"s" if n != 1 else ""} from {sender.get("alias", "device")}', button_label='Show', timeout=6)
+        t.connect('button-clicked', lambda *_: subprocess.Popen(['qos-files', folder]) if shutil.which('qos-files') else Gio.AppInfo.launch_default_for_uri(Gio.File.new_for_path(folder).get_uri(), None))
+        self.toast.add_toast(t)
+        n_ = Gio.Notification.new(f'Received {n} file{"s" if n != 1 else ""}'); n_.set_body(f'From {sender.get("alias", "device")} · saved in {os.path.basename(folder)}')
+        n_.set_default_action_and_target('app.show-folder', GLib.Variant('s', folder))
+        self.get_application().send_notification('qos-drop', n_)
+        return False
+
+    def status(self, msg):
+        self.hint.set_label(msg); return False
+
+
+class App(Adw.Application):
+    def __init__(self):
+        super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE)
+        self.win = None; self.drop = None
+        a = Gio.SimpleAction.new('show-folder', GLib.VariantType.new('s'))
+        a.connect('activate', lambda _a, v: subprocess.Popen(['qos-files', v.unpack()]) if shutil.which('qos-files') else None); self.add_action(a)
+
+    def do_startup(self):
+        Adw.Application.do_startup(self)
+        d = Gdk.Display.get_default(); qos_split_style(d)
+        p = Gtk.CssProvider(); p.load_from_string(CSS); Gtk.StyleContext.add_provider_for_display(d, p, 800)
+        self.hold()   # keep receiving after the window closes
+
+    def do_command_line(self, cl):
+        args = cl.get_arguments()[1:]
+        if not self.drop:
+            self.win = None; self.drop = Drop(self); self.drop.start()
+        if not self.win: self.win = Win(self, self.drop)
+        files = [cl.create_file_for_arg(a).get_path() for a in args if not a.startswith('--')]
+        if files: self.win.add_files([f for f in files if f])
+        if '--background' not in args: self.win.present(); self.drop.scan()
+        return 0
+
+    # Drop calls these on the app; forward to the window
+    def __getattr__(self, n):
+        if n in ('refresh', 'ask', 'receiving', 'progress', 'received', 'status'):
+            return lambda *a: getattr(self.win, n)(*a) if self.win else False
+        raise AttributeError(n)
+
+
+if __name__ == '__main__':
+    sys.exit(App().run(sys.argv))

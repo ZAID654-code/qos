@@ -1,4 +1,4 @@
-# QOS Beta 1.34 — 146 features
+# QOS Beta 1.35 — 147 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -171,3 +171,6 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 144. Windows apps (.exe/.msi) via Wine or Bottles
 145. Phone link (KDE Connect)
 146. Fonts settings
+
+## New in 1.35
+147. QOS Drop: AirDrop-style sharing with QOS PCs, iPhone, Android, Windows and Mac (LocalSend)

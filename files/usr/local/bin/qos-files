@@ -317,6 +317,7 @@ class Win(Adw.ApplicationWindow):
                      ('Show in folder', lambda: self.go(os.path.dirname(f.get_path()))),
                      ('Copy', lambda: self._clip([f], False)), ('Cut', lambda: self._clip([f], True)),
                      ('Copy path', lambda: self.get_clipboard().set(f.get_path())),
+                     ('Send with QOS Drop', lambda: subprocess.Popen(['qos-drop'] + [x.get_path() for x in (self._selected() or [f]) if x.get_path()])),
                      ('Quick look (Space)', lambda: self._ql_one(w)),
                      ] + ([('Remove from sidebar' if f.get_path() in pinned() else 'Add to sidebar', lambda: self._pin(f.get_path()))]
                           if os.path.isdir(f.get_path()) else []) + [

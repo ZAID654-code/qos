@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=QOS Drop (receive in the background)
+Exec=qos-drop --background
+NoDisplay=true
