@@ -1,5 +1,24 @@
 #!/bin/bash
 # QOS doctor: what's running, what isn't, and why. Send the output to whoever is fixing QOS.
+if [ "$1" = "--fix" ]; then
+  # QOS repair: restart what crashed, switch off optional effects this GNOME can't run, restart the background timers
+  echo "== QOS repair =="
+  OPTIONAL="desktop-cube@schneegans.github.com burn-my-windows@schneegans.github.com compiz-alike-magic-lamp-effect@hermes83.github.com compiz-windows-effect@hermes83.github.com CoverflowAltTab@palatis.blogspot.com"
+  for e in qos-style@qos.os qos@qos.os qos-motion@qos.os qos-launcher@qos.os dash-to-panel@jderose9.github.com blur-my-shell@aunetx $OPTIONAL; do
+    st=$(gnome-extensions info "$e" 2>/dev/null | grep -i "state:" | awk '{print $2}')
+    [ "$st" = "ERROR" ] || [ "$st" = "OUT" ] || continue
+    gnome-extensions disable "$e" 2>/dev/null; sleep 1; gnome-extensions enable "$e" 2>/dev/null; sleep 2
+    st=$(gnome-extensions info "$e" 2>/dev/null | grep -i "state:" | awk '{print $2}')
+    if [ "$st" = "ACTIVE" ]; then echo "  restarted $e — working now"
+    elif echo " $OPTIONAL " | grep -q " $e "; then gnome-extensions disable "$e" 2>/dev/null; echo "  switched off $e (an optional effect this GNOME can't run)"
+    else echo "  $e still fails — log out and back in; if it stays, send 'qos-doctor' to whoever fixes QOS"; fi
+  done
+  systemctl --user daemon-reload 2>/dev/null
+  systemctl --user enable --now qos-update-check.timer qos-weather-refresh.timer qos-auto.timer >/dev/null 2>&1 && echo "  background timers: on"
+  qos-weather --refresh >/dev/null 2>&1 && echo "  weather: refreshed"
+  echo "Done."
+  exit 0
+fi
 echo "== QOS doctor =="
 echo "GNOME $(gnome-shell --version | grep -oE '[0-9.]+$') · session $XDG_SESSION_TYPE · $(. /etc/os-release; echo $PRETTY_NAME)"
 for e in qos-style@qos.os qos@qos.os qos-motion@qos.os qos-launcher@qos.os dash-to-panel@jderose9.github.com blur-my-shell@aunetx \

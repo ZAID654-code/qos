@@ -1,4 +1,4 @@
-# QOS Beta 1.48 — 182 features
+# QOS Beta 1.49 — 191 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 
@@ -229,3 +229,11 @@ Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is 
 - Notes smart lists (bullets, checklists, numbers)
 - Gallery zoom and swipe
 - Files drive space bars
+
+## 1.49
+- Weather: Sunrise, Sunset, Heatwave, Windy, Dust skies (auto-detected)
+- Weather: sky picker (25 skies)
+- QOS repair (doctor --fix, Settings › Fix problems)
+- Copy system report
+- Self-repair when a QOS part crashes
+- Low disk warning

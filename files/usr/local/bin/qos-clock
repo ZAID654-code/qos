@@ -118,7 +118,7 @@ def _weather_mod():
 def sky_kind_now():
     m = _weather_mod()
     try:
-        d = json.load(open(m.CACHE)); return m.kind_of(d['current_condition'][0]['weatherCode'], m.is_night(d))
+        d = json.load(open(m.CACHE)); return m.kind_of_now(d, m.is_night(d))
     except Exception:
         h = time.localtime().tm_hour; return 'clear-night' if h < 6 or h >= 18 else 'clear-day'
 

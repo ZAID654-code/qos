@@ -166,10 +166,31 @@ def auto_clean(c, st):
     if freed > 50 * 1024 * 1024: notify('QOS cleaned up', f'{freed / 1073741824:.1f} GB of old files freed' if freed > 1073741824 else f'{freed // 1048576} MB of old files freed', 'user-trash-symbolic')
 
 
+def disk_watch(c, st):
+    """Disk almost full: warn once a day (below 5% or 3 GB free), before apps start failing."""
+    v = os.statvfs(os.path.expanduser('~')); free = v.f_bavail * v.f_frsize; tot = v.f_blocks * v.f_frsize
+    if tot and (free / tot < 0.05 or free < 3 * 1073741824) and st.get('diskWarn') != time.strftime('%Y-%m-%d'):
+        st['diskWarn'] = time.strftime('%Y-%m-%d')
+        notify('Your disk is almost full', f'Only {free / 1073741824:.1f} GB left. Empty the Trash or open QOS Settings › Storage to free space.', 'drive-harddisk-symbolic')
+
+
+def crash_watch(c, st):
+    """If a QOS part crashed, fix it quietly (once an hour at most)."""
+    if time.time() - st.get('fixAt', 0) < 3600: return
+    bad = []
+    for e in ('qos-style@qos.os', 'qos@qos.os', 'qos-motion@qos.os', 'qos-launcher@qos.os'):
+        try: out = subprocess.run(['gnome-extensions', 'info', e], capture_output=True, text=True, timeout=10).stdout
+        except Exception: return
+        if 'State: ERROR' in out or 'State: OUT' in out: bad.append(e)
+    if bad:
+        st['fixAt'] = time.time()
+        subprocess.run(['qos-doctor', '--fix'], capture_output=True, timeout=120)
+
+
 def main():
     c = load(CONF, DEFAULT); st = load(STATE, {})
     for k in [k for k in st if k.startswith('space-') and not k.endswith(time.strftime('%Y-%m-%d'))]: st.pop(k)
-    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean):
+    for f in (auto_dark, wallpaper, battery_saver, weather_news, bedtime, scheduled_spaces, auto_clean, disk_watch, crash_watch):
         try: f(c, st)
         except Exception as e: print(f.__name__, e, file=sys.stderr)
     os.makedirs(os.path.dirname(STATE), exist_ok=True); json.dump(st, open(STATE, 'w'))

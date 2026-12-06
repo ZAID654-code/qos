@@ -1524,6 +1524,30 @@ class Win(Adw.ApplicationWindow):
         st = os.statvfs('/'); tot = st.f_blocks * st.f_frsize / 1e9
         bar_row('Disk', tot - st.f_bavail * st.f_frsize / 1e9, tot)
         page.add(use)
+        hp = Adw.PreferencesGroup(title='Help')
+        fx = Adw.ActionRow(title='Fix problems', subtitle='Restart anything that crashed, switch off effects your GNOME can’t run', activatable=True)
+        fx.add_prefix(Gtk.Image(icon_name='emblem-system-symbolic')); fx.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
+        def run_fix(*_):
+            fx.set_subtitle('Fixing…')
+            def done(proc, res):
+                try: ok, out, _e = proc.communicate_utf8_finish(res)
+                except Exception: out = ''
+                lines = [l.strip() for l in (out or '').splitlines() if l.strip().startswith(('restarted', 'switched', 'still'))]
+                fx.set_subtitle(lines[0] + (f' (+{len(lines) - 1} more)' if len(lines) > 1 else '') if lines else 'Everything is working')
+            pr = Gio.Subprocess.new(['qos-doctor', '--fix'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+            pr.communicate_utf8_async(None, None, done)
+        fx.connect('activated', run_fix); hp.add(fx)
+        cpr = Adw.ActionRow(title='Copy system report', subtitle='What’s running and any errors — paste it to whoever helps you', activatable=True)
+        cpr.add_prefix(Gtk.Image(icon_name='edit-copy-symbolic'))
+        def copy_rep(*_):
+            def done(proc, res):
+                try: ok, out, _e = proc.communicate_utf8_finish(res)
+                except Exception: out = ''
+                if out: self.get_clipboard().set(out); cpr.set_subtitle('Copied — paste it anywhere (Ctrl+V)')
+            pr = Gio.Subprocess.new(['qos-doctor'], Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_MERGE)
+            pr.communicate_utf8_async(None, None, done)
+        cpr.connect('activated', copy_rep); hp.add(cpr)
+        page.add(hp)
         upd = Adw.PreferencesGroup(); ur = Adw.ActionRow(title='Software update', subtitle=f'QOS Beta {qos_version()}', activatable=True)
         ur.add_prefix(Gtk.Image(icon_name='software-update-available-symbolic')); ur.add_suffix(Gtk.Image(icon_name='go-next-symbolic'))
         ur.connect('activated', lambda *_: self.goto('updates')); upd.add(ur)

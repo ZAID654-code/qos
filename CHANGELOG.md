@@ -1,5 +1,15 @@
 # QOS changelog
 
+## 1.49 — More skies, and QOS fixes itself
+- QOS Weather (LunariaOS look): 5 new skies, 25 in all — Sunrise and Sunset (a big warm sun low on the horizon, pink clouds), Heatwave (the air shimmers),
+  Windy (clouds race past, wind strokes sweep across) and Dust (warm haze with blowing sand — real dusty days in Jordan).
+- QOS Weather picks them by itself: golden hour near the real sunrise/sunset, Windy from strong wind, Heatwave from 37°+, Dust from low visibility + dry air + wind.
+- QOS Weather: new sky button — try any of the 25 skies; Live weather brings back the real one. QOS Clock's sky follows too.
+- QOS repair: `qos-doctor --fix`, or QOS Settings › About › Fix problems — restarts anything that crashed, switches off optional effects your GNOME can't run, restarts the background timers and the weather.
+- QOS Settings › About › Copy system report: one click copies the doctor report to paste anywhere.
+- QOS now quietly repairs itself if one of its parts crashes (checked every few minutes, at most once an hour).
+- Warns you once a day when your disk is almost full (under 5% or 3 GB).
+
 ## 1.48 — Launcher fix for GNOME 50
 - Fixed: the QOS Launcher failed to start on GNOME 50 (ERROR in qos-doctor). New GNOME changed how vertical boxes are made; the launcher, lock screen and widgets now use whichever way your GNOME has. Its keyboard shortcuts can no longer stop it from starting.
 - QOS Weather is back to the LunariaOS-style sky it was built from (soft painted clouds, fine rain streaks, gentle snow), keeping the light/heavy variants, the real crescent moon and real sunrise/sunset.
