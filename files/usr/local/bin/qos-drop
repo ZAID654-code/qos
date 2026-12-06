@@ -64,6 +64,7 @@ CSS = '''
 .qd-phone .qd-sub { color: alpha(#1b2a44, 0.7); opacity: 1; }
 .qd-phone .qd-pill { background: alpha(#1b2a44, 0.07); }
 .qd-phone button.pill:not(.destructive-action) { color: #1b2a44; background: alpha(#1b2a44, 0.08); }
+.qd-phone button.suggested-action { background: #2b6fe8; color: white; }
 .qd-phone .qd-qr { background: white; border-radius: 18px; padding: 10px; box-shadow: 0 6px 20px rgba(0,0,0,0.12); }
 '''
 
@@ -356,6 +357,153 @@ def notify(title, body, actions=(), wait=False):
     return ''
 
 
+# ---------- Bluetooth: no Wi-Fi and no internet needed
+BT_AGENT_XML = """<node><interface name="org.bluez.obex.Agent1">
+<method name="Release"/><method name="AuthorizePush"><arg type="o" direction="in"/><arg type="s" direction="out"/></method><method name="Cancel"/>
+</interface></node>"""
+
+
+class Bluetooth:
+    """Nearby phones and PCs over Bluetooth (BlueZ). Sending uses OBEX Object Push: the other device shows its own
+    "Accept file?" notification (Android, Windows, other Linux PCs). Receiving: files pushed to this PC are asked about, then saved.
+    iPhones don't accept Bluetooth files from anything that isn't Apple — QOS sends them to Phone link instead."""
+    def __init__(self, ask=None, received=None):
+        self.ask, self.received = ask, received; self.devices = {}; self.ok = False
+        try:
+            self.sys = Gio.bus_get_sync(Gio.BusType.SYSTEM, None); self.ses = Gio.bus_get_sync(Gio.BusType.SESSION, None); self.ok = True
+        except Exception: pass
+
+    def _objs(self):
+        try:
+            return self.sys.call_sync('org.bluez', '/', 'org.freedesktop.DBus.ObjectManager', 'GetManagedObjects', None, None,
+                                      Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+        except Exception: return {}
+
+    def adapter(self):
+        for path, ifs in self._objs().items():
+            if 'org.bluez.Adapter1' in ifs: return path, ifs['org.bluez.Adapter1']
+        return None, {}
+
+    def powered(self): return bool(self.adapter()[1].get('Powered'))
+
+    def _set(self, path, prop, val):
+        try: self.sys.call_sync('org.bluez', path, 'org.freedesktop.DBus.Properties', 'Set', GLib.Variant('(ssv)', ('org.bluez.Adapter1', prop, val)), None, Gio.DBusCallFlags.NONE, 3000, None)
+        except Exception: pass
+
+    def power_on(self):
+        path, _a = self.adapter()
+        if path: self._set(path, 'Powered', GLib.Variant('b', True))
+
+    def discover(self, on):
+        """While QOS Drop is open: look for devices and let them find this PC."""
+        path, a = self.adapter()
+        if not path or not a.get('Powered'): return False
+        if on: self._set(path, 'Discoverable', GLib.Variant('b', True))
+        try: self.sys.call_sync('org.bluez', path, 'org.bluez.Adapter1', 'StartDiscovery' if on else 'StopDiscovery', None, None, Gio.DBusCallFlags.NONE, 3000, None)
+        except Exception: pass
+        return True
+
+    def scan(self):
+        out = {}
+        for path, ifs in self._objs().items():
+            d = ifs.get('org.bluez.Device1')
+            if not d or not d.get('Name'): continue
+            icon = d.get('Icon', '')
+            if not (icon.startswith('phone') or icon.startswith('computer') or icon == '' and d.get('Paired')): continue
+            if not (d.get('Paired') or d.get('Connected') or 'RSSI' in d): continue
+            name = d.get('Alias') or d['Name']
+            out[d['Address']] = {'alias': name, 'fingerprint': 'bt:' + d['Address'], 'addr': d['Address'], 'bt': True,
+                                 'deviceType': 'mobile' if icon.startswith('phone') else 'desktop', 'deviceModel': 'Bluetooth',
+                                 'apple': bool(re.search(r'iphone|ipad', name, re.I))}
+        self.devices = out; return out
+
+    def send(self, addr, paths, on_progress, on_done):
+        def work():
+            sess = None
+            try:
+                sess = self.ses.call_sync('org.bluez.obex', '/org/bluez/obex', 'org.bluez.obex.Client1', 'CreateSession',
+                                          GLib.Variant('(sa{sv})', (addr, {'Target': GLib.Variant('s', 'opp')})), None, Gio.DBusCallFlags.NONE, 30000, None).unpack()[0]
+                total = sum(os.path.getsize(p) for p in paths) or 1; done_b = 0
+                for i, p in enumerate(paths):
+                    tr = self.ses.call_sync('org.bluez.obex', sess, 'org.bluez.obex.ObjectPush1', 'SendFile', GLib.Variant('(s)', (p,)), None,
+                                            Gio.DBusCallFlags.NONE, 30000, None).unpack()[0]
+                    t0 = time.time(); size = os.path.getsize(p)
+                    while True:
+                        try:
+                            pr = self.ses.call_sync('org.bluez.obex', tr, 'org.freedesktop.DBus.Properties', 'GetAll', GLib.Variant('(s)', ('org.bluez.obex.Transfer1',)),
+                                                    None, Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+                        except GLib.Error: pr = {'Status': 'complete'}   # the transfer object goes away when it is done
+                        st = pr.get('Status')
+                        if st == 'complete': break
+                        if st == 'error': raise RuntimeError('declined or failed')
+                        if st == 'queued' and time.time() - t0 > 90: raise RuntimeError('no answer on the other device')
+                        sent = pr.get('Transferred', 0)
+                        GLib.idle_add(on_progress, f'{"Waiting for them to accept" if st == "queued" else "Sending"} {os.path.basename(p)} ({i + 1}/{len(paths)})', (done_b + sent) / total)
+                        time.sleep(0.4)
+                    done_b += size
+                GLib.idle_add(on_done, True, f'Sent over Bluetooth ({len(paths)} file{"s" if len(paths) != 1 else ""})')
+            except Exception as e:
+                msg = str(e)
+                if 'org.bluez.obex' in msg and ('ServiceUnknown' in msg or 'not provided' in msg): msg = 'Bluetooth file sending is not installed (bluez-obexd)'
+                elif 'Connection refused' in msg or 'Host is down' in msg or 'Timed out' in msg.lower(): msg = 'The device is not reachable — is its Bluetooth on and is it nearby?'
+                GLib.idle_add(on_done, False, f"Couldn't send: {msg[:120]}")
+            finally:
+                if sess:
+                    try: self.ses.call_sync('org.bluez.obex', '/org/bluez/obex', 'org.bluez.obex.Client1', 'RemoveSession', GLib.Variant('(o)', (sess,)), None, Gio.DBusCallFlags.NONE, 5000, None)
+                    except Exception: pass
+        threading.Thread(target=work, daemon=True).start()
+
+    # receiving: be the OBEX agent, ask the user, then move the file from obexd's folder into the Drop folder
+    def start_agent(self):
+        if not self.ok: return
+        try:
+            node = Gio.DBusNodeInfo.new_for_xml(BT_AGENT_XML)
+            self._reg = self.ses.register_object('/os/qos/drop/btagent', node.interfaces[0], self._agent_call, None, None)
+            self.ses.call('org.bluez.obex', '/org/bluez/obex', 'org.bluez.obex.AgentManager1', 'RegisterAgent', GLib.Variant('(o)', ('/os/qos/drop/btagent',)),
+                          None, Gio.DBusCallFlags.NONE, 5000, None, None)
+        except Exception: pass
+
+    def _agent_call(self, conn, sender, path, iface, method, params, inv):
+        if method != 'AuthorizePush': inv.return_value(None); return
+        tr = params.unpack()[0]
+        def work():
+            try:
+                pr = self.ses.call_sync('org.bluez.obex', tr, 'org.freedesktop.DBus.Properties', 'GetAll', GLib.Variant('(s)', ('org.bluez.obex.Transfer1',)), None, Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+                name = os.path.basename(pr.get('Name') or 'file'); size = pr.get('Size', 0); who = 'A Bluetooth device'
+                try:
+                    sp = self.ses.call_sync('org.bluez.obex', pr['Session'], 'org.freedesktop.DBus.Properties', 'Get', GLib.Variant('(ss)', ('org.bluez.obex.Session1', 'Destination')), None, Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+                    who = self.devices.get(sp, {}).get('alias') or next((ifs['org.bluez.Device1'].get('Alias') for _p, ifs in self._objs().items() if ifs.get('org.bluez.Device1', {}).get('Address') == sp), None) or who
+                except Exception: pass
+                ok = self.ask(who, name, size) if self.ask else True
+                if not ok: inv.return_dbus_error('org.bluez.obex.Error.Rejected', 'Declined'); return
+                root = os.path.join(GLib.get_user_cache_dir(), 'obexd'); os.makedirs(root, exist_ok=True)
+                tmp = os.path.join(root, name); inv.return_value(GLib.Variant('(s)', (tmp,)))
+                t0 = time.time()
+                while time.time() - t0 < 3600:
+                    time.sleep(0.5)
+                    try: st = self.ses.call_sync('org.bluez.obex', tr, 'org.freedesktop.DBus.Properties', 'Get', GLib.Variant('(ss)', ('org.bluez.obex.Transfer1', 'Status')), None, Gio.DBusCallFlags.NONE, 3000, None).unpack()[0]
+                    except GLib.Error: st = 'complete'
+                    if st in ('complete', 'error'): break
+                if os.path.exists(tmp) and st == 'complete':
+                    folder = load_settings()['folder']; os.makedirs(folder, exist_ok=True); dst = os.path.join(folder, name); base, ext = os.path.splitext(dst); i = 1
+                    while os.path.exists(dst): dst = f'{base} ({i}){ext}'; i += 1
+                    shutil.move(tmp, dst)
+                    if self.received: self.received(who, dst)
+            except Exception:
+                try: inv.return_dbus_error('org.bluez.obex.Error.Rejected', 'Failed')
+                except Exception: pass
+        threading.Thread(target=work, daemon=True).start()
+
+
+def bt_ask(who, name, size):
+    a = notify(f'{who} wants to send you {name}', f'{human(size)} · over Bluetooth', (('accept', 'Accept'), ('decline', 'Decline')), wait=True)
+    return a == 'accept'
+
+
+def bt_received(who, path):
+    notify(f'Received from {who}', f'{os.path.basename(path)} saved in {os.path.basename(os.path.dirname(path))} (Bluetooth)')
+
+
 class Quiet:
     def refresh(self, *a): return False
     def status(self, *a): return False
@@ -393,6 +541,7 @@ if HEADLESS:
     try: open(PIDF, 'w').write(str(os.getpid()))
     except OSError: pass
     d = Drop(Quiet()); d.start()
+    _bt = Bluetooth(bt_ask, bt_received); _bt.start_agent()
     loop = GLib.MainLoop()
     GLib.unix_signal_add(GLib.PRIORITY_DEFAULT, 15, lambda: (loop.quit(), False)[1])
     loop.run(); sys.exit(0)
@@ -414,6 +563,7 @@ a.f{display:flex;justify-content:space-between;color:#fff;text-decoration:none;p
 #ph a img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}.bar{height:6px;border-radius:3px;background:rgba(255,255,255,.25);margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#fff;transition:width .2s}
 #m{margin-top:10px;min-height:20px;opacity:.9}</style></head><body>
 <h1>QOS Drop</h1><p class=s>Connected to @@NAME@@</p>
+<div id=nb class=c style="display:none;background:#fff;color:#2a5fb8;font-weight:700;text-align:center"><span id=nbt></span></div>
 <div class=c><h2>Send to @@NAME@@</h2><label class=b>Choose photos or files<input id=u type=file multiple></label>
 <div class=bar><i id=p></i></div><div id=m></div></div>
 <div class=c><h2>Send text or a link</h2><textarea id=t placeholder="Type or paste…"></textarea><button class=g onclick=tx()>Send</button></div>
@@ -427,7 +577,10 @@ x.upload.onprogress=ev=>{document.getElementById('p').style.width=((done+ev.load
 document.getElementById('m').textContent='\\u2713 Sent '+n+' file'+(n==1?'':'s');e.target.value=''};
 async function clip(){const r=await fetch('/'+T+'/clip');const t=await r.text();const b=document.getElementById('cb');b.textContent=t||'(nothing copied)';
 try{await navigator.clipboard.writeText(t);b.textContent+='  \u2713 copied'}catch(e){}}
-setInterval(async()=>{try{const r=await fetch('/'+T+'/list');if(r.ok)document.getElementById('fl').innerHTML=await r.text()}catch(e){}},4000);
+let nf=document.querySelectorAll('#fl a.f').length;
+setInterval(async()=>{try{const r=await fetch('/'+T+'/list');if(!r.ok)return;const fl=document.getElementById('fl');fl.innerHTML=await r.text();
+const a=fl.querySelectorAll('a.f');if(a.length>nf){const nb=document.getElementById('nb');nb.style.display='block';nb.onclick=()=>{a[a.length-1].click();nb.style.display='none'};
+document.getElementById('nbt').textContent=(a.length-nf)+' new file'+(a.length-nf>1?'s':'')+' from the PC \u2014 tap to save';if(navigator.vibrate)navigator.vibrate(80)}nf=a.length}catch(e){}},2000);
 async function tx(){const v=document.getElementById('t').value;if(!v)return;await fetch('/'+T+'/text',{method:'POST',body:v});
 document.getElementById('t').value='';document.getElementById('m').textContent='\\u2713 Text sent'}</script></body></html>"""
 
@@ -442,10 +595,10 @@ class PhoneLink:
     """Serves one private page (random token in the URL) on the local network. Stops by itself after 20 idle minutes."""
     def __init__(self, folder, name, on_event):
         self.folder, self.name, self.on_event = folder, name, on_event
-        self.token = secrets.token_urlsafe(6); self.shared = []; self.last = time.time(); self.srv = None
+        self.token = secrets.token_urlsafe(6); self.shared = []; self.last = time.time(); self.srv = None; self.seen = 0; self.ua = ''
 
     @property
-    def url(self): return f'http://{local_ip()}:{PHONE_PORT}/{self.token}/'
+    def url(self): return f'http://{getattr(self, "host", None) or local_ip()}:{PHONE_PORT}/{self.token}/'
 
     get_clip = staticmethod(lambda: '')   # the window sets this to read the PC clipboard
 
@@ -468,7 +621,7 @@ class PhoneLink:
             def _auth(self):
                 parts = urllib.parse.urlparse(self.path).path.split('/')
                 if len(parts) < 2 or not secrets.compare_digest(parts[1], link.token): self.send_error(404); return None
-                link.last = time.time(); return parts[2:]
+                link.last = link.seen = time.time(); link.ua = self.headers.get('User-Agent', ''); return parts[2:]
             def do_GET(self):
                 p = self._auth()
                 if p is None: return
@@ -541,6 +694,13 @@ class Win(Adw.ApplicationWindow):
         menu = Gtk.MenuButton(icon_name='emblem-system-symbolic', css_classes=['flat', 'circular'], tooltip_text='Settings')
         menu.set_popover(self._settings()); ph = Gtk.Button(icon_name='phone-symbolic', css_classes=['flat', 'circular'], tooltip_text='iPhone or any phone, no app needed'); ph.connect('clicked', lambda *_: self.phone_link())
         hb.pack_start(rf); hb.pack_start(menu); hb.pack_end(qos_winbuttons(self)); hb.pack_end(ph); self.link = None
+        # Bluetooth: works with no Wi-Fi and no internet
+        self.bt = Bluetooth(lambda who, n, sz: bt_ask(who, n, sz), lambda who, pth: GLib.idle_add(self._bt_got, who, pth)); self.bt.start_agent()
+        self.bt_btn = Gtk.Button(icon_name='bluetooth-active-symbolic', css_classes=['flat', 'circular'], tooltip_text='Bluetooth')
+        self.bt_btn.connect('clicked', lambda *_: (self.bt.power_on(), GLib.timeout_add(1200, lambda: (self.bt.discover(True), self._bt_tick(), False)[2])))
+        hb.pack_start(self.bt_btn)
+        self.connect('map', lambda *_: self.bt.discover(True))
+        GLib.timeout_add_seconds(3, self._bt_tick)
 
         # files to send: drop zone + chips
         self.drop_zone = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8, css_classes=['qd-drop'], margin_start=18, margin_end=18, margin_top=6)
@@ -592,7 +752,7 @@ class Win(Adw.ApplicationWindow):
         inner.append(self.drop_zone); inner.append(self.radar); inner.append(self.prog); self.toast.set_child(inner)
         main.append(hb); main.append(self.toast)
         root = Gtk.Box(css_classes=['qs-root']); root.append(main); self.set_content(root)
-        self.connect('close-request', lambda *_: (self.set_visible(False), True)[1])   # keeps receiving in the background
+        self.connect('close-request', lambda *_: (self.bt.discover(False), self.set_visible(False), True)[2])   # keeps receiving in the background
         self._chips(); self.refresh(); self._vis()
 
     # ---------- ui bits
@@ -662,7 +822,6 @@ class Win(Adw.ApplicationWindow):
         self._chips(); self.refresh()
 
     def _chips(self):
-        if getattr(self, 'link', None): self.link.shared = list(self.files)
         self.chips.remove_all()
         for p in self.files[:30]:
             c = Gtk.Box(spacing=6, css_classes=['qd-pill'])
@@ -674,13 +833,31 @@ class Win(Adw.ApplicationWindow):
         n = len(self.files)
         self.drop_lbl.set_label(f'{n} file{"s" if n != 1 else ""} · {human(sum(os.path.getsize(p) for p in self.files if os.path.exists(p)))} — tap a device below' if n else 'Drop files here, or')
 
+    def _bt_tick(self):
+        if not self.get_visible(): return True
+        old = set(self.bt.devices); self.bt.scan(); ph = bool(self.link and self.link.srv and time.time() - self.link.seen < 40)
+        self.bt_btn.set_tooltip_text('Bluetooth is on — nearby phones and PCs show up here' if self.bt.powered() else 'Bluetooth is off — click to turn it on')
+        if set(self.bt.devices) != old or ph != getattr(self, '_ph_shown', False): self._ph_shown = ph; self.refresh()
+        return True
+
+    def _bt_got(self, who, path):
+        t = Adw.Toast(title=f'✓ {os.path.basename(path)} from {who} (Bluetooth)', button_label='Show', timeout=6)
+        t.connect('button-clicked', lambda *_: subprocess.Popen(['qos-files', os.path.dirname(path)]) if shutil.which('qos-files') else None)
+        self.toast.add_toast(t); return False
+
     def refresh(self):
         self.grid.remove_all(); self.cards = {}
         devs = sorted(self.drop.devices.values(), key=lambda d: d.get('alias', '').lower())
-        self.hint.set_label('' if devs else 'Looking for nearby devices…\nOther QOS PCs show up by themselves. On a phone, Windows or Mac open the LocalSend app.')
+        bt = getattr(self, 'bt', None)
+        if bt: devs += sorted((d for d in bt.devices.values()), key=lambda d: d['alias'].lower())
+        if self.link and self.link.srv and time.time() - self.link.seen < 40:
+            ua = self.link.ua; nm = 'iPhone' if 'iPhone' in ua else 'iPad' if 'iPad' in ua else 'Android phone' if 'Android' in ua else 'Phone'
+            devs.insert(0, {'alias': nm, 'fingerprint': 'phonelink', 'deviceType': 'mobile', 'deviceModel': 'Phone link', 'phonelink': True})
+        btoff = bt is not None and bt.ok and not bt.powered()
+        self.hint.set_label('' if devs else ('Looking for nearby devices…\n' + ('Bluetooth is off — tap the Bluetooth button to find phones and PCs without Wi-Fi.\n' if btoff else 'Phones and PCs with Bluetooth on show up here — no Wi-Fi or internet needed.\n') + 'iPhone: tap the phone button (no app needed).'))
         for d in devs:
             kind = d.get('deviceType', 'desktop')
-            ready = bool(self.files) or (self.text_btn.get_active() and bool(self.text_entry.get_text().strip()))
+            ready = bool(self.files) or (self.text_btn.get_active() and bool(self.text_entry.get_text().strip())) or bool(d.get('apple'))
             b = Gtk.Button(css_classes=['flat', 'qd-dev'], sensitive=ready, tooltip_text=d.get('ip', ''))
             v = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
             bub = Gtk.Box(css_classes=['qd-bubble'] + (['phone'] if kind == 'mobile' else ['web'] if kind == 'web' else []), halign=Gtk.Align.CENTER)
@@ -693,6 +870,24 @@ class Win(Adw.ApplicationWindow):
 
     def _send(self, d):
         txt = self.text_entry.get_text().strip() if self.text_btn.get_active() else ''
+        if d.get('phonelink') or d.get('apple'):   # iPhone: through Phone link (iPhones refuse Bluetooth files from non-Apple devices)
+            if d.get('apple') and not (self.link and self.link.srv): self.toast.add_toast(Adw.Toast(title='iPhones only take Bluetooth files from Apple — scan this QR with the iPhone instead', timeout=6)); self.phone_link(); return
+            if txt: self.link.shared.append(self._txt_file(txt)); self.text_entry.set_text(''); self.text_btn.set_active(False)
+            if not self.files and not txt: self.toast.add_toast(Adw.Toast(title='Choose files first')); return
+            for f in self.files:
+                if f not in self.link.shared: self.link.shared.append(f)
+            self.files.clear(); self._chips(); self.refresh()
+            self.toast.add_toast(Adw.Toast(title='✓ Sent — tap the banner on the phone to save', timeout=4)); return
+        if d.get('bt'):
+            paths = list(self.files) + ([self._txt_file(txt)] if txt else [])
+            if not paths: self.toast.add_toast(Adw.Toast(title='Choose files first')); return
+            self.prog.set_visible(True); self.prog.set_fraction(0); self.prog.set_text(f'Connecting to {d["alias"]} over Bluetooth…')
+            def prog(t, f): self.prog.set_text(t); self.prog.set_fraction(min(1, f)); return False
+            def done(ok, msg):
+                self.prog.set_visible(False); self.toast.add_toast(Adw.Toast(title=('✓ ' if ok else '') + msg, timeout=5))
+                if ok: self.files.clear(); self._chips(); self.text_entry.set_text(''); self.refresh()
+                return False
+            self.bt.send(d['addr'], paths, prog, done); return
         if txt and not self.files:
             def done(ok, msg):
                 self.toast.add_toast(Adw.Toast(title=('✓ ' if ok else '') + msg, timeout=3))
@@ -710,6 +905,9 @@ class Win(Adw.ApplicationWindow):
                 if d['fingerprint'] not in tr: tr.append(d['fingerprint']); save_settings(self.drop.st)
             return False
         self.drop.send(d, list(self.files), prog, done)
+
+    def _txt_file(self, txt):
+        p = os.path.join(GLib.get_user_runtime_dir() or '/tmp', f'Message {time.strftime("%H-%M-%S")}.txt'); open(p, 'w').write(txt); return p
 
     def _draw_rings(self, _a, cr, W, H):
         t = time.monotonic(); cx, cy = W / 2, H / 2 - 30
@@ -734,22 +932,69 @@ class Win(Adw.ApplicationWindow):
             self.link.get_clip = lambda: self._clip_txt[0]
             try: self.link.start()
             except OSError as e: self.toast.add_toast(Adw.Toast(title=f'Could not start: {e}')); self.link = None; return
-        self.link.shared = list(self.files)
-        d = Adw.Dialog(title='Phone link', content_width=380); d.add_css_class('qd-phone')
-        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=18, margin_bottom=22, margin_start=22, margin_end=22)
-        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(box); d.set_child(tv)
-        box.append(Gtk.Label(label='Point your iPhone camera here', css_classes=['title-3']))
-        png = self.link.qr_png()
-        if png: box.append(Gtk.Picture(file=Gio.File.new_for_path(png), can_shrink=True, height_request=240, width_request=240, halign=Gtk.Align.CENTER, css_classes=['qd-qr']))
-        box.append(Gtk.Label(label='Or open this in Safari on the same Wi-Fi:', css_classes=['qd-sub']))
-        u = Gtk.Label(label=self.link.url, css_classes=['qd-pill'], wrap=True); box.append(u)
+        for f in self.files:   # files picked in Drop go to the phone
+            if f not in self.link.shared: self.link.shared.append(f)
+        if self.files: self.files.clear(); self._chips(); self.refresh()
+        self._link_dialog()
+
+    def _link_dialog(self, hot=None):
+        if getattr(self, '_ld', None): self._ld.close()
+        d = Adw.Dialog(title='Phone link', content_width=400); d.add_css_class('qd-phone'); self._ld = d
+        d.connect('closed', lambda *_: setattr(self, '_ld', None))
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10, margin_top=12, margin_bottom=22, margin_start=22, margin_end=22)
+        tv = Adw.ToolbarView(); tv.add_top_bar(Adw.HeaderBar()); tv.set_content(Gtk.ScrolledWindow(child=box, propagate_natural_height=True, hscrollbar_policy=Gtk.PolicyType.NEVER)); d.set_child(tv)
+        def qr(text, size=210):
+            out = os.path.join(GLib.get_user_runtime_dir() or '/tmp', f'qos-drop-qr-{hashlib.md5(text.encode()).hexdigest()[:8]}.png')
+            try: subprocess.run(['qrencode', '-o', out, '-s', '8', '-m', '2', '--foreground=1b2a44', text], check=True, timeout=5)
+            except Exception: return
+            box.append(Gtk.Picture(file=Gio.File.new_for_path(out), can_shrink=True, height_request=size, width_request=size, halign=Gtk.Align.CENTER, css_classes=['qd-qr']))
+        if hot:   # no Wi-Fi network around: the PC makes its own, the phone joins it (no internet needed)
+            box.append(Gtk.Label(label='1 · Join the PC’s Wi-Fi', css_classes=['title-3']))
+            qr(f"WIFI:T:WPA;S:{hot['ssid']};P:{hot['pw']};;", 180)
+            box.append(Gtk.Label(label=f"{hot['ssid']} · password {hot['pw']}", css_classes=['qd-pill'], selectable=True))
+            box.append(Gtk.Label(label='2 · Then scan this', css_classes=['title-3'], margin_top=8))
+        else: box.append(Gtk.Label(label='Point your iPhone camera here', css_classes=['title-3']))
+        qr(self.link.url)
+        box.append(Gtk.Label(label=self.link.url, css_classes=['qd-pill'], wrap=True))
         n = len(self.link.shared)
-        box.append(Gtk.Label(label=(f'{n} file{"s" if n != 1 else ""} ready for the phone to download.' if n else 'Files you add here appear on the phone to download.')
-                             + '\nPhotos from the phone land in ' + os.path.basename(self.drop.st['folder']) + '.', css_classes=['qd-sub'], wrap=True, justify=Gtk.Justification.CENTER))
-        row = Gtk.Box(spacing=8, homogeneous=True, margin_top=6)
+        self._ld_info = Gtk.Label(label=(f'{n} file{"s" if n != 1 else ""} waiting on the phone.' if n else 'Nothing sent to the phone yet.')
+                                  + '\nPhotos from the phone land in ' + os.path.basename(self.drop.st['folder']) + '.', css_classes=['qd-sub'], wrap=True, justify=Gtk.Justification.CENTER)
+        box.append(self._ld_info)
+        add = Gtk.Button(label='Send files to the phone…', css_classes=['pill', 'suggested-action'], margin_top=4)
+        def pick(*_):
+            def done(dl, r):
+                try: fs = [f.get_path() for f in dl.open_multiple_finish(r) if f.get_path()]
+                except GLib.Error: return
+                for f in fs:
+                    if f not in self.link.shared: self.link.shared.append(f)
+                k = len(self.link.shared); self._ld_info.set_label(f'{k} file{"s" if k != 1 else ""} waiting on the phone — a banner pops up there.')
+            Gtk.FileDialog(title='Send to the phone').open_multiple(self, None, done)
+        add.connect('clicked', pick); box.append(add)
+        row = Gtk.Box(spacing=8, homogeneous=True, margin_top=2)
+        if not hot:
+            hb_ = Gtk.Button(label='No Wi-Fi? Hotspot', css_classes=['pill'], tooltip_text='The PC makes its own Wi-Fi for the phone — no router or internet needed')
+            hb_.connect('clicked', lambda *_: self._hotspot()); row.append(hb_)
         cp = Gtk.Button(label='Copy link', css_classes=['pill']); cp.connect('clicked', lambda *_: self.get_clipboard().set(self.link.url)); row.append(cp)
-        st = Gtk.Button(label='Stop', css_classes=['pill', 'destructive-action']); st.connect('clicked', lambda *_: (self.link.stop(), d.close())); row.append(st)
+        st = Gtk.Button(label='Stop', css_classes=['pill', 'destructive-action'])
+        st.connect('clicked', lambda *_: (self.link.stop(), hot and subprocess.Popen(['nmcli', 'connection', 'down', 'Hotspot'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL), d.close())); row.append(st)
         box.append(row); d.present(self)
+
+    def _hotspot(self):
+        self.toast.add_toast(Adw.Toast(title='Making a Wi-Fi for the phone…', timeout=3))
+        pw = ''.join(secrets.choice('abcdefghjkmnpqrstuvwxyz23456789') for _ in range(10))
+        ssid = 'QOS-' + re.sub(r'[^A-Za-z0-9-]', '', socket.gethostname())[:12]
+        def work():
+            r = subprocess.run(['nmcli', 'device', 'wifi', 'hotspot', 'ssid', ssid, 'password', pw], capture_output=True, text=True, timeout=40)
+            ip = ''
+            for _ in range(10):
+                out = subprocess.run(['nmcli', '-g', 'IP4.ADDRESS', 'connection', 'show', 'Hotspot'], capture_output=True, text=True).stdout.strip()
+                if out: ip = out.split('/')[0].split('|')[0].strip(); break
+                time.sleep(0.5)
+            def ui():
+                if r.returncode != 0: self.toast.add_toast(Adw.Toast(title="Couldn't make a hotspot: " + (r.stderr.strip()[:80] or 'Wi-Fi card busy'), timeout=6)); return False
+                self.link.host = ip or '10.42.0.1'; self._link_dialog({'ssid': ssid, 'pw': pw}); return False
+            GLib.idle_add(ui)
+        threading.Thread(target=work, daemon=True).start()
 
     def _phone_event(self, kind, val):
         if kind == 'text':

@@ -1,5 +1,21 @@
 # QOS changelog
 
+## 4.0 — QOS Drop 2: Bluetooth, no internet needed
+**Bluetooth (no Wi-Fi, no internet)**
+1. **Nearby phones and PCs show up over Bluetooth** in QOS Drop's radar — no QOS, no app and no Wi-Fi needed on the other device.
+2. **Send over Bluetooth:** tap a device and it gets its own **"Accept file?" notification** (Android, Windows, other Linux PCs), with a live progress bar here.
+3. **Receive over Bluetooth:** a phone sharing to "Bluetooth" → your PC asks *Accept / Decline* and saves to Downloads — even with the QOS Drop window closed.
+4. **Text over Bluetooth:** "Text or link" is sent as a little .txt file.
+5. **Bluetooth button** in Drop: turns Bluetooth on and starts looking. While Drop is open the PC is visible to phones.
+6. Bluetooth speakers, mice etc. are hidden — only phones and computers show.
+
+**iPhone (Apple blocks Bluetooth files from non-Apple devices, so QOS uses its own Wi-Fi instead)**
+7. **Tapping an iPhone in the radar** opens Phone link automatically.
+8. **No Wi-Fi around? "Hotspot":** the PC makes its own Wi-Fi; the QR code joins the iPhone to it, the second QR opens the page — **no router and no internet needed**.
+9. **Fixed: sending from the PC to the phone.** Files you send now stay on the phone page (before, choosing new files could wipe the list), and there's a **"Send files to the phone…"** button.
+10. **The phone shows a banner** "2 new files from the PC — tap to save" (and buzzes on Android) the moment you send.
+11. **The phone appears in the radar** while its page is open (as "iPhone", "Android phone"…) — tap it to send what you picked, like AirDrop.
+
 ## 3.9 — Things other systems don't do
 1. **Screenshot → Copy text:** every screenshot pops up "Copy text" — QOS reads the words in it (English and Arabic) and puts them on your clipboard. Works on photos of homework, error messages, videos, anything.
 2. **Screenshot → Send to phone:** the same pop-up opens Phone link with that screenshot ready for your iPhone.
