@@ -1,4 +1,4 @@
-# QOS Beta 1.54 — 194 features
+# QOS Beta 1.55 — 194 features
 
 Everything below is in QOS today (Ubuntu + QOS Switch). Nothing on this list is a plan.
 

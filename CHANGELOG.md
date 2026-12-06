@@ -1,5 +1,8 @@
 # QOS changelog
 
+## 1.55
+- The boot menu now says **QOS** instead of Ubuntu (still just QOS + Windows — nothing new is added to it, your files stay exactly where they are).
+
 ## 1.54 — Steadier, and boot an ISO without a USB
 - Freezes: on GNOME 50 the two effects most likely to freeze the desktop — wobbly windows and the 3D cube — now start off (turn them back on in QOS Settings › Effects).
 - Fixed: every update switched all the optional effects back on, even ones you had turned off. Updates now keep your choices.

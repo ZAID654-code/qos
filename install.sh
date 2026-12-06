@@ -92,7 +92,7 @@ command -v code >/dev/null && [ -x /usr/share/code/code ] && sudo rm -f /usr/loc
 # dual boot: keep Windows in the menu, allow "Restart into Windows"
 if [ -f /etc/default/grub ]; then
   sudo install -d /etc/default/grub.d
-  printf 'GRUB_DEFAULT=saved\nGRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\nGRUB_DISABLE_OS_PROBER=false\n' | sudo tee /etc/default/grub.d/99-qos.cfg >/dev/null
+  printf 'GRUB_DEFAULT=saved\nGRUB_TIMEOUT_STYLE=menu\nGRUB_TIMEOUT=5\nGRUB_DISABLE_OS_PROBER=false\nGRUB_DISTRIBUTOR="QOS"\n' | sudo tee /etc/default/grub.d/99-qos.cfg >/dev/null
   sudo update-grub >/dev/null 2>&1 && ok "Boot menu: QOS + Windows, 5 seconds"
 fi
 # QOS boot logo (Plymouth): the moon glows on slate. Once per version; rebuilding the boot image takes about a minute.
